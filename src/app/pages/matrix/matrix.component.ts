@@ -58,6 +58,19 @@ interface MatrixContextMenu {
   y: number;
 }
 
+/** One quadrant's row in the all-folded overview. */
+interface FoldedQuadrant {
+  id: TaskQuadrant;
+  label: string;
+  desc: string;
+  color: string;
+  tasks: Task[];
+  /** The first two tasks, the only ones the summary has room to show. */
+  preview: Task[];
+  /** How many tasks the preview left out. */
+  more: number;
+}
+
 /**
  * Eisenhower Matrix with a resizable task list.
  *
@@ -188,7 +201,8 @@ interface MatrixContextMenu {
           <strong>chevrons</strong> to fold a quadrant or the task list away, and the
           <strong>expand arrows</strong> beside a quadrant's title to give it the whole board —
           clicking them again puts the layout back. A folded quadrant becomes a strip at the bottom,
-          and the quadrants still open take the space it gave up.
+          and the quadrants still open take the space it gave up. Fold all four and the board turns
+          into an overview of every quadrant: open one from there, or open all four at once.
         </p>
       </div>
     }
@@ -207,196 +221,311 @@ interface MatrixContextMenu {
         [class.resizing]="resizing()"
         [style.--pane-width]="effectivePaneWidth() + 'px'"
       >
-        <div
-          #grid
-          class="matrix-grid"
-          [class.resizing]="resizingAxis() !== null"
-          [style.grid-template-columns]="layout().columns"
-          [style.grid-template-rows]="layout().rows"
-        >
-          @for (q of quadrants; track q.id) {
-            <div
-              class="quadrant"
-              [class]="q.id"
-              [class.is-collapsed]="isQuadrantCollapsed(q.id)"
-              [class.is-maximized]="maximizedId() === q.id"
-              [style.grid-column]="placement(q.id).column"
-              [style.grid-row]="placement(q.id).row"
-            >
-              @if (isQuadrantCollapsed(q.id)) {
-                <!-- A collapsed quadrant is a strip, not a shrunken box: it is
+        @if (allCollapsed()) {
+          <!-- Folding all four used to leave the grid with four 'auto' strips in
+               a box that still had a full board height to give away, so the grid
+               stretched them into four tall empty boxes. The all-folded state is
+               its own view instead: a summary of every quadrant, and one click
+               to open any of them (or all of them) again. -->
+          <section class="folded-board" aria-labelledby="folded-board-title">
+            <div class="folded-inner">
+              <header class="folded-head">
+                <div>
+                  <p class="folded-kicker">Board overview</p>
+                  <h2 class="folded-title" id="folded-board-title">
+                    All four quadrants are folded
+                  </h2>
+                  <p class="folded-sub">{{ foldedSummary() }}</p>
+                </div>
+                <button
+                  class="folded-expand-all"
+                  type="button"
+                  aria-label="Open all quadrants"
+                  (click)="openAllQuadrants()"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    aria-hidden="true"
+                  >
+                    <polyline points="7,8 12,3 17,8" />
+                    <polyline points="7,16 12,21 17,16" />
+                    <line x1="12" y1="3" x2="12" y2="21" />
+                  </svg>
+                  Open all
+                </button>
+              </header>
+
+              <div class="folded-grid">
+                @for (tile of foldedTiles(); track tile.id) {
+                  <button
+                    class="folded-tile"
+                    type="button"
+                    [class]="tile.id"
+                    [attr.aria-label]="foldedTileLabel(tile)"
+                    (click)="openQuadrant(tile.id)"
+                  >
+                    <span class="folded-tile-head">
+                      <span class="quadrant-dot" [style.background]="tile.color"></span>
+                      <span class="folded-tile-title">{{ tile.label }}</span>
+                      <span class="folded-tile-count">{{ tile.tasks.length }}</span>
+                      <svg
+                        class="folded-tile-open"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        aria-hidden="true"
+                      >
+                        <polyline points="9,6 15,12 9,18" />
+                      </svg>
+                    </span>
+                    <span class="folded-tile-desc">{{ tile.desc }}</span>
+                    <span class="folded-preview">
+                      @for (task of tile.preview; track task.id) {
+                        <span class="folded-preview-task" [class]="'status-' + task.status">
+                          <span class="folded-preview-dot"></span>
+                          <span class="folded-preview-title">{{ task.title }}</span>
+                        </span>
+                      } @empty {
+                        <span class="folded-preview-empty">No tasks here yet</span>
+                      }
+                    </span>
+                    @if (tile.more > 0) {
+                      <span class="folded-preview-more">+{{ tile.more }} more</span>
+                    }
+                  </button>
+                }
+              </div>
+
+              <p class="folded-hint">
+                Folded quadrants keep their tasks. Open one to see its cards, or
+                <strong>open all four</strong> to bring the whole board back.
+              </p>
+            </div>
+          </section>
+        } @else {
+          <div
+            #grid
+            class="matrix-grid"
+            [class.resizing]="resizingAxis() !== null"
+            [style.grid-template-columns]="layout().columns"
+            [style.grid-template-rows]="layout().rows"
+          >
+            @for (q of quadrants; track q.id) {
+              <div
+                class="quadrant"
+                [class]="q.id"
+                [class.is-collapsed]="isQuadrantCollapsed(q.id)"
+                [class.is-maximized]="maximizedId() === q.id"
+                [style.grid-column]="placement(q.id).column"
+                [style.grid-row]="placement(q.id).row"
+              >
+                @if (isQuadrantCollapsed(q.id)) {
+                  <!-- A collapsed quadrant is a strip, not a shrunken box: it is
                      one line tall and the space it gave up went to the quadrants
                      that are still open. See buildBoardLayout. -->
-                <div class="quadrant-header quadrant-strip">
-                  <span class="quadrant-dot" [style.background]="q.color"></span>
-                  <h3>{{ q.label }}</h3>
-                  <span class="quadrant-count">{{ getQuadrantTasks(q.id).length }}</span>
-                  <span class="strip-hint">{{ q.desc }}</span>
-                  <button
-                    class="collapse-btn"
-                    type="button"
-                    (click)="expandQuadrant(q.id)"
-                    aria-expanded="false"
-                    [attr.aria-label]="'Expand ' + q.label"
-                    [appTooltip]="'Expand ' + q.label"
-                  >
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.5"
+                  <div class="quadrant-header quadrant-strip">
+                    <span class="quadrant-dot" [style.background]="q.color"></span>
+                    <h3>{{ q.label }}</h3>
+                    <span class="quadrant-count">{{ getQuadrantTasks(q.id).length }}</span>
+                    <span class="strip-hint">{{ q.desc }}</span>
+                    <button
+                      class="collapse-btn"
+                      type="button"
+                      (click)="expandQuadrant(q.id)"
+                      aria-expanded="false"
+                      [attr.aria-label]="'Expand ' + q.label"
+                      [appTooltip]="'Expand ' + q.label"
                     >
-                      <polyline points="6,9 12,15 18,9" />
-                    </svg>
-                  </button>
-                </div>
-              } @else {
-                <div class="quadrant-header">
-                  <span class="quadrant-dot" [style.background]="q.color"></span>
-                  <h3>{{ q.label }}</h3>
-                  <span class="quadrant-count">{{ getQuadrantTasks(q.id).length }}</span>
-                  <button
-                    class="collapse-btn add-task-btn"
-                    type="button"
-                    (click)="addTask(q.id)"
-                    [attr.aria-label]="'Add a task to ' + q.label"
-                    [appTooltip]="'Add a task to ' + q.label"
-                  >
-                    <svg
-                      width="13"
-                      height="13"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.4"
-                    >
-                      <line x1="12" y1="5" x2="12" y2="19" />
-                      <line x1="5" y1="12" x2="19" y2="12" />
-                    </svg>
-                  </button>
-                  <!-- Maximise is a shortcut for "collapse the other three":
-                       it is what the drag handles can also do, in one click. -->
-                  <button
-                    class="collapse-btn"
-                    type="button"
-                    (click)="toggleMaximized(q.id)"
-                    [attr.aria-label]="
-                      maximizedId() === q.id ? 'Restore the layout' : 'Maximize ' + q.label
-                    "
-                    [appTooltip]="
-                      maximizedId() === q.id
-                        ? 'Restore the layout you had'
-                        : 'Give ' + q.label + ' the whole board'
-                    "
-                  >
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.2"
-                    >
-                      @if (maximizedId() === q.id) {
-                        <polyline points="4,14 10,14 10,20" />
-                        <polyline points="20,10 14,10 14,4" />
-                        <line x1="14" y1="10" x2="21" y2="3" />
-                        <line x1="3" y1="21" x2="10" y2="14" />
-                      } @else {
-                        <polyline points="15,3 21,3 21,9" />
-                        <polyline points="9,21 3,21 3,15" />
-                        <line x1="21" y1="3" x2="14" y2="10" />
-                        <line x1="3" y1="21" x2="10" y2="14" />
-                      }
-                    </svg>
-                  </button>
-                  <button
-                    class="collapse-btn"
-                    type="button"
-                    (click)="toggleQuadrant(q.id)"
-                    aria-expanded="true"
-                    [attr.aria-label]="'Collapse ' + q.label"
-                    [appTooltip]="'Collapse ' + q.label"
-                  >
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2.5"
-                    >
-                      <polyline points="18,15 12,9 6,15" />
-                    </svg>
-                  </button>
-                </div>
-                <p class="quadrant-desc">{{ q.desc }}</p>
-                <div
-                  class="task-drop-zone"
-                  cdkDropList
-                  [cdkDropListData]="q.id"
-                  [id]="q.id"
-                  [cdkDropListConnectedTo]="allIds"
-                  (cdkDropListDropped)="onDrop($event)"
-                >
-                  @for (task of getQuadrantTasks(q.id); track task.id) {
-                    <div
-                      class="matrix-card"
-                      [class.status-todo]="task.status === 'todo'"
-                      [class.status-in-progress]="task.status === 'in-progress'"
-                      [class.status-done]="task.status === 'done'"
-                      cdkDrag
-                      [cdkDragData]="task"
-                      tabindex="0"
-                      [attr.aria-label]="cardLabel(task)"
-                      [appTooltip]="cardTooltip(task)"
-                      (keydown)="onCardKeydown(task, $event)"
-                      (contextmenu)="openContextMenu(task, $event)"
-                    >
-                      <div
-                        class="status-switch"
-                        role="group"
-                        [attr.aria-label]="'Status for ' + task.title"
-                        (pointerdown)="$event.stopPropagation()"
-                        (mousedown)="$event.stopPropagation()"
-                        (keydown)="$event.stopPropagation()"
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
                       >
-                        @for (option of statusOptions; track option.status) {
-                          <button
-                            type="button"
-                            class="status-segment"
-                            [attr.data-status]="option.status"
-                            [class.active]="task.status === option.status"
-                            [attr.aria-pressed]="task.status === option.status"
-                            [appTooltip]="option.tooltip"
-                            (click)="setCardStatus(task, option.status)"
-                          >
-                            {{ option.shortLabel }}
-                          </button>
+                        <polyline points="6,9 12,15 18,9" />
+                      </svg>
+                    </button>
+                  </div>
+                } @else {
+                  <div class="quadrant-header">
+                    <span class="quadrant-dot" [style.background]="q.color"></span>
+                    <h3>{{ q.label }}</h3>
+                    <span class="quadrant-count">{{ getQuadrantTasks(q.id).length }}</span>
+                    <button
+                      class="collapse-btn add-task-btn"
+                      type="button"
+                      (click)="addTask(q.id)"
+                      [attr.aria-label]="'Add a task to ' + q.label"
+                      [appTooltip]="'Add a task to ' + q.label"
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                      >
+                        <line x1="12" y1="5" x2="12" y2="19" />
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                      </svg>
+                    </button>
+                    <!-- Maximise is a shortcut for "collapse the other three":
+                       it is what the drag handles can also do, in one click. -->
+                    <button
+                      class="collapse-btn"
+                      type="button"
+                      (click)="toggleMaximized(q.id)"
+                      [attr.aria-label]="
+                        maximizedId() === q.id ? 'Restore the layout' : 'Maximize ' + q.label
+                      "
+                      [appTooltip]="
+                        maximizedId() === q.id
+                          ? 'Restore the layout you had'
+                          : 'Give ' + q.label + ' the whole board'
+                      "
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.2"
+                      >
+                        @if (maximizedId() === q.id) {
+                          <polyline points="4,14 10,14 10,20" />
+                          <polyline points="20,10 14,10 14,4" />
+                          <line x1="14" y1="10" x2="21" y2="3" />
+                          <line x1="3" y1="21" x2="10" y2="14" />
+                        } @else {
+                          <polyline points="15,3 21,3 21,9" />
+                          <polyline points="9,21 3,21 3,15" />
+                          <line x1="21" y1="3" x2="14" y2="10" />
+                          <line x1="3" y1="21" x2="10" y2="14" />
                         }
-                      </div>
-                      <div class="card-body">
-                        <span class="card-title">{{ task.title }}</span>
-                        @if (task.deadline) {
-                          <span class="card-deadline">Due {{ formatDeadline(task.deadline) }}</span>
-                        }
-                      </div>
-                      <span
-                        class="card-priority"
-                        [style.background]="'var(--priority-p' + task.priority + '-color)'"
-                        appTooltip="Priority {{ task.priority }}"
-                      ></span>
-                      @if (canStartFocus(task)) {
-                        <button
-                          class="card-focus"
-                          type="button"
-                          [attr.aria-label]="'Start focus on ' + task.title"
-                          appTooltip="Start focus on this task"
+                      </svg>
+                    </button>
+                    <button
+                      class="collapse-btn"
+                      type="button"
+                      (click)="toggleQuadrant(q.id)"
+                      aria-expanded="true"
+                      [attr.aria-label]="'Collapse ' + q.label"
+                      [appTooltip]="'Collapse ' + q.label"
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                      >
+                        <polyline points="18,15 12,9 6,15" />
+                      </svg>
+                    </button>
+                  </div>
+                  <p class="quadrant-desc">{{ q.desc }}</p>
+                  <div
+                    class="task-drop-zone"
+                    cdkDropList
+                    [cdkDropListData]="q.id"
+                    [id]="q.id"
+                    [cdkDropListConnectedTo]="allIds"
+                    (cdkDropListDropped)="onDrop($event)"
+                  >
+                    @for (task of getQuadrantTasks(q.id); track task.id) {
+                      <div
+                        class="matrix-card"
+                        [class.status-todo]="task.status === 'todo'"
+                        [class.status-in-progress]="task.status === 'in-progress'"
+                        [class.status-done]="task.status === 'done'"
+                        cdkDrag
+                        [cdkDragData]="task"
+                        tabindex="0"
+                        [attr.aria-label]="cardLabel(task)"
+                        (keydown)="onCardKeydown(task, $event)"
+                        (contextmenu)="openContextMenu(task, $event)"
+                      >
+                        <div
+                          class="status-switch"
+                          role="group"
+                          [attr.aria-label]="'Status for ' + task.title"
                           (pointerdown)="$event.stopPropagation()"
                           (mousedown)="$event.stopPropagation()"
-                          (click)="startFocus(task, $event)"
+                          (keydown)="$event.stopPropagation()"
+                        >
+                          @for (option of statusOptions; track option.status) {
+                            <button
+                              type="button"
+                              class="status-segment"
+                              [attr.data-status]="option.status"
+                              [class.active]="task.status === option.status"
+                              [attr.aria-pressed]="task.status === option.status"
+                              [appTooltip]="option.tooltip"
+                              (click)="setCardStatus(task, option.status)"
+                            >
+                              {{ option.shortLabel }}
+                            </button>
+                          }
+                        </div>
+                        <div class="card-body">
+                          <span class="card-title" [appTooltip]="cardTooltip(task)">{{
+                            task.title
+                          }}</span>
+                          @if (task.deadline) {
+                            <span class="card-deadline"
+                              >Due {{ formatDeadline(task.deadline) }}</span
+                            >
+                          }
+                        </div>
+                        <span
+                          class="card-priority"
+                          [style.background]="'var(--priority-p' + task.priority + '-color)'"
+                          appTooltip="Priority {{ task.priority }}"
+                        ></span>
+                        @if (canStartFocus(task)) {
+                          <button
+                            class="card-focus"
+                            type="button"
+                            [attr.aria-label]="'Start focus on ' + task.title"
+                            appTooltip="Start focus on this task"
+                            (pointerdown)="$event.stopPropagation()"
+                            (mousedown)="$event.stopPropagation()"
+                            (click)="startFocus(task, $event)"
+                          >
+                            <svg
+                              width="13"
+                              height="13"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="2"
+                            >
+                              <circle cx="12" cy="12" r="9" />
+                              <circle cx="12" cy="12" r="3" />
+                            </svg>
+                          </button>
+                        }
+                        <button
+                          class="card-edit"
+                          type="button"
+                          [attr.aria-label]="'Edit ' + task.title"
+                          appTooltip="Edit task"
+                          (pointerdown)="$event.stopPropagation()"
+                          (mousedown)="$event.stopPropagation()"
+                          (click)="editTask(task, $event)"
                         >
                           <svg
                             width="13"
@@ -406,86 +535,65 @@ interface MatrixContextMenu {
                             stroke="currentColor"
                             stroke-width="2"
                           >
-                            <circle cx="12" cy="12" r="9" />
-                            <circle cx="12" cy="12" r="3" />
+                            <path d="M12 20h9" />
+                            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
                           </svg>
                         </button>
-                      }
-                      <button
-                        class="card-edit"
-                        type="button"
-                        [attr.aria-label]="'Edit ' + task.title"
-                        appTooltip="Edit task"
-                        (pointerdown)="$event.stopPropagation()"
-                        (mousedown)="$event.stopPropagation()"
-                        (click)="editTask(task, $event)"
-                      >
-                        <svg
-                          width="13"
-                          height="13"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                        >
-                          <path d="M12 20h9" />
-                          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                        </svg>
-                      </button>
-                    </div>
-                  }
-                  @if (getQuadrantTasks(q.id).length === 0) {
-                    <div class="empty-hint">Drop tasks here</div>
-                  }
-                </div>
-              }
-            </div>
-          }
+                      </div>
+                    }
+                    @if (getQuadrantTasks(q.id).length === 0) {
+                      <div class="empty-hint">Drop tasks here</div>
+                    }
+                  </div>
+                }
+              </div>
+            }
 
-          <!-- The board's own dividers. They are grid items in the tracks the
+            <!-- The board's own dividers. They are grid items in the tracks the
                layout reserved for them, which is what makes the drag land where
                the divider is drawn rather than a few pixels beside it. -->
-          @if (layout().columnSplitter; as splitter) {
-            <div
-              class="board-splitter vertical"
-              role="separator"
-              aria-orientation="vertical"
-              aria-label="Resize the quadrants"
-              tabindex="0"
-              appTooltip="Drag to resize · double-click to even them out"
-              [style.grid-column]="splitter.column"
-              [style.grid-row]="splitter.row"
-              (pointerdown)="onColumnSplitterDown($event)"
-              (pointermove)="onColumnSplitterMove($event)"
-              (pointerup)="onColumnSplitterUp($event)"
-              (pointercancel)="onColumnSplitterUp($event)"
-              (dblclick)="evenColumns()"
-              (keydown)="onColumnSplitterKeydown($event)"
-            >
-              <span class="splitter-grip"></span>
-            </div>
-          }
-          @if (layout().rowSplitter; as row) {
-            <div
-              class="board-splitter horizontal"
-              role="separator"
-              aria-orientation="horizontal"
-              aria-label="Resize the quadrant rows"
-              tabindex="0"
-              appTooltip="Drag to resize · double-click to even them out"
-              [style.grid-row]="row"
-              style="grid-column: 1 / -1"
-              (pointerdown)="onRowSplitterDown($event)"
-              (pointermove)="onRowSplitterMove($event)"
-              (pointerup)="onRowSplitterUp($event)"
-              (pointercancel)="onRowSplitterUp($event)"
-              (dblclick)="evenRows()"
-              (keydown)="onRowSplitterKeydown($event)"
-            >
-              <span class="splitter-grip"></span>
-            </div>
-          }
-        </div>
+            @if (layout().columnSplitter; as splitter) {
+              <div
+                class="board-splitter vertical"
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize the quadrants"
+                tabindex="0"
+                appTooltip="Drag to resize · double-click to even them out"
+                [style.grid-column]="splitter.column"
+                [style.grid-row]="splitter.row"
+                (pointerdown)="onColumnSplitterDown($event)"
+                (pointermove)="onColumnSplitterMove($event)"
+                (pointerup)="onColumnSplitterUp($event)"
+                (pointercancel)="onColumnSplitterUp($event)"
+                (dblclick)="evenColumns()"
+                (keydown)="onColumnSplitterKeydown($event)"
+              >
+                <span class="splitter-grip"></span>
+              </div>
+            }
+            @if (layout().rowSplitter; as row) {
+              <div
+                class="board-splitter horizontal"
+                role="separator"
+                aria-orientation="horizontal"
+                aria-label="Resize the quadrant rows"
+                tabindex="0"
+                appTooltip="Drag to resize · double-click to even them out"
+                [style.grid-row]="row"
+                style="grid-column: 1 / -1"
+                (pointerdown)="onRowSplitterDown($event)"
+                (pointermove)="onRowSplitterMove($event)"
+                (pointerup)="onRowSplitterUp($event)"
+                (pointercancel)="onRowSplitterUp($event)"
+                (dblclick)="evenRows()"
+                (keydown)="onRowSplitterKeydown($event)"
+              >
+                <span class="splitter-grip"></span>
+              </div>
+            }
+          </div>
+        }
 
         <!-- Divider: drag to resize the task list -->
         @if (!paneCollapsed()) {
@@ -595,7 +703,6 @@ interface MatrixContextMenu {
                   [cdkDragData]="task"
                   tabindex="0"
                   [attr.aria-label]="cardLabel(task)"
-                  [appTooltip]="cardTooltip(task)"
                   (keydown)="onCardKeydown(task, $event)"
                   (contextmenu)="openContextMenu(task, $event)"
                 >
@@ -622,7 +729,9 @@ interface MatrixContextMenu {
                     }
                   </div>
                   <div class="card-body">
-                    <span class="card-title">{{ task.title }}</span>
+                    <span class="card-title" [appTooltip]="cardTooltip(task)">{{
+                      task.title
+                    }}</span>
                     @if (task.deadline) {
                       <span class="card-deadline">Due {{ formatDeadline(task.deadline) }}</span>
                     }
@@ -981,6 +1090,227 @@ interface MatrixContextMenu {
         user-select: none;
         cursor: col-resize;
       }
+
+      /* ===== The folded board =====
+         All four quadrants folded is a state of its own, not four strips. Four
+         auto rows in a full-height grid are stretched by the space left over,
+         which is what made the old all-folded board read as four tall empty
+         boxes; this panel fills the board with what is inside each quadrant and
+         one click back into it. */
+      .folded-board {
+        flex: 1 1 auto;
+        min-width: 260px;
+        min-height: 0;
+        display: flex;
+        padding: 20px;
+        overflow: auto;
+        border-radius: 14px;
+        border: 1px solid var(--glass-border);
+        background:
+          radial-gradient(120% 90% at 50% 0%, rgba(139, 92, 246, 0.09), transparent 62%),
+          var(--glass-bg);
+        backdrop-filter: blur(16px);
+      }
+      .folded-inner {
+        /* Auto margins centre the summary when the board has room and collapse
+           to nothing when it does not, so a short window scrolls the overview
+           instead of cutting the heading off the top. */
+        width: 100%;
+        max-width: 880px;
+        margin: auto;
+      }
+      .folded-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      .folded-kicker {
+        color: var(--color-text-muted);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .folded-title {
+        margin-top: 2px;
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -0.3px;
+      }
+      .folded-sub {
+        max-width: 54ch;
+        margin-top: 4px;
+        color: var(--color-text-muted);
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .folded-expand-all {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 14px;
+        border: 1px solid rgba(139, 92, 246, 0.4);
+        border-radius: 10px;
+        background: rgba(139, 92, 246, 0.16);
+        color: var(--color-text-primary);
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+        transition:
+          background 0.18s,
+          border-color 0.18s;
+      }
+      .folded-expand-all:hover {
+        border-color: rgba(139, 92, 246, 0.7);
+        background: rgba(139, 92, 246, 0.28);
+      }
+      .folded-expand-all:focus-visible {
+        outline: 2px solid var(--color-accent-primary);
+        outline-offset: 2px;
+      }
+      .folded-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .folded-tile {
+        --folded-accent: var(--quadrant-q4-color);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 12px 14px 12px 17px;
+        overflow: hidden;
+        text-align: left;
+        color: inherit;
+        font: inherit;
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        background: var(--control-bg);
+        cursor: pointer;
+        transition:
+          background 0.18s,
+          border-color 0.18s,
+          transform 0.18s;
+      }
+      .folded-tile::before {
+        content: '';
+        position: absolute;
+        top: 12px;
+        bottom: 12px;
+        left: 0;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background: var(--folded-accent);
+        opacity: 0.85;
+      }
+      .folded-tile.urgent-important {
+        --folded-accent: var(--quadrant-q1-color);
+      }
+      .folded-tile.important {
+        --folded-accent: var(--quadrant-q2-color);
+      }
+      .folded-tile.urgent {
+        --folded-accent: var(--quadrant-q3-color);
+      }
+      .folded-tile:hover {
+        border-color: var(--glass-border-accent);
+        background: var(--glass-bg-hover);
+        transform: translateY(-1px);
+      }
+      .folded-tile:focus-visible {
+        outline: 2px solid var(--color-accent-primary);
+        outline-offset: 2px;
+      }
+      .folded-tile-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .folded-tile-title {
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .folded-tile-count {
+        margin-left: auto;
+        padding: 1px 7px;
+        border-radius: 10px;
+        background: rgba(139, 92, 246, 0.1);
+        color: var(--color-text-muted);
+        font-size: 12px;
+      }
+      .folded-tile-open {
+        flex: 0 0 auto;
+        color: var(--color-text-muted);
+        transition:
+          transform 0.18s,
+          color 0.18s;
+      }
+      .folded-tile:hover .folded-tile-open {
+        color: var(--color-text-primary);
+        transform: translateX(2px);
+      }
+      .folded-tile-desc {
+        color: var(--color-text-muted);
+        font-size: 12px;
+      }
+      .folded-preview {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        margin-top: 2px;
+      }
+      .folded-preview-task {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        color: var(--color-text-secondary);
+        font-size: 12px;
+      }
+      .folded-preview-task.status-todo {
+        --folded-status: var(--status-todo-color);
+      }
+      .folded-preview-task.status-in-progress {
+        --folded-status: var(--status-in-progress-color);
+      }
+      .folded-preview-task.status-done {
+        --folded-status: var(--status-done-color);
+      }
+      .folded-preview-dot {
+        flex: 0 0 auto;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--folded-status, var(--color-text-muted));
+      }
+      .folded-preview-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .folded-preview-empty,
+      .folded-preview-more {
+        color: var(--color-text-muted);
+        font-size: 12px;
+      }
+      .folded-preview-more {
+        padding-left: 11px;
+      }
+      .folded-hint {
+        margin-top: 14px;
+        color: var(--color-text-muted);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .folded-hint strong {
+        color: var(--color-text-secondary);
+      }
       /* min-height:0 lets each grid row stay at 1fr so a full quadrant scrolls
        inside its own box instead of stretching the board. */
       .quadrant {
@@ -1262,6 +1592,12 @@ interface MatrixContextMenu {
       }
       /* Titles wrap onto two lines so they stay readable in a narrow list. */
       .card-title {
+        /* The title carries the tooltip, so it must be only as wide as its
+           text: stretched across the card, a short title popped the tooltip
+           over the empty space beside it. Long titles still clamp at the
+           card's full width. */
+        align-self: flex-start;
+        max-width: 100%;
         font-size: 13px;
         color: var(--color-text-primary);
         line-height: 1.25;
@@ -1666,6 +2002,15 @@ interface MatrixContextMenu {
           width: 100%;
         }
 
+        /* The folded overview is one column at phone width: two 150px tiles side
+           by side leave no room for a task title next to its status dot. */
+        .folded-board {
+          padding: 14px;
+        }
+        .folded-grid {
+          grid-template-columns: 1fr;
+        }
+
         /* Every control a thumb has to hit grows to the 44px a fingertip
            reliably lands on. The icon buttons keep their 20–22px glyphs and
            take the extra as box around it, so the drawing stays the size it
@@ -1928,6 +2273,31 @@ export class MatrixComponent implements OnInit {
       this.rowWeights(),
     ),
   );
+
+  /** Every quadrant is folded, so the board shows the overview instead of a grid. */
+  readonly allCollapsed = computed(() => this.layout().allCollapsed);
+
+  /** What the folded overview shows for each quadrant. */
+  readonly foldedTiles = computed<FoldedQuadrant[]>(() =>
+    this.quadrants.map((quadrant) => {
+      const tasks = this.schedule.tasksInQuadrant(quadrant.id);
+      return {
+        ...quadrant,
+        tasks,
+        preview: tasks.slice(0, 2),
+        more: Math.max(0, tasks.length - 2),
+      };
+    }),
+  );
+
+  /** The one line under the overview's heading, which changes with the board. */
+  readonly foldedSummary = computed(() => {
+    const sorted = this.assignedCount();
+    if (sorted === 0) {
+      return 'Nothing is sorted into a quadrant yet. Open one to start sorting today’s work.';
+    }
+    return `${sorted} ${sorted === 1 ? 'task is' : 'tasks are'} sorted and waiting inside. Open a quadrant to see its cards.`;
+  });
 
   private readonly wrapperWidth = signal(0);
 
@@ -2270,6 +2640,53 @@ export class MatrixComponent implements OnInit {
     this.maximizedId.set(null);
     this.maximizeSnapshot = null;
     this.applyCollapse({ ...this.collapsedQuadrants(), [id]: false });
+  }
+
+  /**
+   * Opens one quadrant from the folded overview.
+   *
+   * The tile the user clicked disappears with the overview, so focus moves to
+   * the quadrant that replaced it rather than falling back to the page body.
+   */
+  openQuadrant(id: TaskQuadrant): void {
+    this.expandQuadrant(id);
+    this.focusQuadrantHeader(id);
+  }
+
+  /** Brings the whole board back from the folded overview. */
+  openAllQuadrants(): void {
+    this.maximizedId.set(null);
+    this.maximizeSnapshot = null;
+    this.applyCollapse({
+      'urgent-important': false,
+      important: false,
+      urgent: false,
+      neither: false,
+    });
+    this.focusQuadrantHeader('urgent-important');
+  }
+
+  /** The accessible name of a folded-overview tile. */
+  foldedTileLabel(tile: FoldedQuadrant): string {
+    const count = tile.tasks.length;
+    return `Open ${tile.label} — ${count} ${count === 1 ? 'task' : 'tasks'}`;
+  }
+
+  /**
+   * Moves focus into a quadrant after the overview has handed the board back.
+   *
+   * The focus call has to wait for the render that replaces the overview with
+   * the grid; without it the element the user activated is gone and focus drops
+   * to the page body, which reads as a lost place in the app.
+   */
+  private focusQuadrantHeader(id: TaskQuadrant): void {
+    setTimeout(() => {
+      this.gridRef()
+        ?.nativeElement.querySelector<HTMLElement>(
+          `.quadrant.${id} .quadrant-header .collapse-btn:last-child`,
+        )
+        ?.focus();
+    });
   }
 
   /**
