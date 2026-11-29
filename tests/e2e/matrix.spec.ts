@@ -53,23 +53,35 @@ test.describe('Eisenhower Matrix', () => {
     await expect(descs).toHaveCount(4);
   });
 
-  test('reopening quadrants one at a time keeps every strip reachable', async ({ page }) => {
-    // Fold all four: the board becomes four strips.
+  test('folding every quadrant gives a summary overview, not four stretched boxes', async ({
+    page,
+  }) => {
+    // Fold all four: the board becomes the folded overview.
     for (const id of ['urgent-important', 'important', 'urgent', 'neither']) {
       await page.locator(`.quadrant.${id} .quadrant-header .collapse-btn`).last().click();
     }
-    await expect(page.locator('.quadrant.is-collapsed')).toHaveCount(4);
 
-    // Then open them one by one, which is how the report reached the broken
-    // board: one open, two open, three open.
-    for (const id of ['urgent-important', 'important', 'urgent']) {
-      await page.locator(`.quadrant.${id} .quadrant-strip .collapse-btn`).click();
+    await expect(page.locator('.folded-board')).toBeVisible();
+    await expect(page.locator('.folded-tile')).toHaveCount(4);
+    await expect(page.locator('.quadrant')).toHaveCount(0);
+
+    // The regression was four `auto` grid rows stretched to a quarter of the
+    // board each. The overview's tiles are content-sized instead.
+    for (const tile of await page.locator('.folded-tile').all()) {
+      const box = await tile.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.height).toBeLessThan(180);
     }
-    await expect(page.locator('.quadrant:not(.is-collapsed)')).toHaveCount(3);
 
-    // The board is clipped by the page shell, so anything past the viewport
-    // cannot be reached by scrolling. Every quadrant, including the fourth
-    // quadrant's strip, has to end on screen.
+    // One click opens exactly one quadrant, and focus follows it into the board.
+    await page.locator('.folded-tile.urgent-important').click();
+    await expect(page.locator('.quadrant:not(.is-collapsed)')).toHaveCount(1);
+    await expect(page.locator('.quadrant.is-collapsed')).toHaveCount(3);
+    await expect(
+      page.locator('.quadrant.urgent-important .quadrant-header .collapse-btn').last(),
+    ).toBeFocused();
+
+    // The board is clipped by the page shell, so every strip has to end on screen.
     const viewport = page.viewportSize()!;
     for (const id of ['urgent-important', 'important', 'urgent', 'neither']) {
       const box = await page.locator(`.quadrant.${id}`).boundingBox();
@@ -78,9 +90,24 @@ test.describe('Eisenhower Matrix', () => {
       expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
     }
 
-    // And the last strip is still a working expand control, not just visible.
-    await page.locator('.quadrant.neither .quadrant-strip .collapse-btn').click();
+    // And the strips still reopen the remaining quadrants one at a time.
+    for (const id of ['important', 'urgent', 'neither']) {
+      await page.locator(`.quadrant.${id} .quadrant-strip .collapse-btn`).click();
+    }
     await expect(page.locator('.quadrant.is-collapsed')).toHaveCount(0);
+  });
+
+  test('the folded overview can bring the whole board back in one click', async ({ page }) => {
+    for (const id of ['urgent-important', 'important', 'urgent', 'neither']) {
+      await page.locator(`.quadrant.${id} .quadrant-header .collapse-btn`).last().click();
+    }
+    await expect(page.locator('.folded-board')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Open all quadrants' }).click();
+
+    await expect(page.locator('.folded-board')).toHaveCount(0);
+    await expect(page.locator('.quadrant.is-collapsed')).toHaveCount(0);
+    await expect(page.locator('.quadrant:not(.is-collapsed)')).toHaveCount(4);
   });
 
   test('the board keeps the full width of a wide window', async ({ page }) => {

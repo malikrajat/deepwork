@@ -7,6 +7,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [3.6.0] – 2026-11-26
 
+### Changed
+
+- **Folding all four quadrants now gives the board an overview instead of four
+  stretched boxes.** With nothing open, four `auto` rows were left in a
+  full-height grid, so the grid stretched them into four tall empty bands. The
+  all-folded state is its own view now: a summary tile for each quadrant with its
+  count, description and next two tasks, one click to reopen any quadrant, and an
+  “Open all” action that brings the whole board back. Focus moves into the
+  quadrant you reopen, and the tiles stack into a single column on a phone.
+  Folding one to three quadrants still produces the compact strips at the bottom
+  of the board.
+
 ### Fixed
 
 - **Task tooltips appear only over the task title.** A title no longer stretches

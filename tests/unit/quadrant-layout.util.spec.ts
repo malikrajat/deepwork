@@ -25,6 +25,7 @@ describe('buildBoardLayout', () => {
     const layout = buildBoardLayout(ALL, none, [0.5, 0.5], [0.5, 0.5]);
 
     expect(layout.expandedCount).toBe(4);
+    expect(layout.allCollapsed).toBe(false);
     expect(layout.columns).toContain(`${BOARD_SPLITTER_PX}px`);
     expect(layout.rows).toContain(`${BOARD_SPLITTER_PX}px`);
     expect(layout.columnSplitter).not.toBeNull();
@@ -83,16 +84,21 @@ describe('buildBoardLayout', () => {
     expect(layout.placements['urgent']).toEqual({ column: '1', row: '1' });
   });
 
-  it('stacks four strips and nothing else when everything is collapsed', () => {
+  it('hands the board to the folded overview when everything is collapsed', () => {
     const all = Object.fromEntries(ALL.map((id) => [id, true])) as Record<string, boolean>;
     const layout = buildBoardLayout(ALL, all, [0.5, 0.5], [0.5, 0.5]);
 
     expect(layout.expandedCount).toBe(0);
-    expect(layout.rows).toBe('auto auto auto auto');
+    expect(layout.allCollapsed).toBe(true);
+    // No strips: four `auto` rows in a full-height grid are what stretched into
+    // four tall empty boxes. The component fills this single cell with the
+    // overview of the four folded quadrants instead.
+    expect(layout.columns).toBe('minmax(0, 1fr)');
+    expect(layout.rows).toBe('minmax(0, 1fr)');
     expect(layout.columnSplitter).toBeNull();
     expect(layout.rowSplitter).toBeNull();
-    expect(layout.placements['urgent-important'].row).toBe('1');
-    expect(layout.placements['neither'].row).toBe('4');
+    expect(layout.placements['urgent-important']).toEqual({ column: '1', row: '1' });
+    expect(layout.placements['neither']).toEqual({ column: '1', row: '1' });
   });
 
   it('carries the dragged share into the track, and normalises it', () => {

@@ -19,10 +19,12 @@
  *   one never leaves a gap and never pushes the last column off the board.
  *
  * The shapes are deliberately few: four quadrants make 2x2, three make a wide
- * row over two halves, two sit side by side, one takes the board, and none is
- * just the strips. Three as 3x1 was considered and rejected — at the window's
- * 800px minimum it leaves each quadrant about 200px, which is narrower than a
- * card's own controls.
+ * row over two halves, two sit side by side, and one takes the board. Zero is
+ * not a grid at all: four `auto` strips in a full-height box are stretched by
+ * the grid's own free space into four tall empty boxes, so the board hands its
+ * whole area to the folded overview instead (`allCollapsed`). Three as 3x1 was
+ * considered and rejected — at the window's 800px minimum it leaves each
+ * quadrant about 200px, which is narrower than a card's own controls.
  */
 
 /** The width of a draggable divider, in pixels. */
@@ -51,6 +53,15 @@ export interface BoardLayout {
   rowSplitter: number | null;
   /** How many quadrants are still open. */
   expandedCount: number;
+  /**
+   * True when nothing is open and the board shows the folded overview.
+   *
+   * There is no useful grid for this state: four `auto` strips in a full-height
+   * box are stretched by the grid's own free space, which is the tall empty
+   * boxes this state replaces. The single cell below is only the frame the
+   * overview fills.
+   */
+  allCollapsed: boolean;
 }
 
 /**
@@ -68,6 +79,24 @@ export function buildBoardLayout(
 ): BoardLayout {
   const expanded = all.filter((id) => collapsed[id] !== true);
   const minimized = all.filter((id) => collapsed[id] === true);
+
+  // With all four folded there is no grid worth drawing: the component fills
+  // this one cell with the folded overview, and the four quadrants are summarised
+  // there rather than stretched into four tall empty boxes.
+  if (expanded.length === 0) {
+    const placements: Record<string, BoardPlacement> = {};
+    for (const id of all) placements[id] = { column: '1', row: '1' };
+    return {
+      columns: 'minmax(0, 1fr)',
+      rows: 'minmax(0, 1fr)',
+      placements,
+      columnSplitter: null,
+      rowSplitter: null,
+      expandedCount: 0,
+      allCollapsed: true,
+    };
+  }
+
   const shape = shapeFor(expanded.length);
 
   const columnShares = sharesFor(columnWeights, shape.columns);
@@ -141,6 +170,7 @@ export function buildBoardLayout(
         : null,
     rowSplitter: shape.rows === 2 ? 2 : null,
     expandedCount: expanded.length,
+    allCollapsed: false,
   };
 }
 
@@ -205,6 +235,7 @@ function shapeFor(count: number): {
   if (count >= 4) return { columns: 2, rows: 2, wideFirst: false };
   if (count === 3) return { columns: 2, rows: 2, wideFirst: true };
   if (count === 2) return { columns: 2, rows: 1, wideFirst: false };
-  if (count === 1) return { columns: 1, rows: 1, wideFirst: false };
-  return { columns: 1, rows: 0, wideFirst: false };
+  // One open quadrant, which also covers the zero case that never reaches here:
+  // `buildBoardLayout` returns the folded overview before asking for a shape.
+  return { columns: 1, rows: 1, wideFirst: false };
 }
