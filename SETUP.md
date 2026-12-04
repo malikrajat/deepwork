@@ -87,9 +87,9 @@ brew install --cask visual-studio-code
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential curl wget file \
-  libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev \
-  librsvg2-dev patchelf
+sudo apt install -y build-essential pkg-config curl wget file \
+  libwebkit2gtk-4.1-dev libgtk-3-dev libssl-dev \
+  libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
 ```
 
 ### 2. Node.js (22.22.3+, 24.15.0+ or 26+)
@@ -117,6 +117,31 @@ source "$HOME/.cargo/env"
 ```bash
 sudo snap install code --classic
 ```
+
+### 6. Build the Linux installers
+
+```bash
+npm run build:linux
+```
+
+That one command produces the `.deb`, the `.rpm` and the `.AppImage`. It checks
+the Node version and the system libraries above before it starts compiling, so a
+missing package is named instead of surfacing as a linker error three minutes
+later. Results land in
+`src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/`, and the script
+prints each file's size and its `\\wsl.localhost\…` path when run under WSL.
+
+`npm run build:linux -- --debug` makes the same three bundles unoptimised, with
+DevTools enabled.
+
+### Building from WSL
+
+Tauri does not cross-compile, so a Linux build has to run inside the distro, not
+in PowerShell. Clone the repository into the Linux filesystem (`~/deepwork`, not
+`/mnt/d/…`): a Cargo build writes tens of thousands of small files, and DrvFs is
+much slower at that than ext4. Then `npm ci` and `npm run build:linux` from
+inside WSL. Do not copy a Windows `node_modules/` or `src-tauri/target/` across;
+both contain Windows binaries that the Linux build cannot use.
 
 ---
 
@@ -209,6 +234,7 @@ regardless of either setting — which is why the feature can stay out.
 | `npm run build:windows`            | Production release (no DevTools: the cargo feature is absent) |
 | `npm run build:windows32`          | The same, for 32-bit Windows (`rustup target add i686-pc-windows-msvc` once) |
 | `npm run build:windows -- --debug` | Windows debug build (faster compile, DevTools available)      |
+| `npm run build:linux`              | Linux: `.deb`, `.rpm` and `.AppImage` in one run (Linux/WSL only) |
 
 ### Quick Debug Workflow
 
