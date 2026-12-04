@@ -378,6 +378,8 @@ There is no 32-bit macOS build (Apple removed 32-bit support in macOS 10.15), an
 
 The exact file names carry the current version — on a 3.6.0 checkout they read `DeepWork_3.6.0_x64-setup.exe`, `DeepWork_3.6.0_amd64.deb` and `DeepWork_3.6.0_aarch64.dmg` — and artefacts sit under `target/<triple>/release/bundle/`, not directly under `target/release/`.
 
+On Linux, `npm run build:linux` wraps the Tauri command: it checks the Node version and the WebKitGTK/AppIndicator packages before compiling, builds all three formats in one pass, and prints each artefact's path and size. Extra arguments go to Tauri unchanged — `npm run build:linux -- --debug` is the unoptimised build.
+
 Two things are true of every build: **the fonts ship inside it**, and **the packaged app has no web inspector** — the `devtools` cargo feature is deliberately absent from [`src-tauri/Cargo.toml`](src-tauri/Cargo.toml). Debug builds get one either way.
 
 **Upgrading keeps the user's work.** An installer replaces the application files; the SQLite database lives outside the bundle, under the same identifier (`com.deepwork.app`) and the same path. Migrations are additive and numbered, so a newer build applies only what an older database is missing. [`tests/unit/migrations-upgrade.spec.ts`](tests/unit/migrations-upgrade.spec.ts) applies the real SQL to an older schema and checks that tasks, sessions, habits, journal entries and settings survive.
