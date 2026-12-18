@@ -5,7 +5,75 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [3.6.0] – 2026-11-26
+## [Unreleased]
+
+### Added
+
+- **Multi-language & internationalization support (en-US, de-DE, fr-FR).**
+  Pre-bundled ICU JSON locale catalogues power a reactive Angular `I18nService`
+  (signals, zero online translation APIs), key-based templates, `Intl`-based
+  date/time/number/percentage/calendar-week formatting, runtime language
+  switching from Settings and an OS-locale-aware startup with manual override.
+  The local macro-AI pipeline translates goals, milestones, daily Pomodoro
+  breakdowns, progress roll-ups, adaptive rescheduling notices and productivity
+  tips offline through a standardised DeepWork glossary while preserving IDs,
+  ISO-8601 timestamps and schema keys; mixed-language notes/dictation normalise
+  into the active locale with confidence reporting. A language dropdown prompt
+  routes missing-language requests to the Contact Us form with a two-day
+  guarantee. Migration `017_add_localization.sql` stores `settings.locale` and
+  localised AI payloads, the Rust `locale.rs` module localises window/tray/native
+  strings and broadcasts `deepwork:locale`, and the NSIS installer ships
+  English/German/French language files matched to the OS language.
+- **Offline voice recognition & multi-language dictation.** A fully local voice
+  stack now spans Angular and Tauri with zero cloud dependency: real-time
+  microphone capture (`getUserMedia` → local 16 kHz PCM), `VoiceDspProcessor` /
+  Rust DSP (adaptive noise suppression, echo gating, automatic gain control,
+  hysteresis voice-activity detection), a fixed in-memory ring buffer, an
+  INT8/FP16/FP32 local engine/model resolver with CoreML/NNAPI/Vulkan/CPU
+  latency budgets under 150 ms, and a Tauri bridge (`voice_status`,
+  `voice_start`, `voice_stop`, `voice_audio_chunk`, `voice_transcribe`,
+  `voice_cache_audio`, `voice_cache_read_audio`, `voice_cache_clear`,
+  `voice_cache_stats`). The desktop runtime executes the local `whisper-cli`
+  sidecar and local GGML model from the app-data `voice/` folders — never a
+  cloud recognizer — and temporary audio cache files are encrypted with
+  XChaCha20 plus a SHA-256 keyed tag and pruned by TTL.
+- **Voice & language studio (`/voice`) and global overlay.** The page covers
+  runtime status and local folder setup, a dictation pad, an offline pipeline
+  tester, a nine-language embedded dictionary translator (English, Hindi,
+  Spanish, French, German, Portuguese, Japanese, Chinese, Arabic) with script
+  detection and RTL/CJK handling, SQLite dictionary cache plus a `DWF1` binary
+  cache codec, custom DeepWork vocabulary with weights and mis-recognition
+  variants, engine/quantization/accelerator/DSP controls, latency budget,
+  privacy guarantees, encrypted-cache controls, transcript history, haptics,
+  accessibility settings and a command cheat sheet. A universal floating
+  waveform overlay (`app-voice-overlay`) shows Listening / Processing /
+  Completed / Error states, interim and translated previews, latency and an
+  “On-device only” badge; `Ctrl/Cmd+Shift+V` toggles hands-free dictation from
+  any page and `Esc` dismisses it.
+- **Voice commands and hands-free work creation.** Spoken punctuation and
+  formatting commands in all nine languages (“comma”, “question mark”, “new
+  paragraph”, “delete that”, “capitalize next”…), plus multilingual triggers
+  for tasks, goals, focus sessions, language switching and translation.
+  “new task finish the report by tomorrow high priority #work” creates a real
+  task with priority, quadrant, deadline, tags and title cleanup; “new goal …”
+  creates a structured goal.
+- **Local persistence and backup.** Migration `016_add_voice_tables.sql` adds
+  `voice_vocabulary` and `voice_dictionary_cache`; `voice_state` stores
+  sanitised preferences, vocabulary and text-only history in backup/restore and
+  is cleared by Clear all data. Audio payloads and the cache key are never
+  exported. A macOS microphone usage description ships in `src-tauri/Info.plist`.
+- **Desktop field dictation.** The microphones in task titles/descriptions,
+  quick-add, journal and calendar now also appear in the packaged desktop app
+  and run through the local offline engine, with a clear setup message when no
+  local model pack is installed.
+- **Tests and docs.** Spec `022-offline-voice-dictation` documents the full
+  blueprint; unit tests cover every new utility/service and the Rust voice
+  module, and `tests/e2e/voice.spec.ts` drives the studio end to end. Removed a
+  handful of dead CSS rules surfaced by the stylesheet audit.
+
+---
+
+## [3.6.0] — 2026-11-26
 
 ### Changed
 
