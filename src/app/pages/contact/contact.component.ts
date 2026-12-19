@@ -25,6 +25,7 @@ import { ExternalLinkDirective } from '../../shared/directives/external-link.dir
 import { noXss, trimmedRequired } from '../../shared/validators/form-validators';
 import { ContactService } from '../../core/services/contact.service';
 import { HCaptchaService } from '../../core/services/hcaptcha.service';
+import { LanguageRequestPanelComponent } from '../../shared/components/language-request-panel/language-request-panel.component';
 
 /** A mobile number is optional, so an empty value is allowed; a filled one has to look like one. */
 const PHONE_PATTERN = /^[+()\d\s-]{6,20}$/;
@@ -43,7 +44,13 @@ const MESSAGE_MAX_LENGTH = 2000;
  */
 @Component({
   selector: 'app-contact',
-  imports: [FormField, FormFieldWrapperComponent, RouterLink, ExternalLinkDirective],
+  imports: [
+    FormField,
+    FormFieldWrapperComponent,
+    RouterLink,
+    ExternalLinkDirective,
+    LanguageRequestPanelComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="page-header animate-fade-in">
@@ -52,6 +59,8 @@ const MESSAGE_MAX_LENGTH = 2000;
         Questions, bug reports, a role, or a project — tell me what you have in mind.
       </p>
     </div>
+
+    <app-language-request-panel />
 
     <div class="contact-layout animate-fade-in-delay-1">
       <section class="card" aria-labelledby="contact-form-title">

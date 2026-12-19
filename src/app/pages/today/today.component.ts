@@ -231,19 +231,10 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
         align-items: center;
         justify-content: space-between;
       }
-      .header-left {
-        display: flex;
-        align-items: baseline;
-        gap: 12px;
-      }
       .page-title {
         font-size: 24px;
         font-weight: 800;
         letter-spacing: -0.5px;
-      }
-      .date-label {
-        font-size: 13px;
-        color: var(--color-text-muted);
       }
       .stat {
         font-size: 13px;
@@ -412,11 +403,6 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
           flex-wrap: wrap;
           row-gap: 10px;
         }
-        .header-left {
-          flex-wrap: wrap;
-          row-gap: 4px;
-        }
-
         .filters-bar {
           flex-wrap: wrap;
           align-items: stretch;
@@ -494,7 +480,6 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
          it takes to 18px. Everything below takes a step up that ladder, and the
          search field's box grows with the taller text rather than clipping it. */
       @media (min-width: 2560px) {
-        .date-label,
         .stat,
         .search-count,
         .btn-add {

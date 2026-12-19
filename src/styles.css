@@ -1296,78 +1296,6 @@ html.widget-transparent body::after {
   line-height: 1.4;
 }
 
-/* A strip of numbers under a page header. Tiles are deliberately compact: the
-   number is the point and the label is the caption, not the other way round. */
-.metric-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-  margin: 0 0 var(--space-md);
-}
-
-.metric-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 108px;
-  padding: 10px 14px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-lg);
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  -webkit-backdrop-filter: blur(var(--glass-blur));
-  transition:
-    border-color 0.18s ease,
-    background 0.18s ease;
-}
-
-.metric-tile:hover {
-  border-color: var(--glass-border-accent);
-  background: var(--glass-bg-hover);
-}
-
-.metric-tile.accent {
-  border-color: var(--glass-border-accent);
-  background:
-    linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(6, 182, 212, 0.1)), var(--glass-bg);
-}
-
-.metric-value {
-  color: var(--color-text-primary);
-  font-size: var(--text-2xl);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
-
-.metric-value small {
-  font-size: var(--text-xs);
-  font-weight: 650;
-  color: var(--color-text-muted);
-  letter-spacing: 0;
-}
-
-.metric-label {
-  color: var(--color-text-muted);
-  font-size: var(--text-2xs);
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.metric-tile.good .metric-value {
-  color: var(--color-success);
-}
-
-.metric-tile.warn .metric-value {
-  color: var(--color-warning);
-}
-
-.metric-tile.danger .metric-value {
-  color: var(--color-danger);
-}
-
 /* In-page jump chips for long pages (Analytics, Settings, About). */
 .chip-row {
   display: flex;
@@ -1412,9 +1340,5 @@ html.widget-transparent body::after {
   .page-action {
     min-height: 44px;
     padding: 0 13px;
-  }
-  .metric-tile {
-    min-width: calc(50% - var(--space-sm));
-    flex: 1 1 140px;
   }
 }

@@ -127,6 +127,44 @@ export const routes: Routes = [
       import('./pages/journal/journal.component').then((m) => m.JournalComponent),
   },
   {
+    path: 'goals',
+    title: 'Goal extraction',
+    data: {
+      description:
+        'Turn tasks, focus sessions, journal notes and activity logs into structured DeepWork goals with milestones, timeline validation and focus alignment.',
+    },
+    loadComponent: () => import('./pages/goals/goals.component').then((m) => m.GoalsComponent),
+  },
+  {
+    path: 'breakdown',
+    title: 'Breakdown & schedule',
+    data: {
+      description:
+        'Decompose DeepWork goals into scheduled action blocks and milestones with dependencies, cadence, collision-free focus blocks and live timeline validation.',
+    },
+    loadComponent: () =>
+      import('./pages/breakdown/breakdown.component').then((m) => m.BreakdownComponent),
+  },
+  {
+    path: 'progress',
+    title: 'Progress & adaptive rescheduling',
+    data: {
+      description:
+        'Roll up progress across goals, tasks and subtasks, compare actual velocity with planned targets, project finish dates, and adapt schedules around disruptions with proactive check-ins, charts and productivity tips.',
+    },
+    loadComponent: () =>
+      import('./pages/progress/progress.component').then((m) => m.ProgressComponent),
+  },
+  {
+    path: 'voice',
+    title: 'Offline voice & multi-language dictation',
+    data: {
+      description:
+        'Fully offline voice recognition, real-time dictation, custom DeepWork vocabulary, spoken commands and local multi-language translation with encrypted temporary audio cache.',
+    },
+    loadComponent: () => import('./pages/voice/voice.component').then((m) => m.VoiceComponent),
+  },
+  {
     path: 'settings',
     title: 'Settings',
     data: {

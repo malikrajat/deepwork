@@ -36,7 +36,8 @@ export type IconName =
   | 'x'
   | 'arrow-right'
   | 'sparkles'
-  | 'edit';
+  | 'edit'
+  | 'mic';
 
 /**
  * One inline SVG, sized by the caller.
@@ -184,6 +185,11 @@ export type IconName =
         @case ('edit') {
           <path d="M12 20h9" />
           <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        }
+        @case ('mic') {
+          <rect x="9" y="2" width="6" height="11" rx="3" />
+          <path d="M5 10a7 7 0 0 0 14 0" />
+          <path d="M12 19v3M8 22h8" />
         }
       }
     </svg>

@@ -11,6 +11,7 @@ import {
   DaySchedule,
   MinuteOfDay,
   PlacedTask,
+  PlannedFocusBlock,
   QueuedTask,
   SCHEDULE_DEFAULTS,
   SNAP_MINUTES,
@@ -92,6 +93,30 @@ export class ScheduleService {
   readonly scheduledTaskIds = computed(() => {
     const placements = this.schedule().placements.toSorted((a, b) => a.startMin - b.startMin);
     return placements.map((p) => p.taskId);
+  });
+
+  /**
+   * Every planned focus block across every saved day, flattened for the goals
+   * page's timeline-overlap checks. Uses the same layout engine as the
+   * calendar, so "scheduled" means the same thing on both pages.
+   */
+  readonly plannedFocusBlocks = computed<PlannedFocusBlock[]>(() => {
+    const plans = this.plans();
+    const result: PlannedFocusBlock[] = [];
+    for (const date of Object.keys(plans).toSorted()) {
+      const schedule = this.buildSchedule(this.buildScheduleItems(date), this.prefs());
+      for (const block of schedule.blocks) {
+        if (block.kind !== 'focus') continue;
+        result.push({
+          id: `${date}:${block.id}`,
+          date,
+          startMin: block.startMin,
+          endMin: block.endMin,
+          taskIds: [...block.taskIds],
+        });
+      }
+    }
+    return result;
   });
 
   // Ã¢â€â‚¬Ã¢â€â‚¬ Loading Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬

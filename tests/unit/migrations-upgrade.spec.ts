@@ -130,9 +130,66 @@ describe('database upgrade', () => {
       'settings',
       'timer_state',
       'water_intake',
+      'goals',
+      'voice_vocabulary',
+      'voice_dictionary_cache',
     ]) {
       expect(tables, `${table} is missing from a fresh database`).toContain(table);
     }
+
+    // Offline voice tables accept local vocabulary and dictionary cache rows.
+    db.exec(`
+      INSERT INTO voice_vocabulary (id, term, weight, kind, language, variants, created_at, updated_at)
+      VALUES ('vocab:1', 'Kubernetes', 8, 'technical', 'en', '["kuber netties"]',
+        '2026-12-17T09:00:00.000Z', '2026-12-17T09:00:00.000Z');
+      INSERT INTO voice_dictionary_cache
+        (id, source_lang, target_lang, phrase, translation, category, updated_at)
+      VALUES ('en:es:task', 'en', 'es', 'task', 'tarea', 'deepwork', '2026-12-17T09:00:00.000Z');
+    `);
+    const vocabulary = db
+      .prepare('SELECT term, weight, kind, variants FROM voice_vocabulary WHERE id = ?')
+      .get('vocab:1') as { term: string; weight: number; kind: string; variants: string };
+    expect(vocabulary).toEqual({
+      term: 'Kubernetes',
+      weight: 8,
+      kind: 'technical',
+      variants: '["kuber netties"]',
+    });
+    expect(() =>
+      db.exec(
+        `INSERT INTO voice_dictionary_cache
+          (id, source_lang, target_lang, phrase, translation, category, updated_at)
+         VALUES ('en:es:task-dup', 'en', 'es', 'task', 'otra', 'deepwork', '2026-12-17T09:00:00.000Z')`,
+      ),
+    ).toThrow(/UNIQUE/i);
+    expect(() =>
+      db.exec(
+        `INSERT INTO voice_vocabulary (id, term, weight, kind, language, variants, created_at, updated_at)
+         VALUES ('vocab:bad', 'Bad', 11, 'custom', 'en', '[]', 'x', 'x')`,
+      ),
+    ).toThrow(/CHECK/i);
+
+    // The goals table accepts structured rows and keeps children when a parent
+    // is deleted (the FK sets parent_id to null rather than cascading).
+    db.exec(`
+      INSERT INTO goals (id, name, domain, start_date, end_date, frequency, breakdown_method,
+        breakdown_note, milestones, parent_id, linked_task_ids, focus_alignment, origin, created_at, updated_at)
+      VALUES ('parent', 'Parent goal', 'professional', '2026-12-16', '2026-12-30', '{"cadence":"weekly"}',
+        'weekly-sprints', 'Three sprints', '[]', NULL, '[]', 70, 'manual',
+        '2026-12-16T09:00:00.000Z', '2026-12-16T09:00:00.000Z');
+      INSERT INTO goals (id, name, domain, start_date, end_date, frequency, breakdown_method,
+        breakdown_note, milestones, parent_id, linked_task_ids, focus_alignment, origin, created_at, updated_at)
+      VALUES ('child', 'Child goal', 'personal', '2026-12-16', '2026-12-20', '{"cadence":"daily"}',
+        'focus-blocks', 'Two blocks', '[]', 'parent', '[]', 50, 'manual',
+        '2026-12-16T09:00:00.000Z', '2026-12-16T09:00:00.000Z');
+      DELETE FROM goals WHERE id = 'parent';
+    `);
+    const child = db.prepare('SELECT parent_id, name FROM goals WHERE id = ?').get('child') as {
+      parent_id: string | null;
+      name: string;
+    };
+    expect(child.name).toBe('Child goal');
+    expect(child.parent_id).toBeNull();
 
     db.close();
   });

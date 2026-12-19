@@ -106,16 +106,19 @@ describe('SpeechService (browser)', () => {
     delete (globalThis as unknown as Record<string, unknown>)['__TAURI_INTERNALS__'];
   });
 
-  it('is not offered inside the packaged desktop app', async () => {
+  it('offers the offline desktop engine instead of the browser recognizer in Tauri', async () => {
     (globalThis as unknown as Record<string, unknown>)['__TAURI_INTERNALS__'] = {};
     const service = makeService();
 
     expect(service.isBrowser).toBe(false);
-    expect(service.available).toBe(false);
+    expect(service.available).toBe(true);
 
     await service.start('task-title');
 
-    expect(service.error()?.code).toBe('unsupported');
+    // No native bridge is standing in for the local runtime here, so the app
+    // explains that no local model pack was found and never falls back to the
+    // browser's (possibly cloud-backed) recognizer or opens a stray stream.
+    expect(service.error()?.code).toBe('model-missing');
     expect(getUserMedia).not.toHaveBeenCalled();
     expect(FakeRecognition.instances).toHaveLength(0);
   });

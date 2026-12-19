@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "DeepWork",
-  "version": "3.6.0",
+  "version": "7.0.0",
   "identifier": "com.deepwork.app",
   "build": {
     "frontendDist": "../dist/deepwork/browser",
@@ -56,6 +56,12 @@
       },
       "nsis": {
         "installMode": "currentUser",
+        "languages": ["English", "German", "French"],
+        "customLanguageFiles": {
+          "English": "i18n/nsis/English.nsh",
+          "German": "i18n/nsis/German.nsh",
+          "French": "i18n/nsis/French.nsh"
+        },
         "displayLanguageSelector": false,
         "installerIcon": "icons/icon.ico",
         "installerHooks": "installer-hooks.nsh"

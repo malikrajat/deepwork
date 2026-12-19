@@ -1,6 +1,6 @@
 [package]
 name = "deepwork"
-version = "3.6.0"
+version = "7.0.0"
 description = "DeepWork - Pomodoro & Task Management"
 authors = ["you"]
 license = "MIT"
@@ -22,6 +22,15 @@ log = "0.4"
 # moving every value after it. Tauri already depends on serde, so this asks for
 # the derive it does not enable itself.
 serde = { version = "1", features = ["derive"] }
+# Localisation: parse the pre-bundled JSON locale catalogues embedded with
+# `include_str!` for native window/tray labels. No network or download.
+serde_json = "1"
+# Offline voice stack: base64 for local PCM transport across Tauri IPC,
+# XChaCha20 for the encrypted temporary audio cache, and OS entropy for the
+# device-local cache key and per-file nonces. No networking crates are added.
+base64 = "0.22"
+chacha20 = { version = "0.10.2", features = ["xchacha"] }
+getrandom = "0.3"
 # SHA-384, because that is the hash sqlx records for each migration. The repair
 # in `src/db_migrations.rs` recomputes it from the bytes this build embeds, to
 # notice a hash that differs only because a checkout rewrote the line endings.
@@ -56,6 +65,8 @@ winreg = "0.55"
 webview2-com = "0.38"
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
+    # `GetUserDefaultLocaleName`, for OS locale auto-detection at startup.
+    "Win32_Globalization",
     "Win32_Graphics_Dwm",
     # `CreateRoundRectRgn`, which gives the widget's window the card's own shape.
     "Win32_Graphics_Gdi",

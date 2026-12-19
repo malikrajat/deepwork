@@ -23,6 +23,8 @@ import { WaterReminderService } from './core/services/water-reminder.service';
 import { ReminderService } from './core/services/reminder.service';
 import { AttentionService } from './core/services/attention.service';
 import { LaunchPromptService } from './core/services/launch-prompt.service';
+import { VoiceService } from './core/services/voice.service';
+import { I18nService } from './core/services/i18n.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -50,13 +52,21 @@ export const appConfig: ApplicationConfig = {
       const ui = inject(UiService);
       const attention = inject(AttentionService);
       const launchPrompt = inject(LaunchPromptService);
+      const voice = inject(VoiceService);
+      const i18n = inject(I18nService);
 
       // The log is connected before anything else can fail, so the startup
       // sequence itself is on the record.
       await log.install();
       await db.init();
       await settings.loadSettings();
+      // OS locale detection, stored override and native-shell synchronisation
+      // run before any UI is painted; everything reads pre-bundled catalogues.
+      await i18n.init();
       theme.apply();
+      // Offline voice preferences, custom vocabulary, history and the local
+      // runtime status are read once before the window shows; no network call.
+      await voice.ensureLoaded();
       await schedule.load();
       // One ticker for the water reminder: it reads the settings on every
       // tick, so turning the reminder on or off needs no restart.
@@ -84,6 +94,11 @@ export const appConfig: ApplicationConfig = {
       // was closed is raised (or held, if the user is paused) with the truth
       // already in hand.
       reminder.start();
+      // Proactive progress check-ins (session starts, milestone / cadence
+      // check-ins and deadline risks) run on their own single loop, loaded here
+      // so their analytics stay out of the first paint.
+      const { ProgressReminderService } = await import('./core/services/progress-reminder.service');
+      injector.get(ProgressReminderService).start();
       // Opens the first-run question, or starts the day's reminders if it has
       // already been answered. After the preferences it depends on, never before
       // them: "already marked" is a fact about the operating system.

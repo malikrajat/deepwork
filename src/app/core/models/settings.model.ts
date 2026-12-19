@@ -11,6 +11,7 @@ import {
   DEFAULT_MOVEMENT_START,
 } from '../constants/movement.constants';
 import { DEFAULT_ALERT_SHAKE_MS } from '../constants/alert.constants';
+import { DEFAULT_LOCALE_PREFERENCE, type LocalePreference } from './i18n.model';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type NotificationSound = 'bell' | 'chime' | 'ding' | 'none';
@@ -39,6 +40,14 @@ export interface AppSettings {
    */
   trayBehavior: 'minimize' | 'quit';
   theme: ThemePreference;
+  /**
+   * Display, AI-output and native-shell language.
+   *
+   * `system` follows the host operating system at every launch (mapped to the
+   * closest bundled pack, falling back to `en-US`); an explicit locale is a
+   * manual override stored locally and restored on future launches.
+   */
+  locale: LocalePreference;
   /**
    * Launch DeepWork automatically when the user signs in to the computer.
    *
@@ -166,6 +175,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   // for anyone who really is finished.
   trayBehavior: 'minimize',
   theme: 'system',
+  locale: DEFAULT_LOCALE_PREFERENCE,
   // Both are opt-in: nothing changes the user's desktop until they ask for it.
   startWithSystem: false,
   alwaysOnTop: false,

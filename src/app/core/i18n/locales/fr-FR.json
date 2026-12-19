@@ -1,0 +1,198 @@
+{
+  "app": {
+    "name": "DeepWork",
+    "skipToContent": "Aller au contenu",
+    "exitFocus": "Quitter le mode concentration",
+    "windowTitle": "DeepWork — minuteur de concentration et tâches",
+    "offlineNotice": "Pack linguistique intégré — fonctionne entièrement hors ligne."
+  },
+  "nav": {
+    "ariaLabel": "Navigation principale",
+    "expand": "Développer la navigation",
+    "collapse": "Réduire la navigation",
+    "close": "Fermer la navigation",
+    "open": "Ouvrir la navigation",
+    "jumpTitle": "Accès rapide",
+    "jumpAria": "Accès rapide — pages, actions et tâches",
+    "jumpShortcut": "Accès rapide (Ctrl+K)",
+    "aboutTitle": "{version} — à propos de DeepWork et des mises à jour",
+    "aboutUpdate": "Une mise à jour est disponible — ouvrir À propos (DeepWork {version})",
+    "groups": {
+      "overview": "Vue d'ensemble",
+      "plan": "Planification",
+      "review": "Bilan",
+      "rituals": "Rituels",
+      "app": "Application"
+    },
+    "items": {
+      "dashboard": "Tableau de bord",
+      "today": "Aujourd'hui",
+      "matrix": "Matrice",
+      "calendar": "Calendrier",
+      "tasks": "Tâches",
+      "goals": "Objectifs",
+      "breakdown": "Décomposition",
+      "progress": "Progression",
+      "analytics": "Analyses",
+      "time": "Temps par tâche",
+      "reminders": "Rappels",
+      "habits": "Habitudes",
+      "journal": "Journal",
+      "voice": "Voix et dictée",
+      "settings": "Paramètres",
+      "about": "À propos"
+    }
+  },
+  "common": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "clear": "Effacer",
+    "apply": "Appliquer",
+    "back": "Retour",
+    "next": "Suivant",
+    "language": "Langue",
+    "loading": "Chargement…",
+    "minutes": "{count, plural, one {# minute} other {# minutes}}",
+    "days": "{count, plural, one {# jour} other {# jours}}",
+    "sessions": "{count, plural, one {# session} other {# sessions}}",
+    "percentage": "{value, number, percent}"
+  },
+  "language": {
+    "sectionTitle": "Langue et région",
+    "subtitle": "Choisissez la langue utilisée dans DeepWork, ses sorties IA locales et l'interface de bureau. Tous les packs sont intégrés et fonctionnent hors ligne.",
+    "label": "Langue d'affichage",
+    "systemOption": "Langue du système ({locale})",
+    "detected": "Langue du système d'exploitation : {locale}",
+    "detectedMapped": "Pack intégré le plus proche : {locale}",
+    "resolved": "Langue active : {locale}",
+    "fallback": "{locale} n'est pas encore intégré — l'anglais (en-US) est utilisé.",
+    "systemHint": "La langue du système suit la langue de votre système d'exploitation à chaque lancement.",
+    "overrideHint": "Votre choix manuel est enregistré localement et restauré aux lancements suivants. Choisissez Langue du système pour suivre à nouveau le système d'exploitation.",
+    "offlineHint": "Tous les packs de traduction, glossaires IA et règles de formatage sont intégrés hors ligne. DeepWork n'appelle jamais d'API de traduction en ligne.",
+    "missingPrompt": "Votre langue n'est pas proposée ?",
+    "contactCta": "Nous contacter via le formulaire",
+    "guarantee": "Nous ajoutons les langues demandées sous deux jours.",
+    "requestOption": "Ma langue n'est pas listée — la demander…",
+    "requestPrefill": "Demande de langue : veuillez ajouter la prise en charge de {language} ({locale}).",
+    "previewTitle": "Aperçu du formatage local",
+    "previewDate": "Date",
+    "previewTime": "Heure",
+    "previewNumber": "Nombre",
+    "previewPercent": "Pourcentage",
+    "previewWeek": "Semaine calendaire",
+    "expansionNote": "Les mises en page s'adaptent et s'étendent pour accueillir les textes allemands et français plus longs.",
+    "offlineBadge": "Packs hors ligne uniquement",
+    "packs": {
+      "en-US": "English (United States)",
+      "de-DE": "Deutsch (Deutschland)",
+      "fr-FR": "Français (France)"
+    }
+  },
+  "contact": {
+    "languageRequestTitle": "Demander une nouvelle langue",
+    "languageRequestBody": "Dites-nous dans quelle langue vous souhaitez utiliser DeepWork. Nous garantissons l'ajout des langues demandées sous deux jours.",
+    "languageRequestActive": "Vous demandez la prise en charge d'une langue. Indiquez la langue souhaitée dans le message ci-dessous — nous ajoutons les langues demandées sous deux jours.",
+    "supportedLanguages": "Actuellement intégrés hors ligne : English (en-US), Deutsch (de-DE), Français (fr-FR).",
+    "requestedLocale": "Langue demandée : {locale}",
+    "useTemplate": "Utiliser le modèle de demande de langue"
+  },
+  "native": {
+    "windowTitle": "DeepWork — minuteur de concentration et tâches",
+    "trayTooltip": "DeepWork — minuteur de concentration et tâches",
+    "tray": {
+      "show": "Afficher",
+      "newTask": "Nouvelle tâche…",
+      "startWithSystem": "Démarrer avec le système",
+      "alwaysOnTop": "Toujours au premier plan",
+      "resume": "Reprendre",
+      "pause": "Pause",
+      "pauseMenu": "Pause",
+      "pauseFor": "Pause de {minutes} min",
+      "pause5": "Pause de 5 min",
+      "pause10": "Pause de 10 min",
+      "pause15": "Pause de 15 min",
+      "pause30": "Pause de 30 min",
+      "muteMenu": "Couper le son",
+      "mute30": "Couper le son pendant 30 min",
+      "mute60": "Couper le son pendant 1 heure",
+      "mute240": "Couper le son pendant 4 heures",
+      "muteToday": "Couper le son jusqu'à demain",
+      "soundOn": "Son activé",
+      "settings": "Paramètres",
+      "exit": "Quitter"
+    }
+  },
+  "notifications": {
+    "taskCompleted": "Tâche terminée",
+    "alert": {
+      "workDone": "La tâche est terminée.",
+      "workDoneLongBreak": "Bon travail ! C'est l'heure d'une longue pause.",
+      "workDoneShortBreak": "Bon travail ! C'est l'heure d'une courte pause.",
+      "longBreakDone": "La longue pause est terminée !",
+      "longBreakDoneBody": "Vous vous sentez reposé ? Prêt pour un nouveau cycle !",
+      "breakDone": "La pause est terminée !",
+      "breakDoneBody": "Prêt à vous reconcentrer ?",
+      "pause": "Pause",
+      "skip": "Passer l'actuelle",
+      "start": "Démarrer",
+      "silent": "Silencieux"
+    }
+  },
+  "pages": {
+    "goals": {
+      "eyebrow": "IA macro",
+      "title": "Objectifs",
+      "subtitle": "Transformez vos tâches, sessions de concentration, notes et journaux d'activité en objectifs structurés — extraits et validés entièrement sur cet appareil."
+    },
+    "breakdown": {
+      "eyebrow": "IA macro",
+      "title": "Décomposition et planning",
+      "subtitle": "Décomposez les objectifs en blocs d'action datés, réservez des sessions de concentration DeepWork et validez chaque dépendance hors ligne."
+    },
+    "progress": {
+      "eyebrow": "IA macro",
+      "title": "Progression et replanification adaptative",
+      "subtitle": "Consolidez la progression, comparez le rythme au plan, adaptez les échéances aux imprévus et obtenez des conseils de productivité locaux."
+    },
+    "voice": {
+      "eyebrow": "Uniquement sur l'appareil",
+      "title": "Dictée vocale hors ligne et multilingue",
+      "subtitle": "Reconnaissance vocale locale, dictée en temps réel, vocabulaire DeepWork personnalisé et traduction hors ligne — chaque trame audio, modèle et transcription reste sur cet appareil."
+    },
+    "settings": {
+      "eyebrow": "Ajuster",
+      "title": "Paramètres",
+      "subtitle": "Minuteur, rappels, bien-être et tout ce qui est stocké sur cet appareil"
+    }
+  },
+  "ai": {
+    "status": {
+      "todo": "[À_FAIRE]",
+      "inProgress": "[EN_COURS]",
+      "completed": "[TERMINÉ]",
+      "todoLabel": "À faire",
+      "inProgressLabel": "En cours",
+      "completedLabel": "Terminé"
+    },
+    "pomodoro": {
+      "focus": "Session de concentration",
+      "shortBreak": "Courte pause",
+      "longBreak": "Longue pause",
+      "focusBlock": "Bloc de concentration DeepWork",
+      "session": "Session Pomodoro",
+      "step": "étape {step}/{total}"
+    },
+    "glossary": {
+      "deepwork": "DeepWork",
+      "focusBlock": "Bloc de concentration DeepWork",
+      "pomodoroSession": "Session Pomodoro",
+      "parentId": "ID parent",
+      "sessionId": "ID de session",
+      "status": "Statut",
+      "milestone": "Jalon",
+      "focusAlignment": "Alignement de concentration",
+      "deepWorkHours": "Heures de concentration profonde"
+    }
+  }
+}

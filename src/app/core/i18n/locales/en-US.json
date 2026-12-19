@@ -1,0 +1,198 @@
+{
+  "app": {
+    "name": "DeepWork",
+    "skipToContent": "Skip to content",
+    "exitFocus": "Exit Focus",
+    "windowTitle": "DeepWork — focus timer & tasks",
+    "offlineNotice": "Pre-bundled language pack — works fully offline."
+  },
+  "nav": {
+    "ariaLabel": "Main navigation",
+    "expand": "Expand navigation",
+    "collapse": "Collapse navigation",
+    "close": "Close navigation",
+    "open": "Open navigation",
+    "jumpTitle": "Jump to anything",
+    "jumpAria": "Jump to anything — pages, actions and tasks",
+    "jumpShortcut": "Jump to anything (Ctrl+K)",
+    "aboutTitle": "{version} — about DeepWork and updates",
+    "aboutUpdate": "An update is available — open About (DeepWork {version})",
+    "groups": {
+      "overview": "Overview",
+      "plan": "Plan",
+      "review": "Review",
+      "rituals": "Rituals",
+      "app": "App"
+    },
+    "items": {
+      "dashboard": "Dashboard",
+      "today": "Today",
+      "matrix": "Matrix",
+      "calendar": "Calendar",
+      "tasks": "Tasks",
+      "goals": "Goals",
+      "breakdown": "Breakdown",
+      "progress": "Progress",
+      "analytics": "Analytics",
+      "time": "Time by Task",
+      "reminders": "Reminders",
+      "habits": "Habits",
+      "journal": "Journal",
+      "voice": "Voice & language",
+      "settings": "Settings",
+      "about": "About"
+    }
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "clear": "Clear",
+    "apply": "Apply",
+    "back": "Back",
+    "next": "Next",
+    "language": "Language",
+    "loading": "Loading…",
+    "minutes": "{count, plural, one {# minute} other {# minutes}}",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "sessions": "{count, plural, one {# session} other {# sessions}}",
+    "percentage": "{value, number, percent}"
+  },
+  "language": {
+    "sectionTitle": "Language & region",
+    "subtitle": "Choose the language used across DeepWork, its local AI outputs and the desktop shell. Every pack is bundled and works offline.",
+    "label": "Display language",
+    "systemOption": "System default ({locale})",
+    "detected": "Operating system language: {locale}",
+    "detectedMapped": "Closest bundled pack: {locale}",
+    "resolved": "Active language: {locale}",
+    "fallback": "{locale} is not bundled yet — English (en-US) is used.",
+    "systemHint": "System default follows your operating system language on every launch.",
+    "overrideHint": "Your manual choice is saved locally and restored on future launches. Choose System default to follow the operating system again.",
+    "offlineHint": "All translation packs, AI glossaries and formatting rules are bundled offline. DeepWork never calls an online translation API.",
+    "missingPrompt": "Don't see your language?",
+    "contactCta": "Contact Us to request it",
+    "guarantee": "We add requested languages within two days.",
+    "requestOption": "My language isn't listed — request it…",
+    "requestPrefill": "Language request: please add support for {language} ({locale}).",
+    "previewTitle": "Locale formatting preview",
+    "previewDate": "Date",
+    "previewTime": "Time",
+    "previewNumber": "Number",
+    "previewPercent": "Percentage",
+    "previewWeek": "Calendar week",
+    "expansionNote": "Layouts wrap and expand to fit longer German and French text.",
+    "offlineBadge": "Offline packs only",
+    "packs": {
+      "en-US": "English (United States)",
+      "de-DE": "Deutsch (Deutschland)",
+      "fr-FR": "Français (France)"
+    }
+  },
+  "contact": {
+    "languageRequestTitle": "Request a new language",
+    "languageRequestBody": "Tell us which language you would like DeepWork in. We guarantee requested languages are added within two days.",
+    "languageRequestActive": "You are requesting language support. Write the language you need in the message below — we add requested languages within two days.",
+    "supportedLanguages": "Currently bundled offline: English (en-US), Deutsch (de-DE), Français (fr-FR).",
+    "requestedLocale": "Requested locale: {locale}",
+    "useTemplate": "Use language request template"
+  },
+  "native": {
+    "windowTitle": "DeepWork — focus timer & tasks",
+    "trayTooltip": "DeepWork — focus timer & tasks",
+    "tray": {
+      "show": "Show",
+      "newTask": "New task…",
+      "startWithSystem": "Start with system",
+      "alwaysOnTop": "Always on top",
+      "resume": "Resume",
+      "pause": "Pause",
+      "pauseMenu": "Pause",
+      "pauseFor": "Pause for {minutes} min",
+      "pause5": "Pause for 5 min",
+      "pause10": "Pause for 10 min",
+      "pause15": "Pause for 15 min",
+      "pause30": "Pause for 30 min",
+      "muteMenu": "Mute sound",
+      "mute30": "Mute sound for 30 min",
+      "mute60": "Mute sound for 1 hour",
+      "mute240": "Mute sound for 4 hours",
+      "muteToday": "Mute sound until tomorrow",
+      "soundOn": "Sound on",
+      "settings": "Settings",
+      "exit": "Exit"
+    }
+  },
+  "notifications": {
+    "taskCompleted": "Task completed",
+    "alert": {
+      "workDone": "Task is over.",
+      "workDoneLongBreak": "Great work! Time for a long break.",
+      "workDoneShortBreak": "Great work! Time for a short break.",
+      "longBreakDone": "Long break is over!",
+      "longBreakDoneBody": "Feeling refreshed? Ready for a new cycle!",
+      "breakDone": "Break is over!",
+      "breakDoneBody": "Ready to focus again?",
+      "pause": "Pause",
+      "skip": "Skip current",
+      "start": "Start",
+      "silent": "Silent"
+    }
+  },
+  "pages": {
+    "goals": {
+      "eyebrow": "DeepWork focus",
+      "title": "Goals",
+      "subtitle": "Extract core professional and personal goals from your activities, notes and task logs — then structure them into protected, uninterrupted focus."
+    },
+    "breakdown": {
+      "eyebrow": "DeepWork focus",
+      "title": "Breakdown & schedule",
+      "subtitle": "Decompose goals into scheduled action blocks with clear dependencies, cadence and live timeline validation — short goals skip milestones and become daily or multi-day blocks directly."
+    },
+    "progress": {
+      "eyebrow": "Progress & velocity",
+      "title": "Progress & adaptive rescheduling",
+      "subtitle": "Roll up progress across goals, tasks and subtasks, compare actual velocity with planned targets, project future finish dates, and adapt schedules around disruptions with proactive check-ins, tailored routines and evidence-based tips."
+    },
+    "voice": {
+      "eyebrow": "On-device language",
+      "title": "Offline voice & multi-language dictation",
+      "subtitle": "Local speech recognition, real-time dictation, custom DeepWork vocabulary and offline translation — every audio frame, model and transcript stays on this device."
+    },
+    "settings": {
+      "eyebrow": "Tune it",
+      "title": "Settings",
+      "subtitle": "Timer, reminders, wellbeing and everything stored on this device"
+    }
+  },
+  "ai": {
+    "status": {
+      "todo": "[TODO]",
+      "inProgress": "[IN_PROGRESS]",
+      "completed": "[COMPLETED]",
+      "todoLabel": "To do",
+      "inProgressLabel": "In progress",
+      "completedLabel": "Completed"
+    },
+    "pomodoro": {
+      "focus": "Focus session",
+      "shortBreak": "Short break",
+      "longBreak": "Long break",
+      "focusBlock": "DeepWork focus block",
+      "session": "Pomodoro session",
+      "step": "step {step}/{total}"
+    },
+    "glossary": {
+      "deepwork": "DeepWork",
+      "focusBlock": "DeepWork focus block",
+      "pomodoroSession": "Pomodoro session",
+      "parentId": "Parent ID",
+      "sessionId": "Session ID",
+      "status": "Status",
+      "milestone": "Milestone",
+      "focusAlignment": "Focus alignment",
+      "deepWorkHours": "Deep-work hours"
+    }
+  }
+}

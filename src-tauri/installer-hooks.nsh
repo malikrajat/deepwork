@@ -43,8 +43,18 @@
 ; would only be a second thing to click through.
 !macro NSIS_HOOK_PREUNINSTALL
   ${If} $UpdateMode <> 1
-    MessageBox MB_ICONEXCLAMATION|MB_OK \
-      "DeepWork keeps everything on this computer, in:$\r$\n$\r$\n$APPDATA\${BUNDLEID}$\r$\n$\r$\nYour tasks, completed sessions, journal and settings are all in that folder — nothing is stored anywhere else, and uninstalling DeepWork does not remove it.$\r$\n$\r$\nThe next page offers 'Delete the application data'. Ticking it deletes that folder and everything in it, for good.$\r$\n$\r$\nIf you plan to install DeepWork again, leave it unticked: your work will still be here."
+    ; Localised uninstall warning matched to the OS-selected NSIS language
+    ; (en-US / de-DE / fr-FR). $LANGUAGE is set by Tauri's installer from the
+    ; host operating system before the uninstaller sections run.
+    StrCpy $R9 ""
+    ${If} $LANGUAGE == ${LANG_GERMAN}
+      StrCpy $R9 "DeepWork speichert alles auf diesem Computer in:$\r$\n$\r$\n$APPDATA\${BUNDLEID}$\r$\n$\r$\nIhre Aufgaben, abgeschlossenen Sitzungen, Journal-Einträge und Einstellungen liegen alle in diesem Ordner — nichts wird woanders gespeichert, und eine Deinstallation von DeepWork entfernt ihn nicht.$\r$\n$\r$\nDie nächste Seite bietet 'Anwendungsdaten löschen'. Wenn Sie dies anhaken, wird der Ordner mit allem Inhalt endgültig gelöscht.$\r$\n$\r$\nWenn Sie DeepWork erneut installieren möchten, lassen Sie das Kästchen leer: Ihre Arbeit bleibt erhalten."
+    ${ElseIf} $LANGUAGE == ${LANG_FRENCH}
+      StrCpy $R9 "DeepWork conserve toutes vos données sur cet ordinateur, dans :$\r$\n$\r$\n$APPDATA\${BUNDLEID}$\r$\n$\r$\nVos tâches, sessions terminées, notes de journal et paramètres se trouvent dans ce dossier — rien n'est stocké ailleurs, et désinstaller DeepWork ne le supprime pas.$\r$\n$\r$\nLa page suivante propose « Supprimer les données de l'application ». Si vous cochez cette case, le dossier et tout son contenu seront supprimés définitivement.$\r$\n$\r$\nSi vous prévoyez de réinstaller DeepWork, laissez la case décochée : votre travail sera toujours là."
+    ${Else}
+      StrCpy $R9 "DeepWork keeps everything on this computer, in:$\r$\n$\r$\n$APPDATA\${BUNDLEID}$\r$\n$\r$\nYour tasks, completed sessions, journal and settings are all in that folder — nothing is stored anywhere else, and uninstalling DeepWork does not remove it.$\r$\n$\r$\nThe next page offers 'Delete the application data'. Ticking it deletes that folder and everything in it, for good.$\r$\n$\r$\nIf you plan to install DeepWork again, leave it unticked: your work will still be here."
+    ${EndIf}
+    MessageBox MB_ICONEXCLAMATION|MB_OK "$R9"
   ${EndIf}
 !macroend
 

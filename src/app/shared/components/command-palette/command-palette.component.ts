@@ -17,6 +17,7 @@ import { UiService } from '../../../core/services/ui.service';
 import { QuietService } from '../../../core/services/quiet.service';
 import { TaskEditorService } from '../../../core/services/task-editor.service';
 import { FocusLauncherService } from '../../../core/services/focus-launcher.service';
+import { SpeechService } from '../../../core/services/speech.service';
 
 interface PaletteCommand {
   id: string;
@@ -40,6 +41,30 @@ const PAGES: ReadonlyArray<{ path: string; label: string; hint: string; icon: Ic
   },
   { path: 'calendar', label: 'Calendar', hint: 'The day mapped onto focus blocks', icon: 'clock' },
   { path: 'tasks', label: 'Tasks', hint: 'All tasks, grouped by date', icon: 'tasks' },
+  {
+    path: 'goals',
+    label: 'Goals',
+    hint: 'Extract focus goals from tasks, notes and logs',
+    icon: 'target',
+  },
+  {
+    path: 'breakdown',
+    label: 'Breakdown',
+    hint: 'Schedule goal action blocks and validate timelines',
+    icon: 'tasks',
+  },
+  {
+    path: 'progress',
+    label: 'Progress',
+    hint: 'Velocity, projections, check-ins and adaptive rescheduling',
+    icon: 'chart',
+  },
+  {
+    path: 'voice',
+    label: 'Voice & language',
+    hint: 'Offline dictation, vocabulary, commands and local translation',
+    icon: 'mic',
+  },
   { path: 'analytics', label: 'Analytics', hint: 'What the numbers say', icon: 'chart' },
   { path: 'time', label: 'Time by Task', hint: 'Where your focus went', icon: 'clock' },
   {
@@ -355,6 +380,7 @@ export class CommandPaletteComponent {
   private readonly timer = inject(TimerService);
   private readonly ui = inject(UiService);
   private readonly quiet = inject(QuietService);
+  private readonly speech = inject(SpeechService);
 
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
@@ -377,9 +403,22 @@ export class CommandPaletteComponent {
 
     const actions: PaletteCommand[] = [
       {
+        id: 'action-voice-dictation',
+        label: this.speech.listening() ? 'Stop offline dictation' : 'Start offline dictation',
+        hint: 'Local speech-to-text — no cloud, no telemetry',
+        group: 'Do',
+        icon: 'mic',
+        shortcut: 'Ctrl Shift V',
+        keywords: 'voice dictation speech listen microphone offline transcribe',
+        run: () => {
+          this.palette.hide();
+          void this.speech.toggle('global-voice');
+        },
+      },
+      {
         id: 'action-add-task',
         label: 'Add a task for today',
-        hint: 'Type it, or say it in English',
+        hint: 'Type it, or dictate it offline',
         group: 'Do',
         icon: 'plus',
         shortcut: 'Ctrl N',

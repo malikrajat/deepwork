@@ -123,6 +123,21 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         "remind the user to stand up and walk",
         include_str!("../migrations/014_add_movement_reminder.sql"),
     ),
+    (
+        15,
+        "extract and structure focus goals",
+        include_str!("../migrations/015_add_goals.sql"),
+    ),
+    (
+        16,
+        "cache offline voice vocabulary and dictionaries",
+        include_str!("../migrations/016_add_voice_tables.sql"),
+    ),
+    (
+        17,
+        "store offline locale preference and localised AI payloads",
+        include_str!("../migrations/017_add_localization.sql"),
+    ),
 ];
 
 /// The list the SQL plugin is configured with.

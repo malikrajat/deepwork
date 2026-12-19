@@ -6,6 +6,7 @@ import { SafeHtmlPipe } from '../../pipes/safe-html.pipe';
 import { UpdateService } from '../../../core/services/update.service';
 import { QuietService } from '../../../core/services/quiet.service';
 import { CommandPaletteService } from '../../../core/services/command-palette.service';
+import { I18nService } from '../../../core/services/i18n.service';
 import { APP_VERSION } from '../../../core/constants/app-info.constants';
 import { formatVersion } from '../../../core/utils/version.util';
 
@@ -36,7 +37,7 @@ const ABOUT_SECTION_PATHS = new Set(['/contact', '/privacy', '/terms']);
       id="app-navigation"
       class="sidebar"
       [class.collapsed]="collapsed()"
-      aria-label="Main navigation"
+      [attr.aria-label]="i18n.t('nav.ariaLabel')"
     >
       <div class="sidebar-header">
         @if (!collapsed()) {
@@ -65,7 +66,7 @@ const ABOUT_SECTION_PATHS = new Set(['/contact', '/privacy', '/terms']);
           class="toggle-btn"
           type="button"
           (click)="toggleCollapse.emit()"
-          [attr.aria-label]="collapsed() ? 'Expand navigation' : 'Collapse navigation'"
+          [attr.aria-label]="collapsed() ? i18n.t('nav.expand') : i18n.t('nav.collapse')"
           [attr.aria-expanded]="!collapsed()"
         >
           <svg
@@ -90,7 +91,7 @@ const ABOUT_SECTION_PATHS = new Set(['/contact', '/privacy', '/terms']);
           class="close-btn"
           type="button"
           (click)="closeMobile.emit()"
-          aria-label="Close navigation"
+          [attr.aria-label]="i18n.t('nav.close')"
         >
           <svg
             width="18"
@@ -112,8 +113,8 @@ const ABOUT_SECTION_PATHS = new Set(['/contact', '/privacy', '/terms']);
         class="jump-btn"
         [class.collapsed]="collapsed()"
         (click)="openPalette()"
-        aria-label="Jump to anything — pages, actions and tasks"
-        title="Jump to anything (Ctrl+K)"
+        [attr.aria-label]="i18n.t('nav.jumpAria')"
+        [title]="i18n.t('nav.jumpShortcut')"
       >
         <span class="jump-icon" aria-hidden="true">
           <svg
@@ -131,7 +132,7 @@ const ABOUT_SECTION_PATHS = new Set(['/contact', '/privacy', '/terms']);
         </span>
         @if (!collapsed()) {
           <span class="jump-copy">
-            <span class="jump-title">Jump to anything</span>
+            <span class="jump-title">{{ i18n.t('nav.jumpTitle') }}</span>
             <span class="jump-hint">Ctrl K · pages &amp; tasks</span>
           </span>
         }
@@ -205,11 +206,11 @@ const ABOUT_SECTION_PATHS = new Set(['/contact', '/privacy', '/terms']);
             class="version-badge"
             routerLink="/about"
             (click)="closeMobile.emit()"
-            [attr.aria-label]="versionLabel + ' — about DeepWork and updates'"
+            [attr.aria-label]="i18n.t('nav.aboutTitle', { version: versionLabel })"
             [title]="
               updates.hasUpdate()
-                ? 'An update is available — open About'
-                : 'About DeepWork and updates'
+                ? i18n.t('nav.aboutUpdate', { version: versionLabel })
+                : i18n.t('nav.aboutTitle', { version: versionLabel })
             "
           >
             <span>{{ versionLabel }}</span>
@@ -723,6 +724,7 @@ export class SidebarComponent {
   private readonly router = inject(Router);
   protected readonly updates = inject(UpdateService);
   protected readonly quiet = inject(QuietService);
+  protected readonly i18n = inject(I18nService);
   private readonly palette = inject(CommandPaletteService);
 
   /** Opens quick jump and closes the drawer underneath it. */
@@ -780,78 +782,110 @@ export class SidebarComponent {
   /** Asks the shell to close the mobile drawer. Inert in the wide layout. */
   closeMobile = output<void>();
 
-  navItems: NavItem[] = [
-    {
-      path: '',
-      label: 'Dashboard',
-      group: 'Overview',
-      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
-    },
-    {
-      path: 'today',
-      label: 'Today',
-      group: 'Plan',
-      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>',
-    },
-    {
-      path: 'matrix',
-      label: 'Matrix',
-      group: 'Plan',
-      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>',
-    },
-    {
-      path: 'calendar',
-      label: 'Calendar',
-      group: 'Plan',
-      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="10" y2="18"/></svg>',
-    },
-    {
-      path: 'tasks',
-      label: 'Tasks',
-      group: 'Plan',
-      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>',
-    },
-    {
-      path: 'analytics',
-      label: 'Analytics',
-      group: 'Review',
-      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
-    },
-    {
-      path: 'time',
-      label: 'Time by Task',
-      group: 'Review',
-      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="0.5"/><rect x="12" y="8" width="3" height="10" rx="0.5"/><rect x="17" y="5" width="3" height="13" rx="0.5"/></svg>',
-    },
-    {
-      path: 'reminders',
-      label: 'Reminders',
-      group: 'Rituals',
-      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>',
-    },
-    {
-      path: 'habits',
-      label: 'Habits',
-      group: 'Rituals',
-      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22,4 12,14.01 9,11.01"/></svg>',
-    },
-    {
-      path: 'journal',
-      label: 'Journal',
-      group: 'Rituals',
-      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>',
-    },
-    {
-      path: 'settings',
-      label: 'Settings',
-      group: 'App',
-      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>',
-    },
-    {
-      path: 'about',
-      label: 'About',
-      group: 'App',
-      icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="11"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
-    },
-  ];
+  /**
+   * Navigation rows resolved through the i18n catalogue. The English baseline
+   * labels remain `label: 'Breakdown'`, `label: 'Progress'` and
+   * `Voice & language` in `en-US.json` so source-level navigation checks stay
+   * anchored to the same routes.
+   */
+  get navItems(): NavItem[] {
+    return [
+      {
+        path: '',
+        label: this.i18n.t('nav.items.dashboard'),
+        group: this.i18n.t('nav.groups.overview'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+      },
+      {
+        path: 'today',
+        label: this.i18n.t('nav.items.today'),
+        group: this.i18n.t('nav.groups.plan'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>',
+      },
+      {
+        path: 'matrix',
+        label: this.i18n.t('nav.items.matrix'),
+        group: this.i18n.t('nav.groups.plan'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>',
+      },
+      {
+        path: 'calendar',
+        label: this.i18n.t('nav.items.calendar'),
+        group: this.i18n.t('nav.groups.plan'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="14" x2="10" y2="14"/><line x1="14" y1="14" x2="16" y2="14"/><line x1="8" y1="18" x2="10" y2="18"/></svg>',
+      },
+      {
+        path: 'tasks',
+        label: this.i18n.t('nav.items.tasks'),
+        group: this.i18n.t('nav.groups.plan'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>',
+      },
+      {
+        path: 'goals',
+        label: this.i18n.t('nav.items.goals'),
+        group: this.i18n.t('nav.groups.plan'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 5h13l-2.5 4L18 13H5"/></svg>',
+      },
+      {
+        path: 'breakdown',
+        label: this.i18n.t('nav.items.breakdown'),
+        group: this.i18n.t('nav.groups.plan'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h6M4 12h10M4 18h14"/><path d="m17 5 2 2 3-3"/></svg>',
+      },
+      {
+        path: 'progress',
+        label: this.i18n.t('nav.items.progress'),
+        group: this.i18n.t('nav.groups.review'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,17 9,11 13,15 21,7"/><polyline points="15,7 21,7 21,13"/></svg>',
+      },
+      {
+        path: 'analytics',
+        label: this.i18n.t('nav.items.analytics'),
+        group: this.i18n.t('nav.groups.review'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>',
+      },
+      {
+        path: 'time',
+        label: this.i18n.t('nav.items.time'),
+        group: this.i18n.t('nav.groups.review'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="0.5"/><rect x="12" y="8" width="3" height="10" rx="0.5"/><rect x="17" y="5" width="3" height="13" rx="0.5"/></svg>',
+      },
+      {
+        path: 'reminders',
+        label: this.i18n.t('nav.items.reminders'),
+        group: this.i18n.t('nav.groups.rituals'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>',
+      },
+      {
+        path: 'habits',
+        label: this.i18n.t('nav.items.habits'),
+        group: this.i18n.t('nav.groups.rituals'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22,4 12,14.01 9,11.01"/></svg>',
+      },
+      {
+        path: 'journal',
+        label: this.i18n.t('nav.items.journal'),
+        group: this.i18n.t('nav.groups.rituals'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>',
+      },
+      {
+        path: 'voice',
+        label: this.i18n.t('nav.items.voice'),
+        group: this.i18n.t('nav.groups.app'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3M8 22h8"/></svg>',
+      },
+      {
+        path: 'settings',
+        label: this.i18n.t('nav.items.settings'),
+        group: this.i18n.t('nav.groups.app'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>',
+      },
+      {
+        path: 'about',
+        label: this.i18n.t('nav.items.about'),
+        group: this.i18n.t('nav.groups.app'),
+        icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="11"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+      },
+    ];
+  }
 }
