@@ -5,6 +5,48 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [7.1.1] - 2026-12-20
+
+### Fixed
+- **Dictation accuracy and audio capture stability.** The bundle now ships the
+  multilingual Whisper Small q5_1 model (`ggml-small-q5_1.bin`) and always
+  prefers that exact file over any older model left in the install folder by a
+  previous upgrade. Desktop capture automatically prefers the laptop's built-in
+  microphone array over communication headsets/virtual devices, enables browser
+  automatic gain control for quiet arm's-length speech, and exposes a manual
+  Microphone selector on the Voice & language page. Native interim previews no
+  longer run Whisper while the microphone is recording, so inference can no
+  longer steal CPU from the WebView audio callback and garble the captured
+  utterance; each phrase is transcribed once when speech ends or Stop is
+  pressed.
+- **Dictation overlay stays open.** The floating transcription/translation pill
+  now closes itself shortly after a dictation completes instead of waiting for a
+  manual Dismiss click.
+
+---
+
+## [7.1.0] - 2026-12-20
+
+### Fixed
+- **Offline dictation accuracy, far-microphone pickup and latency.** The bundled
+  speech model is now multilingual Whisper Base (`ggml-base-q5_1.bin`), for
+  markedly better recognition of natural laptop-microphone speech and accents.
+  Microphone capture requests a 16 kHz audio graph so Chromium performs the
+  anti-aliased resample, keeps raw frames for recognition instead of the
+  gated/AGC-processed display audio, lowers the voice-activity threshold so
+  quiet speech away from the laptop lid is detected, and normalises quiet
+  utterances to full scale before sending them to Whisper. Silence, steady
+  noise/hum and non-speech captions such as "[Music]" are rejected or stripped
+  so an idle microphone never transcribes phantom text. Final dictation aborts
+  any in-flight streaming preview, model loading happens in the background when
+  the microphone starts, and the whisper encoder window is sized to the trimmed
+  clip, cutting result latency to a fraction of a second.
+- **Voice page text encoding.** Double-encoded punctuation in the Voice page,
+  shared stylesheets and a few supporting files was repaired so quotes, dashes
+  and middle dots render correctly instead of `â€œ`/`Â·`.
+
+---
+
 ## [Unreleased]
 
 ### Added
@@ -33,10 +75,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   latency budgets under 150 ms, and a Tauri bridge (`voice_status`,
   `voice_start`, `voice_stop`, `voice_audio_chunk`, `voice_transcribe`,
   `voice_cache_audio`, `voice_cache_read_audio`, `voice_cache_clear`,
-  `voice_cache_stats`). The desktop runtime executes the local `whisper-cli`
-  sidecar and local GGML model from the app-data `voice/` folders — never a
-  cloud recognizer — and temporary audio cache files are encrypted with
-  XChaCha20 plus a SHA-256 keyed tag and pruned by TTL.
+  `voice_cache_stats`). The desktop runtime executes whisper.cpp **inside the app process** through
+  `whisper-rs` against the bundled `ggml-small-q5_1.bin` GGML model (Tauri
+  resource `voice/models/ggml-small-q5_1.bin`), so dictation works offline out of
+  the box with no sidecar executable and no model download; an optional model
+  placed in the app-data `voice/models` folder overrides the bundled one.
+  Recording keeps raw microphone frames for the engine (the noise gate and AGC
+  are display-only), trims silence, rejects steady background noise and tones,
+  suppresses non-speech captions, sizes the whisper encoder window to the clip
+  and lets a final transcription abort any streaming preview so results arrive
+  promptly. Mis-encoded punctuation in the Voice page and shared stylesheets was
+  repaired so quotes, dashes and middle dots render correctly.
+  Temporary audio cache files are encrypted with XChaCha20 plus a SHA-256 keyed
+  tag and pruned by TTL.
 - **Voice & language studio (`/voice`) and global overlay.** The page covers
   runtime status and local folder setup, a dictation pad, an offline pipeline
   tester, a nine-language embedded dictionary translator (English, Hindi,
