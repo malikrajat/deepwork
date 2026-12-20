@@ -382,7 +382,7 @@ Tauri does **not** cross-compile: build each platform on that platform, or let C
 
 There is no 32-bit macOS build (Apple removed 32-bit support in macOS 10.15), and no 32-bit Linux build: DeepWork's tray requires `libappindicator`, which Ubuntu does not publish for i386. CI publishes five installers: Windows x64 and x86, Linux x64, macOS arm64 and x64.
 
-The exact file names carry the current version — on a 7.2.0 checkout they read `DeepWork_7.2.0_x64-setup.exe`, `DeepWork_7.2.0_amd64.deb` and `DeepWork_7.2.0_aarch64.dmg` — and artefacts sit under `target/<triple>/release/bundle/`, not directly under `target/release/`.
+The exact file names carry the current version — on a 4.0.0 checkout they read `DeepWork_4.0.0_x64-setup.exe`, `DeepWork_4.0.0_amd64.deb` and `DeepWork_4.0.0_aarch64.dmg` — and artefacts sit under `target/<triple>/release/bundle/`, not directly under `target/release/`.
 
 On Linux, `npm run build:linux` wraps the Tauri command: it checks the Node version and the WebKitGTK/AppIndicator packages before compiling, builds all three formats in one pass, and prints each artefact's path and size. Extra arguments go to Tauri unchanged — `npm run build:linux -- --debug` is the unoptimised build.
 

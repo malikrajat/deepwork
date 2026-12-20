@@ -1,6 +1,6 @@
 [package]
 name = "deepwork"
-version = "7.2.0"
+version = "4.0.0"
 description = "DeepWork - Pomodoro & Task Management"
 authors = ["you"]
 license = "MIT"
