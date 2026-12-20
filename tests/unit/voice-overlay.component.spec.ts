@@ -140,6 +140,23 @@ describe('VoiceOverlayComponent', () => {
     expect(element('.voice-overlay')).toBeNull();
   });
 
+  it('closes itself shortly after a completed dictation without another click', () => {
+    vi.useFakeTimers();
+    try {
+      voice.beginSession('en');
+      fixture.detectChanges();
+      voice.processFinalText('Review the report tomorrow', { owner: 'global-voice' });
+      fixture.detectChanges();
+      expect(element('.voice-overlay')).not.toBeNull();
+
+      vi.advanceTimersByTime(1600);
+      fixture.detectChanges();
+      expect(element('.voice-overlay')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('shows the error state with the failure message and lets the overlay be dismissed', () => {
     voice.beginSession('en');
     fixture.detectChanges();

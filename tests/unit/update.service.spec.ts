@@ -132,6 +132,7 @@ describe('UpdateService', () => {
     expect(service.checkedAt()).toBeTruthy();
     expect(service.platformAsset()?.name).toBe(`DeepWork_${NEXT_VERSION}_x64-setup.exe`);
     expect(service.platformAsset()?.size).toBe(2_072_863);
+    expect(service.platformAsset()?.digest).toBeNull();
     expect(service.releaseNotes()).toContain('Something new');
   });
 
@@ -199,6 +200,35 @@ describe('UpdateService', () => {
 
     expect(service.latest()?.assets).toEqual([]);
     expect(service.platformAsset()).toBeNull();
+  });
+
+  it('reads a valid SHA-256 asset digest and ignores malformed ones', async () => {
+    const digest = `sha256:${'a'.repeat(64)}`;
+    fetchMock.mockResolvedValue(
+      response([
+        release({
+          assets: [
+            {
+              name: `DeepWork_${NEXT_VERSION}_x64-setup.exe`,
+              size: 10,
+              browser_download_url: `https://github.com/malikrajat/deepwork/releases/download/${NEXT_TAG}/setup.exe`,
+              digest,
+            },
+            {
+              name: `DeepWork_${NEXT_VERSION}_x64.dmg`,
+              size: 10,
+              browser_download_url: `https://github.com/malikrajat/deepwork/releases/download/${NEXT_TAG}/x64.dmg`,
+              digest: 'sha256:not-hex',
+            },
+          ],
+        }),
+      ]),
+    );
+
+    await service.check();
+
+    expect(service.assetFor('windows')?.digest).toBe(digest);
+    expect(service.assetFor('macos')?.digest).toBeNull();
   });
 
   it('finds the file for any platform the release carries, not just this one', async () => {

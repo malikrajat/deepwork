@@ -66,6 +66,8 @@ import {
 } from '../utils/voice-engine.util';
 import { runVoicePipeline } from '../utils/voice-pipeline.util';
 import { describeVoiceIntent } from '../utils/voice-command.util';
+import { BoundedCache } from '../utils/bounded-cache.util';
+import { SoftwareGcService, type GcCleanupResult } from './software-gc.service';
 
 const ENGINE_PREFERENCES = new Set<VoiceEnginePreference>([
   'auto',
@@ -122,6 +124,10 @@ export function sanitizeVoicePreferences(raw: unknown): VoicePreferences {
       ? (candidate.quantization as VoiceQuantization)
       : defaults.quantization,
     language,
+    microphoneId:
+      typeof candidate.microphoneId === 'string' && candidate.microphoneId.trim()
+        ? candidate.microphoneId.trim().slice(0, 512)
+        : defaults.microphoneId,
     autoDetectLanguage: bool(candidate.autoDetectLanguage, defaults.autoDetectLanguage),
     translationEnabled: bool(candidate.translationEnabled, defaults.translationEnabled),
     translationTarget,
@@ -252,6 +258,7 @@ export class VoiceService {
   private readonly tasks = inject(TaskService);
   private readonly goals = inject(GoalService);
   private readonly hardware = detectVoiceHardware();
+  private readonly gc = inject(SoftwareGcService, { optional: true });
 
   /** True inside the packaged Tauri desktop app (local native runtime available). */
   get isDesktop(): boolean {
@@ -291,7 +298,22 @@ export class VoiceService {
 
   private loadPromise: Promise<void> | null = null;
   private dsp: VoiceDspProcessor | null = null;
-  private browserCache = new Map<string, string>();
+
+  /**
+   * Browser-fallback temporary audio cache.
+   *
+   * The desktop build writes an encrypted, TTL- and size-pruned cache in Rust
+   * (`voice.rs`, 64 MB ceiling). The browser fallback lives in JS memory, where
+   * a plain `Map<string, string>` used to grow with every utterance until the
+   * user pressed Clear. It now uses the same two guardrails as a software-GC
+   * managed cache: at most 64 MB of decoded audio and at most 128 clips, with
+   * each clip expiring after the configured retention window.
+   */
+  private readonly browserCache = new BoundedCache<string, string>({
+    maxEntries: 128,
+    maxWeight: 64 * 1024 * 1024,
+    weight: (value) => Math.ceil((value.length * 3) / 4),
+  });
 
   readonly vocabulary = computed(() => allVocabularyEntries(this.userVocabulary()));
   readonly runtime = computed<ResolvedVoiceRuntime>(() => {
@@ -360,6 +382,22 @@ export class VoiceService {
     if (!this.bridge.isNative) return false;
     return this.nativeChecked() && status?.available === true;
   });
+
+  constructor() {
+    this.gc?.registerTask({
+      id: 'voice.browser-audio-cache',
+      label: 'Browser voice audio cache',
+      run: () => this.pruneBrowserAudioCache(),
+    });
+  }
+
+  /** Drop expired browser-cache clips; called by software-GC maintenance. */
+  private pruneBrowserAudioCache(): GcCleanupResult {
+    if (this.bridge.isNative) return {};
+    const { removed, releasedWeight } = this.browserCache.prune();
+    if (removed > 0) this.cacheStats.set(this.browserCacheStats());
+    return { releasedItems: removed, releasedBytes: releasedWeight };
+  }
 
   async ensureLoaded(force = false): Promise<void> {
     if (this.loaded() && !force) return;
@@ -500,6 +538,7 @@ export class VoiceService {
         /* keep the last known stats when the native bridge is unavailable */
       }
     } else {
+      this.browserCache.prune();
       const stats = this.browserCacheStats();
       this.cacheStats.set(stats);
       return stats;
@@ -508,11 +547,9 @@ export class VoiceService {
   }
 
   private browserCacheStats(): VoiceCacheStats {
-    let bytes = 0;
-    for (const value of this.browserCache.values()) bytes += Math.ceil((value.length * 3) / 4);
     return {
       files: this.browserCache.size,
-      bytes,
+      bytes: this.browserCache.weight,
       encrypted: false,
       algorithm: 'Memory-only (browser fallback; desktop uses XChaCha20)',
       ttlSecs: this.ttlSecs(),
@@ -531,7 +568,7 @@ export class VoiceService {
         ttlSecs: this.ttlSecs(),
       });
     } else {
-      this.browserCache.set(id, audioBase64);
+      this.browserCache.set(id, audioBase64, this.ttlSecs() * 1000);
       stats = this.browserCacheStats();
     }
     this.cacheStats.set(stats);

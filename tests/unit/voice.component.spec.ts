@@ -176,7 +176,8 @@ describe('Offline voice & multi-language dictation feature', () => {
     expect(rust).toContain('encrypt_audio');
     expect(rust).toContain('decrypt_audio');
     expect(rust).toContain('XChaCha20');
-    expect(rust).toContain('whisper-cli');
+    expect(rust).toContain('whisper_rs');
+    expect(rust).toContain('BUNDLED_MODEL_FILE');
     expect(rust).toContain('CACHE_MAGIC');
     expect(rust).toContain('TARGET_SAMPLE_RATE');
 
@@ -184,6 +185,9 @@ describe('Offline voice & multi-language dictation feature', () => {
     expect(cargo).toContain('chacha20');
     expect(cargo).toContain('base64');
     expect(cargo).toContain('getrandom');
+    expect(cargo).toContain('whisper-rs');
+    const tauriConfig = read('src-tauri/tauri.conf.json');
+    expect(tauriConfig).toContain('resources/voice/models/ggml-small-q5_1.bin');
     const migrations = read('src-tauri/src/db_migrations.rs');
     expect(migrations).toContain('../migrations/016_add_voice_tables.sql');
     expect(migration).toContain('CREATE TABLE IF NOT EXISTS voice_vocabulary');

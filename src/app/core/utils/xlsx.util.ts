@@ -137,6 +137,11 @@ function parseXml(bytes: Uint8Array): Document {
     throw new XlsxError('This environment cannot parse .xlsx files (no XML parser available)');
   }
   const text = utf8Decode(bytes);
+  // OOXML parts never need a document type declaration. Refusing one up front
+  // closes the XXE / entity-expansion class before the XML parser sees it.
+  if (/<!(?:DOCTYPE|ENTITY)\b/i.test(text)) {
+    throw new XlsxError('The workbook contains a document type declaration and was refused');
+  }
   const doc = new DOMParser().parseFromString(text, 'application/xml');
   const failure = doc.getElementsByTagName('parsererror')[0];
   if (failure || !doc.documentElement) {

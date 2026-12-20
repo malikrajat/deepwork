@@ -20,9 +20,9 @@ export const VOICE_WAVEFORM_BARS = 24;
 const VAD_START_FRAMES: Record<VoiceVadSensitivity, number> = { low: 3, balanced: 2, high: 1 };
 const VAD_END_FRAMES: Record<VoiceVadSensitivity, number> = { low: 16, balanced: 12, high: 8 };
 const VAD_THRESHOLD_MULTIPLIER: Record<VoiceVadSensitivity, number> = {
-  low: 3.8,
-  balanced: 2.6,
-  high: 1.7,
+  low: 3.2,
+  balanced: 2.2,
+  high: 1.5,
 };
 
 export function clamp(value: number, min: number, max: number): number {
@@ -240,7 +240,7 @@ export interface VoiceDspFrameOptions {
 export class VoiceDspProcessor {
   readonly settings: VoiceDspSettings;
   readonly ring: AudioRingBuffer;
-  private noiseFloor = 0.004;
+  private noiseFloor = 0.0015;
   private agcGain = 1;
   private speechActive = false;
   private startRun = 0;
@@ -269,7 +269,7 @@ export class VoiceDspProcessor {
   }
 
   reset(): void {
-    this.noiseFloor = 0.004;
+    this.noiseFloor = 0.0015;
     this.agcGain = 1;
     this.speechActive = false;
     this.startRun = 0;
@@ -313,7 +313,7 @@ export class VoiceDspProcessor {
 
     let speechStart = false;
     let speechEnd = false;
-    let voiced = rawRms > 0.0008 && !echoSuppressed;
+    let voiced = rawRms > 0.0005 && !echoSuppressed;
     if (this.settings.voiceActivityDetection) {
       voiced = voiced && rawRms >= threshold;
       const startFrames = VAD_START_FRAMES[this.settings.sensitivity];
@@ -366,12 +366,18 @@ export class VoiceDspProcessor {
 
     const gain = this.agcGain * noiseGain * echoGain;
     const processed = new Float32Array(frame.length);
+    // Keep the ring buffer raw for speech recognition: gating and AGC are for
+    // the waveform/level display, and the aggressive noise gate clips word
+    // tails into artifacts Whisper misreads. The engine trims silence and
+    // normalises the utterance itself.
+    const captured = new Float32Array(frame.length);
     for (let i = 0; i < frame.length; i++) {
       const sample = Number.isFinite(frame[i]) ? frame[i] : 0;
+      captured[i] = clamp(sample, -1, 1);
       processed[i] = clamp(sample * gain, -1, 1);
     }
     this.processed = processed;
-    this.ring.push(processed);
+    this.ring.push(captured);
 
     return {
       rms: round(rawRms, 4),

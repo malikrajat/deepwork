@@ -169,12 +169,33 @@ describe('VoiceDspProcessor', () => {
     expect(processor.speechRatio).toBe(0);
   });
 
+  it('picks up quiet laptop-microphone speech from a little distance', () => {
+    const processor = new VoiceDspProcessor(buildVoiceDspSettings(DEFAULT_VOICE_PREFERENCES));
+    const quietSpeech = constantFrame(320, 0.006);
+    let started = false;
+    for (let index = 0; index < 12; index++) {
+      started = started || processor.processFrame(quietSpeech).speechStart;
+    }
+    expect(started).toBe(true);
+    expect(processor.isSpeaking).toBe(true);
+    expect(processor.ring.recent(320)[0]).toBeCloseTo(0.006, 4);
+    let ended = false;
+    for (let index = 0; index < 12; index++) {
+      ended = ended || processor.processFrame(constantFrame(320, 0)).speechEnd;
+    }
+    expect(ended).toBe(true);
+  });
+
   it('suppresses low-level noise and echo while leaving loud speech intact', () => {
     const processor = new VoiceDspProcessor(buildVoiceDspSettings(DEFAULT_VOICE_PREFERENCES));
     const quiet = processor.processFrame(constantFrame(320, 0.0005));
     expect(quiet.suppressionDb).toBeGreaterThan(0);
     expect(quiet.gain).toBeGreaterThan(0);
     expect(quiet.snrDb).toBeGreaterThan(-120);
+    // The ring buffer keeps raw microphone audio for the recognizer; the gate
+    // only shapes the waveform shown in the UI.
+    expect(processor.ring.recent(320)[0]).toBeCloseTo(0.0005, 5);
+    expect(processor.lastProcessed[0]).toBeLessThan(0.0005);
 
     const echo = processor.processFrame(constantFrame(320, 0.02), { echoReference: 0.06 });
     expect(echo.echoSuppressed).toBe(true);

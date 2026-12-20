@@ -1,0 +1,52 @@
+/**
+ * Web-only analytics bootstrap.
+ *
+ * The SPA's Google Tag Manager container belongs to the published website
+ * build only. The packaged desktop app is a local-first application whose
+ * documentation promises no telemetry, so nothing here runs when the Tauri
+ * runtime marker is present. Keeping the decision in one small module (instead
+ * of an inline script in `index.html`) also lets the desktop CSP stay free of
+ * Google's script and connection origins.
+ */
+const GTM_ID = 'GTM-PNJRG4WR';
+
+interface AnalyticsWindow extends Window {
+  dataLayer?: unknown[];
+  gtag?: (...args: unknown[]) => void;
+}
+
+export function installWebAnalytics(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if ('__TAURI_INTERNALS__' in window) return;
+
+  // A second call (for example a hot reload) must not inject the container or
+  // queue a duplicate bootstrap event.
+  if (document.querySelector('script[data-deepwork-gtm]')) return;
+
+  const target = window as AnalyticsWindow;
+  target.dataLayer = target.dataLayer || [];
+  target.gtag = function gtag() {
+    // GTM/GA's standard bootstrap pushes the Arguments object, not an array.
+    // eslint-disable-next-line prefer-rest-params
+    target.dataLayer!.push(arguments);
+  };
+  // Consent Mode v2: storage starts denied until a certified CMP (or the
+  // deployment's own consent flow) sends an explicit `consent update`. This
+  // keeps GA/Ads from setting identifiers on a first visit before consent.
+  target.gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied',
+    functionality_storage: 'granted',
+    security_storage: 'granted',
+    wait_for_update: 500,
+  });
+  target.gtag('js', new Date());
+
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`;
+  script.dataset['deepworkGtm'] = GTM_ID;
+  document.head.appendChild(script);
+}

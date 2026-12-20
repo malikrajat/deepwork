@@ -422,6 +422,7 @@ describe('UpdatePromptService', () => {
         url: 'https://github.com/malikrajat/deepwork/releases/download/v2.1.0/setup.exe',
         fileName: 'DeepWork_2.1.0_x64-setup.exe',
         expectedBytes: 2_072_863,
+        expectedSha256: null,
       });
       expect(invoke).toHaveBeenNthCalledWith(2, 'update_install', {
         path: 'C:\\Temp\\deepwork-update\\DeepWork_2.1.0_x64-setup.exe',

@@ -1,6 +1,7 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { NotificationService, type ToastAction } from './notification.service';
 import { VoiceService } from './voice.service';
+import { SoftwareGcService } from './software-gc.service';
 import { VoiceBridgeService } from './voice-bridge.service';
 import { VoiceCaptureService } from './voice-capture.service';
 import { normalizeDictation } from '../utils/dictation.util';
@@ -268,7 +269,7 @@ function modelMissingFailure(reason: string | null, installSteps: string[] = [])
   return {
     code: 'model-missing',
     title: 'Offline speech model not installed',
-    message: `${reason ?? 'DeepWork could not find a local speech model on this machine.'}${steps} Open Voice & language → Local runtime setup for the local folders. Nothing was sent to a cloud service.`,
+    message: `${reason ?? 'DeepWork could not find a local speech model on this machine.'}${steps} Open Voice & language → Local runtime status for the speech engine details. Nothing was sent to a cloud service.`,
     remedyRoute: '/voice',
   };
 }
@@ -337,11 +338,13 @@ function microphoneFailure(error: unknown): SpeechFailure {
 }
 
 @Injectable({ providedIn: 'root' })
-export class SpeechService {
+export class SpeechService implements OnDestroy {
   private readonly notifications = inject(NotificationService);
   private readonly voice = inject(VoiceService);
   private readonly voiceBridge = inject(VoiceBridgeService);
   private readonly capture = inject(VoiceCaptureService);
+  private readonly gc = inject(SoftwareGcService, { optional: true });
+  private readonly gcScope = this.gc?.createScope('speech') ?? null;
 
   /** True in a real browser tab; false inside the Tauri desktop app. */
   get isBrowser(): boolean {
@@ -388,12 +391,15 @@ export class SpeechService {
   private epoch = 0;
   private nativeActive = false;
   private unlisten: (() => void) | null = null;
-  private partialInFlight = false;
   private utteranceInFlight = false;
   private pendingStopAfterUtterance = false;
-  private lastPartialAt = 0;
+  private nativeSpeechDetected = false;
+  private permissionStatus: PermissionStatus | null = null;
+  private permissionListener: (() => void) | null = null;
+  private resourcesReleased = false;
 
   constructor() {
+    this.gcScope?.add(() => this.releaseResources(), 'speech resources');
     if (!this.isBrowser) {
       // Offline desktop engine: microphone permission is requested by the
       // system/WebView when local capture starts, not through the browser
@@ -401,6 +407,54 @@ export class SpeechService {
       return;
     }
     void this.readPermission();
+  }
+
+  ngOnDestroy(): void {
+    this.gcScope?.dispose();
+    this.releaseResources();
+  }
+
+  /**
+   * Deterministic disposal for the unmanaged resources this service owns:
+   * the recognizer, media stream, audio graph, permission listener, native
+   * event subscription, restart timer and Rust capture session. A second call
+   * is a no-op, so the software-GC scope and Angular's destroy hook cannot
+   * release anything twice.
+   */
+  private releaseResources(): void {
+    if (this.resourcesReleased) return;
+    this.resourcesReleased = true;
+    this.shouldListen = false;
+    this.clearRestart();
+    this.abortRecognition();
+    this.clearPermissionWatch();
+    const hadNative =
+      this.nativeActive ||
+      this.mode() === 'native' ||
+      this.utteranceInFlight ||
+      this.unlisten !== null;
+    this.nativeActive = false;
+    this.utteranceInFlight = false;
+    this.pendingStopAfterUtterance = false;
+    this.detachNativeListener();
+    this.capture.stop();
+    if (hadNative) void this.voiceBridge.stop().catch(() => undefined);
+    this.starting.set(false);
+    this.listening.set(false);
+    this.owner.set(null);
+    this.interim.set('');
+  }
+
+  private clearPermissionWatch(): void {
+    if (this.permissionStatus && this.permissionListener) {
+      try {
+        this.permissionStatus.onchange = null;
+      } catch {
+        /* the browser has already dropped the status object */
+      }
+    }
+    this.permissionStatus = null;
+    this.permissionListener = null;
   }
 
   /**
@@ -474,6 +528,12 @@ export class SpeechService {
       const epoch = this.epoch;
       if (this.utteranceInFlight) {
         this.pendingStopAfterUtterance = true;
+        return;
+      }
+      if (!this.nativeSpeechDetected) {
+        // Nothing but silence went into the ring buffer. Skipping the engine
+        // avoids Whisper inventing "[Music]" or a phantom sentence on a stop.
+        this.finishNativeSession();
         return;
       }
       this.flushNativeUtterance(epoch, true);
@@ -576,15 +636,15 @@ export class SpeechService {
 
     this.nativeActive = true;
     this.shouldListen = true;
-    this.partialInFlight = false;
     this.utteranceInFlight = false;
     this.pendingStopAfterUtterance = false;
-    this.lastPartialAt = 0;
+    this.nativeSpeechDetected = false;
     this.voice.beginSession(this.activeVoiceLanguage);
     try {
       await this.capture.start({
         echoCancellation: prefs.echoCancellation,
         noiseSuppression: prefs.noiseSuppression,
+        deviceId: prefs.microphoneId === 'auto' ? undefined : prefs.microphoneId,
         targetSampleRate: DEFAULT_VOICE_SAMPLE_RATE,
         onFrame: (samples, rate) => this.handleCapturedFrame(samples, rate, epoch),
       });
@@ -613,6 +673,7 @@ export class SpeechService {
   private handleCapturedFrame(samples: Float32Array, sampleRate: number, epoch: number): void {
     if (epoch !== this.epoch || !this.shouldListen) return;
     const report = this.voice.feedAudio(samples, sampleRate);
+    if (report.speechDetected || report.vadActive) this.nativeSpeechDetected = true;
     if (report.speechStart) this.voice.haptic('speech');
     if (report.speechEnd) {
       this.voice.clearInterim();
@@ -625,35 +686,10 @@ export class SpeechService {
       this.flushNativeUtterance(epoch, false);
       return;
     }
-    if (report.vadActive && this.voice.preferences().streamingPreview) {
-      this.maybeStreamPartial(epoch);
-    }
-  }
-
-  private maybeStreamPartial(epoch: number): void {
-    if (this.partialInFlight || this.utteranceInFlight) return;
-    const now = Date.now();
-    if (now - this.lastPartialAt < 900) return;
-    const pcmBase64 = this.voice.captureUtteranceBase64(8);
-    if (!pcmBase64) return;
-    this.lastPartialAt = now;
-    this.partialInFlight = true;
-    void this.voiceBridge
-      .transcribe({
-        pcmBase64,
-        sampleRate: DEFAULT_VOICE_SAMPLE_RATE,
-        language: this.activeVoiceLanguage,
-        partial: true,
-      })
-      .then((result) => {
-        if (epoch !== this.epoch) return;
-        const text = normalizeDictation(result.text);
-        if (text) this.voice.setInterim(text);
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        this.partialInFlight = false;
-      });
+    // Native interim previews intentionally do not call Whisper while the
+    // microphone is recording: a second inference alongside capture steals CPU
+    // from the WebView audio callback and garbles the very utterance it is
+    // previewing. The phrase is transcribed once, when speech ends or on Stop.
   }
 
   private flushNativeUtterance(epoch: number, fromStop: boolean): void {
@@ -662,12 +698,12 @@ export class SpeechService {
       return;
     }
     const pcmBase64 = this.voice.takeUtteranceBase64(10);
+    this.nativeSpeechDetected = false;
     if (!pcmBase64) {
       if (fromStop) this.finishNativeSession();
       return;
     }
     this.utteranceInFlight = true;
-    this.partialInFlight = false;
     this.voice.clearInterim();
     this.voice.setSessionState('processing');
     const started = Date.now();
@@ -805,9 +841,9 @@ export class SpeechService {
     const hadError = this.voice.sessionState() === 'error';
     this.nativeActive = false;
     this.shouldListen = false;
+    this.nativeSpeechDetected = false;
     this.pendingStopAfterUtterance = false;
     this.utteranceInFlight = false;
-    this.partialInFlight = false;
     this.detachNativeListener();
     this.capture.stop();
     void this.voiceBridge.stop().catch(() => undefined);
@@ -833,7 +869,7 @@ export class SpeechService {
     this.restartCount = 0;
     this.shouldListen = false;
     this.nativeActive = false;
-    this.partialInFlight = false;
+    this.nativeSpeechDetected = false;
     this.utteranceInFlight = false;
     this.pendingStopAfterUtterance = false;
     this.mode.set(null);
@@ -1026,7 +1062,12 @@ export class SpeechService {
       const status = await permissions.query({ name: 'microphone' });
       const state = this.toPermission(status.state);
       this.permission.set(state);
-      status.onchange = () => this.permission.set(this.toPermission(status.state));
+      if (this.permissionStatus !== status) {
+        this.clearPermissionWatch();
+        this.permissionStatus = status;
+        this.permissionListener = () => this.permission.set(this.toPermission(status.state));
+        status.onchange = this.permissionListener;
+      }
       return state;
     } catch {
       // Firefox, some embedded browsers and older Safari do not expose the

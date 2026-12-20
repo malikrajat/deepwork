@@ -101,7 +101,7 @@ describe('SpeechService (offline native desktop path)', () => {
         files: 0,
         bytes: 0,
         encrypted: true,
-        algorithm: 'XChaCha20 + SHA-256 tag',
+        algorithm: 'XChaCha20 + HMAC-SHA256',
         ttlSecs: 300,
       }),
     };
@@ -285,25 +285,13 @@ describe('SpeechService (offline native desktop path)', () => {
     expect(bridge.start).toHaveBeenCalledWith(expect.objectContaining({ language: 'hi' }));
   });
 
-  it('streams interim previews while speech is active', async () => {
-    const now = vi.spyOn(Date, 'now').mockReturnValue(500);
-    bridge.transcribe.mockResolvedValue(transcript('buy milk', { latencyMs: 30 }));
+  it('does not run Whisper previews while speech is active', async () => {
     await service.start('task-title');
-
     speak(2);
-    expect(bridge.transcribe).not.toHaveBeenCalled();
-    now.mockReturnValue(1_400);
     speak(1);
-    expect(bridge.transcribe).toHaveBeenCalledTimes(1);
-    expect(bridge.transcribe).toHaveBeenCalledWith(
-      expect.objectContaining({ sampleRate: 16_000, language: 'en', partial: true }),
-    );
     await flushAsync();
-    expect(voice.interim()).toBe('buy milk');
-
-    // A second frame before the throttle window does not start another partial.
-    speak(1);
-    expect(bridge.transcribe).toHaveBeenCalledTimes(1);
+    expect(bridge.transcribe).not.toHaveBeenCalled();
+    expect(voice.interim()).toBe('');
   });
 
   it('finalises a spoken phrase on VAD end and keeps listening for the next one', async () => {
@@ -331,7 +319,7 @@ describe('SpeechService (offline native desktop path)', () => {
       files: 1,
       bytes: 420,
       encrypted: true,
-      algorithm: 'XChaCha20 + SHA-256 tag',
+      algorithm: 'XChaCha20 + HMAC-SHA256',
       ttlSecs: 300,
     });
     bridge.transcribe.mockResolvedValue(transcript('cached words'));
@@ -387,6 +375,36 @@ describe('SpeechService (offline native desktop path)', () => {
     expect(service.listening()).toBe(false);
     expect(voice.sessionState()).toBe('idle');
     expect(bridge.transcribe).not.toHaveBeenCalled();
+  });
+
+  it('releases capture, listener and native session exactly once when destroyed', async () => {
+    await service.start('task-title');
+    expect(service.listening()).toBe(true);
+
+    service.ngOnDestroy();
+
+    expect(service.listening()).toBe(false);
+    expect(service.owner()).toBeNull();
+    expect(capture.stop).toHaveBeenCalledTimes(1);
+    expect(bridge.stop).toHaveBeenCalledTimes(1);
+    expect(unlisten).toHaveBeenCalledTimes(1);
+
+    // Angular teardown or the software-GC scope may call disposal again; it
+    // must be idempotent rather than stopping a new session or double-closing.
+    service.ngOnDestroy();
+    expect(capture.stop).toHaveBeenCalledTimes(1);
+    expect(bridge.stop).toHaveBeenCalledTimes(1);
+    expect(unlisten).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips the engine when stopped after only silence', async () => {
+    await service.start('task-title');
+    for (let index = 0; index < 6; index++) capturedOptions?.onFrame(silentFrame(), 16_000);
+    service.stop();
+    expect(bridge.transcribe).not.toHaveBeenCalled();
+    expect(bridge.stop).toHaveBeenCalled();
+    expect(service.owner()).toBeNull();
+    expect(voice.sessionState()).toBe('idle');
   });
 
   it('stops the session after a spoken stop command', async () => {

@@ -198,14 +198,15 @@ export class InstallService implements OnDestroy {
    * than leaving the user to discover it. The desktop build has a real switch
    * and its own first-run dialog; this is only for the installed web app.
    */
-  readonly shouldExplainStartup = computed(
-    () => this.isPwa() && !this.startupAcknowledged(),
-  );
+  readonly shouldExplainStartup = computed(() => this.isPwa() && !this.startupAcknowledged());
 
   private deferredPrompt: any = null;
   private systemPromptTimer: ReturnType<typeof setTimeout> | null = null;
   private highlightTimer: ReturnType<typeof setTimeout> | null = null;
   private startupTimer: ReturnType<typeof setTimeout> | null = null;
+  private installDialogTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly listenerAbort = new AbortController();
+  private readonly mediaListeners: (() => void)[] = [];
   private lastSystemPromptAt = readNumber(SYSTEM_PROMPT_KEY);
 
   constructor() {
@@ -217,35 +218,54 @@ export class InstallService implements OnDestroy {
       (globalThis as any).__pwaInstallPrompt = null;
     }
 
-    // Also handle prompts that fire after bootstrap
-    globalThis.addEventListener?.('beforeinstallprompt', (e: Event) => {
-      e.preventDefault();
-      this.deferredPrompt = e;
-      this.canInstall.set(true);
-    });
+    // Every global listener shares one AbortSignal so disposing the service
+    // removes them together; the software-GC/disposal rules apply to browser
+    // listeners as much as to caches.
+    const listenerOptions: AddEventListenerOptions = { signal: this.listenerAbort.signal };
 
-    globalThis.addEventListener?.('appinstalled', () => this.markInstalled(true));
+    // Also handle prompts that fire after bootstrap
+    globalThis.addEventListener?.(
+      'beforeinstallprompt',
+      (e: Event) => {
+        e.preventDefault();
+        this.deferredPrompt = e;
+        this.canInstall.set(true);
+      },
+      listenerOptions,
+    );
+
+    globalThis.addEventListener?.('appinstalled', () => this.markInstalled(true), listenerOptions);
 
     // The mode can change without a reload in two ways: the browser moves the
     // page into (or out of) a standalone window, or the user comes back to a tab
     // that was installed while it was in the background.
     try {
       const standalone = globalThis.matchMedia?.('(display-mode: standalone)');
-      standalone?.addEventListener?.('change', (event) => this.markInstalled(event.matches));
+      const onStandaloneChange = (event: MediaQueryListEvent) => this.markInstalled(event.matches);
+      standalone?.addEventListener?.('change', onStandaloneChange, listenerOptions);
+      this.mediaListeners.push(() =>
+        standalone?.removeEventListener?.('change', onStandaloneChange),
+      );
     } catch {
       /* no media queries here */
     }
-    globalThis.document?.addEventListener?.('visibilitychange', () => {
-      if (globalThis.document.visibilityState === 'visible' && detectStandalone()) {
-        this.markInstalled(true);
-      }
-    });
+    globalThis.document?.addEventListener?.(
+      'visibilitychange',
+      () => {
+        if (globalThis.document.visibilityState === 'visible' && detectStandalone()) {
+          this.markInstalled(true);
+        }
+      },
+      listenerOptions,
+    );
 
     // A phone can be rotated or resized into a different layout without the user
     // agent changing; the copy follows the width.
     try {
       const coarse = globalThis.matchMedia?.('(pointer: coarse)');
-      coarse?.addEventListener?.('change', () => this.isMobile.set(this.detectMobile()));
+      const onPointerChange = () => this.isMobile.set(this.detectMobile());
+      coarse?.addEventListener?.('change', onPointerChange, listenerOptions);
+      this.mediaListeners.push(() => coarse?.removeEventListener?.('change', onPointerChange));
     } catch {
       /* no media queries here */
     }
@@ -353,10 +373,7 @@ export class InstallService implements OnDestroy {
     if (this.attention.paused()) {
       // The user asked for quiet. Try once more later rather than swallowing the
       // one suggestion the week had; nothing is marked as delivered.
-      this.systemPromptTimer = setTimeout(
-        () => void this.postSystemPrompt(),
-        10 * 60_000,
-      );
+      this.systemPromptTimer = setTimeout(() => void this.postSystemPrompt(), 10 * 60_000);
       return;
     }
     if (!this.notificationPermissionGranted()) {
@@ -408,12 +425,18 @@ export class InstallService implements OnDestroy {
     this.log?.info('system', 'installed as a web app');
     // The question that follows an installation is "shall it open with your
     // computer?", and the answer here is an explanation rather than a switch.
-    setTimeout(() => this.openDialog('startup'), 800);
+    if (this.installDialogTimer) clearTimeout(this.installDialogTimer);
+    this.installDialogTimer = setTimeout(() => {
+      this.installDialogTimer = null;
+      this.openDialog('startup');
+    }, 800);
   }
 
   private detectMobile(): boolean {
     const ua = globalThis.navigator?.userAgent ?? '';
-    if (isMobileAgent(ua, (globalThis.navigator as { maxTouchPoints?: number })?.maxTouchPoints ?? 0)) {
+    if (
+      isMobileAgent(ua, (globalThis.navigator as { maxTouchPoints?: number })?.maxTouchPoints ?? 0)
+    ) {
       return true;
     }
     return globalThis.matchMedia?.('(pointer: coarse)')?.matches ?? false;
@@ -428,5 +451,13 @@ export class InstallService implements OnDestroy {
     if (this.systemPromptTimer) clearTimeout(this.systemPromptTimer);
     if (this.highlightTimer) clearTimeout(this.highlightTimer);
     if (this.startupTimer) clearTimeout(this.startupTimer);
+    if (this.installDialogTimer) clearTimeout(this.installDialogTimer);
+    this.systemPromptTimer = null;
+    this.highlightTimer = null;
+    this.startupTimer = null;
+    this.installDialogTimer = null;
+    this.listenerAbort.abort();
+    for (const remove of this.mediaListeners.splice(0)) remove();
+    this.deferredPrompt = null;
   }
 }

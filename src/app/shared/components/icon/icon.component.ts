@@ -37,7 +37,18 @@ export type IconName =
   | 'arrow-right'
   | 'sparkles'
   | 'edit'
-  | 'mic';
+  | 'mic'
+  | 'dashboard'
+  | 'today'
+  | 'matrix'
+  | 'calendar'
+  | 'goals'
+  | 'breakdown'
+  | 'progress'
+  | 'time'
+  | 'reminders'
+  | 'habits'
+  | 'journal';
 
 /**
  * One inline SVG, sized by the caller.
@@ -190,6 +201,59 @@ export type IconName =
           <rect x="9" y="2" width="6" height="11" rx="3" />
           <path d="M5 10a7 7 0 0 0 14 0" />
           <path d="M12 19v3M8 22h8" />
+        }
+        @case ('dashboard') {
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <rect x="14" y="14" width="7" height="7" rx="1" />
+        }
+        @case ('today') {
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12,6 12,12 16,14" />
+        }
+        @case ('matrix') {
+          <line x1="12" y1="2" x2="12" y2="22" />
+          <line x1="2" y1="12" x2="22" y2="12" />
+        }
+        @case ('calendar') {
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <line x1="16" y1="2" x2="16" y2="6" />
+          <line x1="8" y1="2" x2="8" y2="6" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+          <line x1="8" y1="14" x2="10" y2="14" />
+          <line x1="14" y1="14" x2="16" y2="14" />
+          <line x1="8" y1="18" x2="10" y2="18" />
+        }
+        @case ('goals') {
+          <path d="M5 21V4" />
+          <path d="M5 5h13l-2.5 4L18 13H5" />
+        }
+        @case ('breakdown') {
+          <path d="M4 6h6M4 12h10M4 18h14" />
+          <path d="m17 5 2 2 3-3" />
+        }
+        @case ('progress') {
+          <polyline points="3,17 9,11 13,15 21,7" />
+          <polyline points="15,7 21,7 21,13" />
+        }
+        @case ('time') {
+          <path d="M3 3v18h18" />
+          <rect x="7" y="12" width="3" height="6" rx="0.5" />
+          <rect x="12" y="8" width="3" height="10" rx="0.5" />
+          <rect x="17" y="5" width="3" height="13" rx="0.5" />
+        }
+        @case ('reminders') {
+          <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+        }
+        @case ('habits') {
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <polyline points="22,4 12,14.01 9,11.01" />
+        }
+        @case ('journal') {
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
         }
       }
     </svg>

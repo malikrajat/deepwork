@@ -37,13 +37,15 @@ export class FloatingTimerService implements OnDestroy {
   readonly isOpen = signal(false);
 
   /** True when this browser can open one at all. */
-  readonly supported = typeof globalThis !== 'undefined' && 'documentPictureInPicture' in globalThis;
+  readonly supported =
+    typeof globalThis !== 'undefined' && 'documentPictureInPicture' in globalThis;
 
   /** The one line the button reads. */
   readonly label = computed(() => (this.isOpen() ? 'Close floating timer' : 'Float timer on top'));
 
   private window: Window | null = null;
   private ticker: ReturnType<typeof setInterval> | null = null;
+  private readonly handlePageHide = (): void => this.handleClosed();
 
   /** Opens the window, or closes it if it is already up. */
   async toggle(): Promise<void> {
@@ -56,15 +58,26 @@ export class FloatingTimerService implements OnDestroy {
 
   async open(): Promise<void> {
     const api = (globalThis as { documentPictureInPicture?: PipApi }).documentPictureInPicture;
-    if (!api) return;
+    if (!api || this.window) return;
     try {
       const win = await api.requestWindow({ width: 248, height: 138 });
+      // The service may have been destroyed, or another open() may have won,
+      // while requestWindow() was awaiting. Close the extra window rather than
+      // overwriting the tracked one and leaving its ticker/listener behind.
+      if (this.window) {
+        try {
+          win.close();
+        } catch {
+          /* already gone */
+        }
+        return;
+      }
       this.window = win;
       this.draw(win);
       this.isOpen.set(true);
       // The user can close a PiP window with its own controls, and the page has
       // to hear about it or the button stays in its "open" state for ever.
-      win.addEventListener('pagehide', () => this.handleClosed());
+      win.addEventListener('pagehide', this.handlePageHide);
       this.ticker = setInterval(() => this.update(win), 250);
       this.log?.info('system', 'floating timer opened');
     } catch (error) {
@@ -77,12 +90,16 @@ export class FloatingTimerService implements OnDestroy {
       clearInterval(this.ticker);
       this.ticker = null;
     }
-    try {
-      this.window?.close();
-    } catch {
-      // The window is already gone; the state below is what matters.
-    }
+    const win = this.window;
     this.window = null;
+    if (win) {
+      win.removeEventListener('pagehide', this.handlePageHide);
+      try {
+        win.close();
+      } catch {
+        // The window is already gone; the state below is what matters.
+      }
+    }
     this.isOpen.set(false);
   }
 
@@ -91,7 +108,9 @@ export class FloatingTimerService implements OnDestroy {
       clearInterval(this.ticker);
       this.ticker = null;
     }
+    const win = this.window;
     this.window = null;
+    win?.removeEventListener('pagehide', this.handlePageHide);
     this.isOpen.set(false);
     this.log?.info('system', 'floating timer closed');
   }

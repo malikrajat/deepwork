@@ -42,7 +42,7 @@ function makeBridge() {
       files: 1,
       bytes: 120,
       encrypted: true,
-      algorithm: 'XChaCha20 + SHA-256 tag',
+      algorithm: 'XChaCha20 + HMAC-SHA256',
       ttlSecs: 300,
     }),
     cacheRead: vi.fn(),
@@ -50,19 +50,19 @@ function makeBridge() {
       files: 0,
       bytes: 0,
       encrypted: true,
-      algorithm: 'XChaCha20 + SHA-256 tag',
+      algorithm: 'XChaCha20 + HMAC-SHA256',
       ttlSecs: 300,
     }),
     cacheStats: vi.fn().mockResolvedValue({
       files: 2,
       bytes: 240,
       encrypted: true,
-      algorithm: 'XChaCha20 + SHA-256 tag',
+      algorithm: 'XChaCha20 + HMAC-SHA256',
       ttlSecs: 300,
     }),
     cacheVocabulary: vi
       .fn()
-      .mockResolvedValue({ bytes: 64, encrypted: true, algorithm: 'XChaCha20 + SHA-256 tag' }),
+      .mockResolvedValue({ bytes: 64, encrypted: true, algorithm: 'XChaCha20 + HMAC-SHA256' }),
     readVocabulary: vi.fn().mockResolvedValue(null),
   };
 }
@@ -597,19 +597,21 @@ describe('VoiceService', () => {
 
   it('executes task, goal, language, focus and stop intents locally', async () => {
     await service.ensureLoaded();
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const created = await service.executeIntent({
       kind: 'create-task',
       draft: {
         title: 'Finish report',
         priority: 1,
         quadrant: 'urgent-important',
-        deadline: '2026-12-17',
+        deadline: today,
         tags: ['work'],
       },
     });
     expect(created).toBe('Task created: Finish report');
     expect(tasks.createTask).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Finish report', priority: 1, deadline: '2026-12-17' }),
+      expect.objectContaining({ title: 'Finish report', priority: 1, deadline: today }),
     );
     expect(tasks.addToToday).toHaveBeenCalledWith('created-task');
 

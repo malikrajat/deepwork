@@ -1,7 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { deflateRawSync } from 'node:zlib';
 import { inflateRaw, InflateError } from '../../src/app/core/utils/inflate.util';
-import { crc32, unzip, zip, utf8Decode, utf8Encode, ZipError } from '../../src/app/core/utils/zip.util';
+import {
+  crc32,
+  unzip,
+  zip,
+  utf8Decode,
+  utf8Encode,
+  ZipError,
+} from '../../src/app/core/utils/zip.util';
+import { parseXlsxWorkbook } from '../../src/app/core/utils/xlsx.util';
 
 /** Builds a ZIP whose entries use real deflate compression, like Excel does. */
 function buildDeflatedZip(entries: [string, string][]): Uint8Array {
@@ -75,9 +83,9 @@ describe('inflateRaw', () => {
   }
 
   it('rejects input that is not a deflate stream', () => {
-    expect(() => inflateRaw(new Uint8Array(Buffer.from('definitely not deflate', 'utf8')), 1024)).toThrow(
-      InflateError
-    );
+    expect(() =>
+      inflateRaw(new Uint8Array(Buffer.from('definitely not deflate', 'utf8')), 1024),
+    ).toThrow(InflateError);
   });
 
   it('rejects truncated streams', () => {
@@ -96,7 +104,7 @@ describe('crc32', () => {
     expect(crc32(new Uint8Array(Buffer.from('', 'utf8')))).toBe(0);
     expect(crc32(new Uint8Array(Buffer.from('hello world', 'utf8')))).toBe(0x0d4a1185);
     expect(
-      crc32(new Uint8Array(Buffer.from('The quick brown fox jumps over the lazy dog', 'utf8')))
+      crc32(new Uint8Array(Buffer.from('The quick brown fox jumps over the lazy dog', 'utf8'))),
     ).toBe(0x414fa339);
   });
 
@@ -123,6 +131,16 @@ describe('zip', () => {
     expect(utf8Decode(unzip(archive).get('unicode-ünïcode.txt')!)).toBe('ok');
   });
 
+  it('drops DTD and entity declarations before XML parsing', () => {
+    const archive = zip([
+      {
+        name: 'xl/worksheets/sheet1.xml',
+        data: utf8Encode('<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><worksheet/>'),
+      },
+    ]);
+    expect(() => parseXlsxWorkbook(archive)).toThrow(/document type declaration/);
+  });
+
   it('reads deflated entries written like Excel writes them', () => {
     const archive = buildDeflatedZip([['xl/worksheets/sheet1.xml', '<sheetData/>'.repeat(500)]]);
     const entries = unzip(archive);
@@ -130,9 +148,31 @@ describe('zip', () => {
   });
 
   it('throws a ZipError for data that is not a zip archive', () => {
-    expect(() => unzip(utf8Encode('plain text, not a zip at all — long enough to be checked'))).toThrow(
-      ZipError
-    );
+    expect(() =>
+      unzip(utf8Encode('plain text, not a zip at all — long enough to be checked')),
+    ).toThrow(ZipError);
+  });
+
+  it('bounds total uncompressed bytes across entries', () => {
+    const archive = buildDeflatedZip([
+      ['a.txt', 'a'.repeat(600)],
+      ['b.txt', 'b'.repeat(600)],
+    ]);
+    expect(() => unzip(archive, 1_024, 1_000)).toThrow(/exceeds|expands beyond/);
+  });
+
+  it('bounds the number of entries and rejects duplicates', () => {
+    const two = buildDeflatedZip([
+      ['a.txt', 'a'],
+      ['b.txt', 'b'],
+    ]);
+    expect(() => unzip(two, 1024, 1024, 1)).toThrow(/too many archive entries/);
+
+    const duplicate = buildDeflatedZip([
+      ['same.txt', 'one'],
+      ['same.txt', 'two'],
+    ]);
+    expect(() => unzip(duplicate)).toThrow(/duplicate entry/);
   });
 
   it('round-trips utf-8 text helpers', () => {

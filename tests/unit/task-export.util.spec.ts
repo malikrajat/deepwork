@@ -175,6 +175,23 @@ describe('task export: the file itself', () => {
     expect(lines).toHaveLength(4);
   });
 
+  it('neutralises spreadsheet formula injection without changing plain numbers', () => {
+    const csv = buildCsvContent(
+      [
+        { title: '=HYPERLINK("https://evil.example","click")', tags: '=1+1' },
+        { title: '  +SUM(A1:A2)', tags: '@cmd' },
+        { title: '-2+3', tags: '-2' },
+        { title: '+0.5', tags: '\t=1+1' },
+      ],
+      columns,
+    );
+    const lines = csv.split('\r\n');
+    expect(lines[1]).toBe(`"'=HYPERLINK(""https://evil.example"",""click"")","'=1+1"`);
+    expect(lines[2]).toBe(`"'  +SUM(A1:A2)","'@cmd"`);
+    expect(lines[3]).toBe(`"'-2+3","-2"`);
+    expect(lines[4]).toBe(`"+0.5","'\t=1+1"`);
+  });
+
   it('puts the UTF-8 BOM in the first header so Excel reads it as UTF-8', () => {
     const columns = exportColumnsWithBom();
 
