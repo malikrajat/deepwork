@@ -66,3 +66,8 @@ src-tauri/target/
 # Generated CSS reports: the CI gate is `npm run css:audit`, so nothing should
 # be built from a stale report.
 /.dead-css-report.md
+
+# Bundled speech-recognition model weights (~181 MB). GitHub rejects files over
+# 100 MB, so the GGML model is kept out of git and must be fetched/provided
+# separately (for example as a release asset or via Git LFS) before packaging.
+/src-tauri/resources/voice/models/*.bin

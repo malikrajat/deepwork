@@ -37,7 +37,7 @@ Download [vs_BuildTools.exe](https://aka.ms/vs/17/release/vs_BuildTools.exe) and
 vs_BuildTools.exe --wait --passive --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended
 ```
 
-This installs the MSVC linker and Windows SDK (~3-5 GB).
+This installs the MSVC linker and Windows SDK (~3-5 GB). DeepWork's embedded speech engine (whisper.cpp) is compiled during the Rust build and needs CMake 3.22+; Visual Studio Build Tools ships one under `Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin`, or install it with `winget install Kitware.CMake` and make sure `cmake` is on your `PATH`.
 
 ### 5. VS Code
 
@@ -73,7 +73,13 @@ Included with Xcode CLT. Or: `brew install git`
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
-### 5. VS Code
+### 5. CMake (for the embedded whisper.cpp engine)
+
+```bash
+brew install cmake
+```
+
+### 6. VS Code
 
 ```bash
 brew install --cask visual-studio-code
@@ -87,7 +93,7 @@ brew install --cask visual-studio-code
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential pkg-config curl wget file \
+sudo apt install -y build-essential pkg-config cmake curl wget file \
   libwebkit2gtk-4.1-dev libgtk-3-dev libssl-dev \
   libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
 ```
@@ -187,8 +193,9 @@ uv tool install specify-cli
 | ------- | --------------------- | ---------------------------- |
 | Node    | `node --version`      | v22.22.3+, v24.15.0+ or v26+ |
 | npm     | `npm --version`       | 11.x                         |
-| Rust    | `rustc --version`     | 1.77.2+                      |
-| Cargo   | `cargo --version`     | 1.77.2+                      |
+| Rust    | `rustc --version`     | 1.88.0+ (whisper-rs)         |
+| Cargo   | `cargo --version`     | 1.88.0+                      |
+| CMake   | `cmake --version`     | 3.22+ (embedded whisper.cpp) |
 | Git     | `git --version`       | 2.x                          |
 | Angular | `npx ng version`      | 22.x (framework and CLI)     |
 | Tauri   | `npx tauri --version` | 2.x                          |
@@ -243,7 +250,7 @@ regardless of either setting — which is why the feature can stay out.
 npm run build:windows -- --debug
 
 # The installer will be at:
-# src-tauri/target/x86_64-pc-windows-msvc/debug/bundle/nsis/DeepWork_7.0.0_x64-setup.exe
+# src-tauri/target/x86_64-pc-windows-msvc/debug/bundle/nsis/DeepWork_7.2.0_x64-setup.exe
 ```
 
 ### Toggle DevTools for Release Builds

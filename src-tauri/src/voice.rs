@@ -1,12 +1,12 @@
 //! Offline voice recognition support: local DSP, in-memory ring buffer, encrypted
-//! temporary audio cache and a local Whisper.cpp sidecar bridge.
+//! temporary audio cache and an embedded Whisper.cpp engine.
 //!
 //! Nothing in this module opens a network connection. Speech inference runs the
-//! fixed local `whisper-cli` executable found in the app's own `voice/runtime`
-//! directory against a GGML model in `voice/models`; when that local model pack
-//! is missing, `voice_status` says exactly what is missing and where it belongs.
-//! Temporary audio payloads are encrypted with XChaCha20 and a device-local key
-//! before touching disk, and are removed when they expire.
+//! whisper.cpp engine compiled into the application against the bundled GGML
+//! model (`resources/voice/models/ggml-small-q5_1.bin`), with an optional override
+//! in the app data `voice/models` folder. No sidecar executable is downloaded or
+//! launched. Temporary audio payloads are encrypted with XChaCha20 and a
+//! device-local key before touching disk, and are removed when they expire.
 
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use chacha20::cipher::{KeyIvInit, StreamCipher};
@@ -16,19 +16,35 @@ use sha2::{Digest, Sha256};
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, Once};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Emitter, Manager, State};
+use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
 
 pub const VOICE_EVENT: &str = "deepwork:voice";
 pub const TARGET_SAMPLE_RATE: u32 = 16_000;
 pub const MAX_CACHE_BYTES: u64 = 64 * 1024 * 1024;
+/// The GGML model shipped with the installer as a Tauri resource. Small q5_1
+/// handles distant laptop microphones and accented speech much better than
+/// Tiny or Base while still fitting in the installer.
+pub const BUNDLED_MODEL_FILE: &str = "ggml-small-q5_1.bin";
 const DEFAULT_CACHE_TTL_SECS: u64 = 300;
 const MIN_CACHE_TTL_SECS: u64 = 30;
 const MAX_CACHE_TTL_SECS: u64 = 3_600;
-const CACHE_MAGIC: &[u8; 5] = b"DWVA1";
+const CACHE_MAGIC: &[u8; 5] = b"DWVA2";
 const WAVEFORM_BARS: usize = 24;
 const PRIMARY_LANGUAGES: [&str; 9] = ["en", "hi", "es", "fr", "de", "pt", "ja", "zh", "ar"];
+/// Upper bound on PCM bytes accepted over IPC for one transcription request.
+/// UI utterances are a few seconds at 16 kHz; 16 MB is many minutes of audio
+/// and only exists to stop a malformed/hostile payload exhausting memory.
+const MAX_PCM_TRANSPORT_BYTES: usize = 16 * 1024 * 1024;
+/// Upper bound on one cached audio clip (base64 length is checked before decode).
+const MAX_CACHE_AUDIO_BASE64_CHARS: usize = 16 * 1024 * 1024;
+const MAX_CACHE_AUDIO_BYTES: usize = 12 * 1024 * 1024;
+/// One WebView audio callback is a few thousand samples; anything larger is
+/// not a live frame and is refused before resampling allocates a second copy.
+const MAX_AUDIO_CHUNK_SAMPLES: usize = 192_000;
 
 // ── In-memory ring buffer and DSP ───────────────────────────────────────────
 
@@ -384,9 +400,15 @@ impl DspProcessor {
 
 /// Decode little-endian signed 16-bit PCM from base64.
 pub fn decode_pcm16_base64(encoded: &str) -> Result<Vec<f32>, String> {
+    if encoded.len() > MAX_PCM_TRANSPORT_BYTES / 3 * 4 + 8 {
+        return Err("The audio payload is too large for local transcription.".to_string());
+    }
     let bytes = BASE64
         .decode(encoded)
         .map_err(|err| format!("The audio payload could not be decoded: {err}"))?;
+    if bytes.len() > MAX_PCM_TRANSPORT_BYTES {
+        return Err("The audio payload is too large for local transcription.".to_string());
+    }
     let mut samples = Vec::with_capacity(bytes.len() / 2);
     for pair in bytes.chunks_exact(2) {
         let value = i16::from_le_bytes([pair[0], pair[1]]);
@@ -422,7 +444,9 @@ pub fn resample_linear(samples: &[f32], from_rate: u32, to_rate: u32) -> Vec<f32
     output
 }
 
-/// Encode mono float samples as a 16-bit PCM WAV file for the local sidecar.
+/// Encode mono float samples as a 16-bit PCM WAV buffer (test helper; the
+/// embedded engine consumes PCM samples directly without staging a WAV file).
+#[cfg(test)]
 pub fn encode_wav(samples: &[f32], sample_rate: u32) -> Vec<u8> {
     let data_len = samples.len() * 2;
     let mut out = Vec::with_capacity(44 + data_len);
@@ -472,19 +496,53 @@ fn now_ms() -> u64 {
         .as_millis() as u64
 }
 
-/// Encrypt with XChaCha20 and authenticate the file with a keyed SHA-256 tag.
+/// HMAC-SHA256 (RFC 2104), computed with the sha2 crate already used for the
+/// migration/digest checks. Domain-separates authentication from the raw hash.
+fn hmac_sha256(key: &[u8], parts: &[&[u8]]) -> [u8; 32] {
+    let mut key_block = [0u8; 64];
+    if key.len() > 64 {
+        let hashed = Sha256::digest(key);
+        key_block[..32].copy_from_slice(&hashed);
+    } else {
+        key_block[..key.len()].copy_from_slice(key);
+    }
+    let mut inner = Sha256::new();
+    let mut outer = Sha256::new();
+    let ipad: Vec<u8> = key_block.iter().map(|byte| byte ^ 0x36).collect();
+    let opad: Vec<u8> = key_block.iter().map(|byte| byte ^ 0x5c).collect();
+    inner.update(&ipad);
+    for part in parts {
+        inner.update(part);
+    }
+    let inner_hash = inner.finalize();
+    outer.update(&opad);
+    outer.update(inner_hash);
+    let out = outer.finalize();
+    let mut tag = [0u8; 32];
+    tag.copy_from_slice(&out);
+    tag
+}
+
+fn tags_equal(left: &[u8; 32], right: &[u8]) -> bool {
+    if right.len() != 32 {
+        return false;
+    }
+    let mut difference = 0u8;
+    for (a, b) in left.iter().zip(right.iter()) {
+        difference |= a ^ b;
+    }
+    difference == 0
+}
+
+/// Encrypt with XChaCha20 and authenticate the file with HMAC-SHA256
+/// (encrypt-then-MAC). A raw SHA-256(key || data) tag would be length-extendable.
 pub fn encrypt_audio(key: &[u8; 32], plaintext: &[u8]) -> Result<Vec<u8>, String> {
     let mut nonce = [0u8; 24];
     getrandom::fill(&mut nonce).map_err(|err| format!("No local entropy available: {err}"))?;
     let mut cipher = XChaCha20::new((&*key).into(), (&nonce).into());
     let mut ciphertext = plaintext.to_vec();
     cipher.apply_keystream(&mut ciphertext);
-
-    let mut mac = Sha256::new();
-    mac.update(key);
-    mac.update(nonce);
-    mac.update(&ciphertext);
-    let tag = mac.finalize();
+    let tag = hmac_sha256(key, &[CACHE_MAGIC, &nonce, &ciphertext]);
 
     let mut output = Vec::with_capacity(CACHE_MAGIC.len() + nonce.len() + ciphertext.len() + 32);
     output.extend_from_slice(CACHE_MAGIC);
@@ -494,7 +552,8 @@ pub fn encrypt_audio(key: &[u8; 32], plaintext: &[u8]) -> Result<Vec<u8>, String
     Ok(output)
 }
 
-/// Verify and decrypt a cached audio payload.
+/// Verify and decrypt a cached audio payload. The HMAC is checked in constant
+/// time before any plaintext is returned.
 pub fn decrypt_audio(key: &[u8; 32], payload: &[u8]) -> Result<Vec<u8>, String> {
     if payload.len() < CACHE_MAGIC.len() + 24 + 32 || &payload[..5] != CACHE_MAGIC {
         return Err("The cached audio file is not a DeepWork encrypted payload.".to_string());
@@ -507,12 +566,8 @@ pub fn decrypt_audio(key: &[u8; 32], payload: &[u8]) -> Result<Vec<u8>, String> 
     let ciphertext = &payload[cipher_start..cipher_end];
     let tag = &payload[cipher_end..];
 
-    let mut mac = Sha256::new();
-    mac.update(key);
-    mac.update(nonce);
-    mac.update(ciphertext);
-    let expected = mac.finalize();
-    if expected.as_slice() != tag {
+    let expected = hmac_sha256(key, &[CACHE_MAGIC, &nonce, ciphertext]);
+    if !tags_equal(&expected, tag) {
         return Err("The cached audio file failed its integrity check.".to_string());
     }
 
@@ -625,7 +680,7 @@ fn cache_stats(dir: &Path, ttl_secs: u64) -> CacheStats {
         files,
         bytes,
         encrypted: true,
-        algorithm: "XChaCha20 + SHA-256 tag".to_string(),
+        algorithm: "XChaCha20 + HMAC-SHA256".to_string(),
         ttl_secs,
     }
 }
@@ -682,7 +737,7 @@ pub fn write_encrypted_vocabulary(
     Ok(ModelCacheInfo {
         bytes: payload.len() as u64,
         encrypted: true,
-        algorithm: "XChaCha20 + SHA-256 tag".to_string(),
+        algorithm: "XChaCha20 + HMAC-SHA256".to_string(),
     })
 }
 
@@ -703,12 +758,11 @@ pub fn read_encrypted_vocabulary(
         .map_err(|_| "The vocabulary cache did not contain valid text.".to_string())
 }
 
-// ── Local Whisper.cpp runtime discovery ─────────────────────────────────────
+// ── Embedded Whisper.cpp engine and local model discovery ───────────────────
 
 #[derive(Clone, Debug)]
 struct VoiceDirs {
     models: PathBuf,
-    runtime: PathBuf,
     cache: PathBuf,
 }
 
@@ -720,25 +774,33 @@ fn voice_dirs(app: &AppHandle) -> Result<VoiceDirs, String> {
         .join("voice");
     let dirs = VoiceDirs {
         models: root.join("models"),
-        runtime: root.join("runtime"),
         cache: root.join("cache"),
     };
-    for dir in [&dirs.models, &dirs.runtime, &dirs.cache] {
+    for dir in [&dirs.models, &dirs.cache] {
         let _ = fs::create_dir_all(dir);
     }
     Ok(dirs)
 }
 
-fn find_local_runtime(runtime_dir: &Path) -> Option<PathBuf> {
-    let candidates = if cfg!(windows) {
-        ["whisper-cli.exe", "main.exe", "whisper-cli", "main"]
-    } else {
-        ["whisper-cli", "main", "whisper-cli.exe", "main.exe"]
-    };
-    candidates
-        .iter()
-        .map(|name| runtime_dir.join(name))
-        .find(|path| path.is_file())
+/// Folders that may contain the GGML model shipped inside the installer.
+/// In debug builds the source-tree resources folder is also searched so
+/// `tauri dev` works before a bundle has been assembled.
+fn bundled_models_dirs(app: &AppHandle) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    if let Ok(resource_dir) = app.path().resource_dir() {
+        dirs.push(resource_dir.join("voice").join("models"));
+    }
+    #[cfg(debug_assertions)]
+    {
+        let dev_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("resources")
+            .join("voice")
+            .join("models");
+        if !dirs.contains(&dev_dir) {
+            dirs.push(dev_dir);
+        }
+    }
+    dirs
 }
 
 fn model_rank(name: &str) -> u8 {
@@ -784,6 +846,27 @@ fn find_local_model(models_dir: &Path) -> Option<PathBuf> {
     models.into_iter().next()
 }
 
+fn find_bundled_model(bundled: &[PathBuf]) -> Option<PathBuf> {
+    // Prefer the exact model this build ships over whatever else may still be
+    // sitting in the resource folder from an earlier in-place upgrade.
+    for dir in bundled {
+        let shipped = dir.join(BUNDLED_MODEL_FILE);
+        if shipped.is_file() {
+            return Some(shipped);
+        }
+    }
+    bundled.iter().find_map(|dir| find_local_model(dir))
+}
+
+/// Prefer a user-supplied model in the app data folder, then fall back to the
+/// bundled model resource. The bool records whether the bundled resource won.
+fn find_available_model(dirs: &VoiceDirs, bundled: &[PathBuf]) -> Option<(PathBuf, bool)> {
+    if let Some(path) = find_local_model(&dirs.models) {
+        return Some((path, false));
+    }
+    find_bundled_model(bundled).map(|path| (path, true))
+}
+
 fn infer_quantization(model_name: &str) -> &'static str {
     let lower = model_name.to_ascii_lowercase();
     if lower.contains("fp16") || lower.contains("f16") {
@@ -797,7 +880,7 @@ fn infer_quantization(model_name: &str) -> &'static str {
 
 fn model_languages(model_name: &str) -> Vec<String> {
     let lower = model_name.to_ascii_lowercase();
-    if lower.contains(".en.") || lower.contains("english") {
+    if lower.contains(".en.") || lower.contains(".en-") || lower.contains("english") {
         vec!["en".to_string()]
     } else {
         PRIMARY_LANGUAGES
@@ -808,28 +891,20 @@ fn model_languages(model_name: &str) -> Vec<String> {
 }
 
 fn target_accelerator() -> &'static str {
-    if cfg!(any(target_os = "macos", target_os = "ios")) {
-        "coreml"
-    } else if cfg!(target_os = "android") {
-        "nnapi"
-    } else if cfg!(any(target_os = "windows", target_os = "linux")) {
-        "vulkan"
-    } else {
-        "cpu"
-    }
+    // whisper.cpp is linked into the app with its portable CPU backend so the
+    // same build runs on every machine without a GPU driver or CUDA runtime.
+    "cpu"
 }
 
-fn runtime_install_steps(dirs: &VoiceDirs) -> Vec<String> {
+fn model_install_steps(dirs: &VoiceDirs) -> Vec<String> {
     vec![
         format!(
-            "Place a local Whisper.cpp executable named whisper-cli (or whisper-cli.exe) in {}.",
-            dirs.runtime.display()
-        ),
-        format!(
-            "Place an INT8 or FP16 GGML model such as ggml-tiny-int8.bin in {}.",
+            "The embedded Whisper.cpp engine needs a GGML speech model. Reinstall DeepWork to restore {}, or place an INT8 or FP16 GGML model such as {} in {}.",
+            BUNDLED_MODEL_FILE,
+            BUNDLED_MODEL_FILE,
             dirs.models.display()
         ),
-        "Press Refresh status. DeepWork never downloads a model or contacts a server; every file stays in this local folder."
+        "Press Refresh status. DeepWork never downloads a model or contacts a server; speech recognition runs inside the app on this machine."
             .to_string(),
     ]
 }
@@ -854,9 +929,9 @@ pub struct VoiceStatus {
     pub network: String,
 }
 
-fn build_status(dirs: &VoiceDirs) -> VoiceStatus {
-    let runtime = find_local_runtime(&dirs.runtime);
-    let model = find_local_model(&dirs.models);
+fn build_status(dirs: &VoiceDirs, bundled: &[PathBuf]) -> VoiceStatus {
+    let found = find_available_model(dirs, bundled);
+    let model = found.as_ref().map(|(path, _)| path.clone());
     let model_name = model
         .as_ref()
         .and_then(|path| path.file_name())
@@ -878,24 +953,24 @@ fn build_status(dirs: &VoiceDirs) -> VoiceStatus {
                 .collect()
         });
 
-    let reason = match (&runtime, &model) {
-        (None, None) => Some(
-            "No local speech model pack is installed yet. DeepWork will not fall back to a cloud recognizer — add a local Whisper.cpp runtime and GGML model to run dictation on this machine."
-                .to_string(),
-        ),
-        (None, Some(_)) => Some(
-            "A local speech model is present, but the whisper-cli runtime is missing from DeepWork's local voice folder."
-                .to_string(),
-        ),
-        (Some(_), None) => Some(
-            "The local whisper-cli runtime is ready, but no GGML model pack was found in DeepWork's local voice folder."
-                .to_string(),
-        ),
-        (Some(_), Some(_)) => None,
+    let reason = if model.is_none() {
+        Some(format!(
+            "The embedded Whisper.cpp engine is ready, but no GGML speech model was found. DeepWork will not fall back to a cloud recognizer — reinstall DeepWork to restore {}, or place a local GGML model in {}.",
+            BUNDLED_MODEL_FILE,
+            dirs.models.display()
+        ))
+    } else {
+        None
     };
 
+    let models_dir = model
+        .as_ref()
+        .and_then(|path| path.parent())
+        .map(|parent| parent.display().to_string())
+        .unwrap_or_else(|| dirs.models.display().to_string());
+
     VoiceStatus {
-        available: runtime.is_some() && model.is_some(),
+        available: model.is_some(),
         engine_id: Some("whisper-cpp".to_string()),
         engine: "Whisper.cpp (local)".to_string(),
         model: model_name.clone(),
@@ -904,10 +979,10 @@ fn build_status(dirs: &VoiceDirs) -> VoiceStatus {
         accelerator,
         reason,
         languages,
-        runtime_dir: dirs.runtime.display().to_string(),
-        models_dir: dirs.models.display().to_string(),
+        runtime_dir: "Embedded in DeepWork".to_string(),
+        models_dir,
         cache_dir: dirs.cache.display().to_string(),
-        install_steps: runtime_install_steps(dirs),
+        install_steps: model_install_steps(dirs),
         telemetry: "disabled".to_string(),
         network: "disabled".to_string(),
     }
@@ -959,10 +1034,35 @@ impl Default for VoiceSession {
     }
 }
 
+/// The loaded whisper.cpp context is kept in memory so consecutive utterances
+/// do not re-read the model from disk. Keyed by the model path so an override
+/// placed in the app data folder replaces the bundled model on the next call.
+struct CachedWhisper {
+    model_path: PathBuf,
+    context: Arc<WhisperContext>,
+}
+
 #[derive(Default)]
 pub struct VoiceRuntimeState {
     session: Mutex<VoiceSession>,
     cache_key: Mutex<Option<[u8; 32]>>,
+    whisper: Arc<Mutex<Option<CachedWhisper>>>,
+    /// Serialises whisper.cpp runs so streaming previews and the final
+    /// utterance never fight over the same CPU threads.
+    whisper_run: Arc<Mutex<()>>,
+    /// Bumped whenever a final transcription arrives, aborting in-flight and
+    /// queued streaming previews so the final result is never stuck behind one.
+    partial_epoch: Arc<AtomicU64>,
+    final_active: Arc<AtomicBool>,
+}
+
+/// Clears `final_active` even if the final transcription returns an error.
+struct FinalActiveGuard(Arc<AtomicBool>);
+
+impl Drop for FinalActiveGuard {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
 }
 
 impl VoiceRuntimeState {
@@ -1055,7 +1155,7 @@ impl VoiceSessionInfo {
 #[tauri::command]
 pub fn voice_status(app: AppHandle) -> VoiceStatus {
     match voice_dirs(&app) {
-        Ok(dirs) => build_status(&dirs),
+        Ok(dirs) => build_status(&dirs, &bundled_models_dirs(&app)),
         Err(reason) => VoiceStatus {
             available: false,
             engine_id: Some("whisper-cpp".to_string()),
@@ -1069,7 +1169,7 @@ pub fn voice_status(app: AppHandle) -> VoiceStatus {
                 .iter()
                 .map(|code| code.to_string())
                 .collect(),
-            runtime_dir: String::new(),
+            runtime_dir: "Embedded in DeepWork".to_string(),
             models_dir: String::new(),
             cache_dir: String::new(),
             install_steps: Vec::new(),
@@ -1110,6 +1210,17 @@ pub fn voice_start(
             .clamp(MIN_CACHE_TTL_SECS, MAX_CACHE_TTL_SECS),
     );
     drop(session);
+    // Warm the model on a background thread while the microphone starts so the
+    // first utterance does not also pay the model-load cost.
+    if let Ok(dirs) = voice_dirs(&app) {
+        let bundled = bundled_models_dirs(&app);
+        if let Some((model, _)) = find_available_model(&dirs, &bundled) {
+            let cache = state.whisper.clone();
+            std::thread::spawn(move || {
+                let _ = ensure_whisper_context(&cache, &model);
+            });
+        }
+    }
     let _ = app.emit(
         VOICE_EVENT,
         VoiceEvent::State {
@@ -1148,6 +1259,12 @@ pub fn voice_audio_chunk(
     samples: Vec<f32>,
     sample_rate: u32,
 ) -> Result<FrameReport, String> {
+    if samples.len() > MAX_AUDIO_CHUNK_SAMPLES {
+        return Err("The audio frame is too large for the local pipeline.".to_string());
+    }
+    if !(8_000..=192_000).contains(&sample_rate) {
+        return Err("The audio sample rate is outside the supported range.".to_string());
+    }
     let mut session = state
         .session
         .lock()
@@ -1171,40 +1288,316 @@ fn collapse_whitespace(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-fn run_whisper_cli(
-    runtime: &Path,
-    model: &Path,
-    wav_path: &Path,
-    language: &str,
-) -> Result<String, String> {
-    let output = std::process::Command::new(runtime)
-        .arg("-m")
-        .arg(model)
-        .arg("-f")
-        .arg(wav_path)
-        .arg("-l")
-        .arg(language)
-        .arg("-nt")
-        .output()
-        .map_err(|err| format!("The local whisper-cli runtime could not start: {err}"))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let detail = stderr.trim();
-        let clipped: String = detail.chars().take(400).collect();
-        return Err(format!(
-            "Local speech recognition failed ({}). {clipped}",
-            output.status
-        ));
+const SPEECH_WINDOW_SAMPLES: usize = 320; // 20 ms at 16 kHz
+const SPEECH_GATE_RMS: f32 = 0.0035;
+const SPEECH_TRIM_FLOOR_RMS: f32 = 0.0025;
+const SPEECH_TRIM_RATIO: f32 = 0.12;
+const SPEECH_PAD_SAMPLES: usize = 2_400; // 150 ms at 16 kHz
+const MIN_SPEECH_SAMPLES: usize = 2_400; // 150 ms at 16 kHz
+
+/// Remove DC offset, trim leading/trailing silence, reject clips with no
+/// speech-level energy, and peak-normalise. Returning `None` means the clip is
+/// silence or background hiss and must not reach Whisper, which is where
+/// "[Music]" and phantom sentences come from.
+fn prepare_audio_for_whisper(samples: &[f32]) -> Option<Vec<f32>> {
+    if samples.len() < SPEECH_WINDOW_SAMPLES * 2 {
+        return None;
     }
-    Ok(collapse_whitespace(&String::from_utf8_lossy(
-        &output.stdout,
-    )))
+    let cleaned: Vec<f32> = samples
+        .iter()
+        .map(|sample| if sample.is_finite() { *sample } else { 0.0 })
+        .collect();
+    let mut windows = Vec::with_capacity(cleaned.len() / SPEECH_WINDOW_SAMPLES);
+    for window in cleaned.chunks(SPEECH_WINDOW_SAMPLES) {
+        if window.len() < SPEECH_WINDOW_SAMPLES {
+            break;
+        }
+        let sum = window.iter().map(|sample| sample * sample).sum::<f32>();
+        windows.push((sum / window.len() as f32).sqrt());
+    }
+    let peak_window = windows.iter().copied().fold(0.0f32, f32::max);
+    if peak_window < SPEECH_GATE_RMS {
+        return None;
+    }
+    let threshold = (peak_window * SPEECH_TRIM_RATIO).max(SPEECH_TRIM_FLOOR_RMS);
+    let first = windows.iter().position(|rms| *rms >= threshold)?;
+    let last = windows.iter().rposition(|rms| *rms >= threshold)?;
+    // Steady fan noise, hum and pure tones have a nearly flat RMS envelope.
+    // Spoken words rise and fall across syllables; reject clips that do not.
+    let region = &windows[first..=last];
+    let region_mean = region.iter().sum::<f32>() / region.len() as f32;
+    if region_mean <= 0.0001 {
+        return None;
+    }
+    let variance = region
+        .iter()
+        .map(|rms| (rms - region_mean).powi(2))
+        .sum::<f32>()
+        / region.len() as f32;
+    if variance.sqrt() / region_mean < 0.20 {
+        return None;
+    }
+    let start = first
+        .saturating_mul(SPEECH_WINDOW_SAMPLES)
+        .saturating_sub(SPEECH_PAD_SAMPLES);
+    let end = ((last + 1) * SPEECH_WINDOW_SAMPLES + SPEECH_PAD_SAMPLES).min(cleaned.len());
+    if end <= start {
+        return None;
+    }
+    let active_windows = windows[first..=last]
+        .iter()
+        .filter(|rms| **rms >= threshold)
+        .count();
+    if active_windows < 6 {
+        return None;
+    }
+    let speech = &cleaned[start..end];
+    if speech.len() < MIN_SPEECH_SAMPLES {
+        return None;
+    }
+    // Remove any DC offset from the speech region before measuring its peak.
+    let mean = speech.iter().sum::<f32>() / speech.len() as f32;
+    let peak = speech
+        .iter()
+        .map(|sample| (sample - mean).abs())
+        .fold(0.0f32, f32::max);
+    if peak < 0.001 {
+        return None;
+    }
+    let gain = if peak < 0.9 { 0.9 / peak } else { 1.0 };
+    Some(
+        speech
+            .iter()
+            .map(|sample| ((sample - mean) * gain).clamp(-1.0, 1.0))
+            .collect(),
+    )
 }
 
+fn is_non_speech_annotation(inner: &str) -> bool {
+    let normalized = inner
+        .chars()
+        .map(|ch| if ch == '_' || ch == '-' { ' ' } else { ch })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_ascii_lowercase();
+    matches!(
+        normalized.as_str(),
+        "music"
+            | "blank audio"
+            | "silence"
+            | "silent"
+            | "noise"
+            | "background noise"
+            | "no speech"
+            | "applause"
+            | "laughter"
+            | "laughs"
+            | "laughing"
+            | "cough"
+            | "coughing"
+            | "sigh"
+            | "sighs"
+            | "inaudible"
+            | "static"
+            | "beep"
+            | "beeping"
+            | "ringing"
+            | "chuckles"
+            | "chuckling"
+            | "giggles"
+            | "giggling"
+            | "groans"
+            | "groaning"
+            | "crying"
+            | "sobbing"
+            | "breathing"
+            | "snoring"
+            | "foreign language"
+            | "speaking foreign language"
+    )
+}
+
+/// Drop bracketed sound captions such as `[Music]`, `[BLANK_AUDIO]` or `(music)`
+/// so Whisper's silence hallucinations never reach the transcript.
+fn clean_transcript(text: &str) -> String {
+    let mut output = String::with_capacity(text.len());
+    let mut annotation = String::new();
+    let mut closing: Option<char> = None;
+    for ch in text.chars() {
+        if let Some(close) = closing {
+            if ch == close {
+                if !is_non_speech_annotation(&annotation) {
+                    output.push(if close == ']' { '[' } else { '(' });
+                    output.push_str(&annotation);
+                    output.push(close);
+                }
+                annotation.clear();
+                closing = None;
+            } else {
+                annotation.push(ch);
+            }
+            continue;
+        }
+        if ch == '[' {
+            closing = Some(']');
+            annotation.clear();
+            continue;
+        }
+        if ch == '(' {
+            closing = Some(')');
+            annotation.clear();
+            continue;
+        }
+        if "♪♫♬♩".contains(ch) {
+            continue;
+        }
+        output.push(ch);
+    }
+    if let Some(close) = closing {
+        output.push(if close == ']' { '[' } else { '(' });
+        output.push_str(&annotation);
+    }
+    let collapsed = collapse_whitespace(&output);
+    if collapsed.chars().any(|ch| ch.is_alphanumeric()) {
+        collapsed
+    } else {
+        String::new()
+    }
+}
+
+/// Return the cached in-process whisper.cpp context for `model`, loading it on
+/// first use. The file is opened read-only and never executed or uploaded.
+fn ensure_whisper_context(
+    cache: &Arc<Mutex<Option<CachedWhisper>>>,
+    model: &Path,
+) -> Result<Arc<WhisperContext>, String> {
+    static LOGGING_HOOKS: Once = Once::new();
+    LOGGING_HOOKS.call_once(whisper_rs::install_logging_hooks);
+    let mut guard = cache
+        .lock()
+        .map_err(|_| "The local speech engine lock was poisoned.".to_string())?;
+    if let Some(cached) = guard.as_ref() {
+        if cached.model_path == model {
+            return Ok(cached.context.clone());
+        }
+    }
+    let context = WhisperContext::new_with_params(model, WhisperContextParameters::default())
+        .map_err(|err| {
+            format!(
+                "The embedded Whisper.cpp engine could not load {}: {err}",
+                model.display()
+            )
+        })?;
+    let context = Arc::new(context);
+    *guard = Some(CachedWhisper {
+        model_path: model.to_path_buf(),
+        context: context.clone(),
+    });
+    Ok(context)
+}
+
+fn run_whisper(
+    context: &WhisperContext,
+    samples: &[f32],
+    language: &str,
+    cancel: Option<(Arc<AtomicU64>, u64)>,
+) -> Result<String, String> {
+    let mut state = context
+        .create_state()
+        .map_err(|err| format!("The embedded Whisper.cpp engine could not start: {err}"))?;
+    let requested = language.trim();
+    let language = if requested.is_empty() {
+        "auto"
+    } else {
+        requested
+    };
+    let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
+    params.set_language(Some(language));
+    params.set_translate(false);
+    params.set_print_special(false);
+    params.set_print_progress(false);
+    params.set_print_realtime(false);
+    params.set_print_timestamps(false);
+    params.set_no_context(true);
+    // Whisper otherwise emits captions like "[Music]" or "[BLANK_AUDIO]" for
+    // noise and empty audio; suppress non-speech tokens at the decoder.
+    params.set_suppress_blank(true);
+    params.set_suppress_nst(true);
+    if let Some((epoch, expected)) = cancel {
+        params.set_abort_callback_safe(move || epoch.load(Ordering::Relaxed) != expected);
+    }
+    // Use physical-core count where possible: available_parallelism reports
+    // logical CPUs, and oversubscribing all hyperthreads slowed Whisper down
+    // sharply (12 logical threads was ~25x slower than 6 on a 6c/12t laptop).
+    let logical = std::thread::available_parallelism()
+        .map(|count| count.get())
+        .unwrap_or(4);
+    let threads = if logical >= 8 {
+        (logical / 2).min(8)
+    } else {
+        logical.min(8)
+    }
+    .max(1) as i32;
+    params.set_n_threads(threads);
+    // Whisper's encoder always runs over a 30-second window by default. The
+    // trimmed dictation clip is much shorter, so size the audio context to the
+    // clip (20 ms per encoder position) plus a small margin. This cuts latency
+    // without touching the language model or the text.
+    let needed_ctx = ((samples.len() + 319) / 320) as i32 + 64;
+    let audio_ctx = (((needed_ctx + 63) / 64) * 64).clamp(256, 1500);
+    params.set_audio_ctx(audio_ctx);
+    state
+        .full(params, samples)
+        .map_err(|err| format!("Local speech recognition failed: {err}"))?;
+
+    let mut text = String::new();
+    for segment in state.as_iter() {
+        // Segments the model itself marks as non-speech are usually phantom
+        // sentences on background noise.
+        if segment.no_speech_probability() > 0.85 {
+            continue;
+        }
+        let piece = segment
+            .to_str_lossy()
+            .map_err(|err| format!("Local speech recognition returned unreadable text: {err}"))?;
+        text.push_str(&piece);
+    }
+    Ok(clean_transcript(&collapse_whitespace(&text)))
+}
+
+fn transcript_result(
+    text: String,
+    started: std::time::Instant,
+    model: &Path,
+    language: String,
+    audio_ms: u32,
+) -> VoiceTranscriptResult {
+    let model_name = model
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("local-model")
+        .to_string();
+    VoiceTranscriptResult {
+        text,
+        latency_ms: started.elapsed().as_millis() as u64,
+        engine: "Whisper.cpp (local)".to_string(),
+        model: model_name,
+        language,
+        audio_ms,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn transcribe_blocking(
-    runtime: PathBuf,
+    whisper_cache: Arc<Mutex<Option<CachedWhisper>>>,
+    run_lock: Arc<Mutex<()>>,
+    partial_epoch: Arc<AtomicU64>,
+    final_active: Arc<AtomicBool>,
+    request_epoch: u64,
+    is_partial: bool,
     model: PathBuf,
-    cache_dir: PathBuf,
     request: VoiceTranscribeRequest,
 ) -> Result<VoiceTranscriptResult, String> {
     let started = std::time::Instant::now();
@@ -1213,42 +1606,64 @@ fn transcribe_blocking(
         return Err("The audio payload was empty.".to_string());
     }
     let samples = resample_linear(&decoded, request.sample_rate, TARGET_SAMPLE_RATE);
-    let audio_ms = (samples.len() as u64 * 1000 / TARGET_SAMPLE_RATE as u64) as u32;
-    let wav = encode_wav(&samples, TARGET_SAMPLE_RATE);
-
-    let temp_dir = cache_dir.join("tmp");
-    fs::create_dir_all(&temp_dir)
-        .map_err(|err| format!("Cannot create the local transcription scratch folder: {err}"))?;
-    let wav_path = temp_dir.join(format!("utterance-{}.wav", now_ms()));
-    fs::write(&wav_path, &wav)
-        .map_err(|err| format!("Cannot stage audio for local transcription: {err}"))?;
-
-    // `session_id` and `partial` are part of the frontend contract; the local
-    // sidecar is stateless, so it only needs the audio and language.
-    let _ = (&request.session_id, request.partial);
     let language = if request.language.trim().is_empty() {
         "auto".to_string()
     } else {
         request.language.trim().to_string()
     };
-    let result = run_whisper_cli(&runtime, &model, &wav_path, &language);
-    // The staged WAV is temporary regardless of the outcome.
-    let _ = fs::remove_file(&wav_path);
+    // `session_id` is part of the frontend contract; the engine needs only the
+    // audio and language.
+    let _ = &request.session_id;
 
-    let text = result?;
-    let model_name = model
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or("local-model")
-        .to_string();
-    Ok(VoiceTranscriptResult {
-        text,
-        latency_ms: started.elapsed().as_millis() as u64,
-        engine: "Whisper.cpp (local)".to_string(),
-        model: model_name,
-        language,
-        audio_ms,
-    })
+    let Some(samples) = prepare_audio_for_whisper(&samples) else {
+        return Ok(transcript_result(
+            String::new(),
+            started,
+            &model,
+            language,
+            0,
+        ));
+    };
+    let audio_ms = (samples.len() as u64 * 1000 / TARGET_SAMPLE_RATE as u64) as u32;
+
+    let _run_guard = run_lock
+        .lock()
+        .map_err(|_| "The local speech engine lock was poisoned.".to_string())?;
+    if is_partial
+        && (final_active.load(Ordering::SeqCst)
+            || partial_epoch.load(Ordering::SeqCst) != request_epoch)
+    {
+        return Ok(transcript_result(
+            String::new(),
+            started,
+            &model,
+            language,
+            audio_ms,
+        ));
+    }
+
+    let context = ensure_whisper_context(&whisper_cache, &model)?;
+    let cancel = if is_partial {
+        Some((partial_epoch.clone(), request_epoch))
+    } else {
+        None
+    };
+    let text = match run_whisper(&context, &samples, &language, cancel) {
+        Ok(text) => text,
+        Err(_) if is_partial && partial_epoch.load(Ordering::SeqCst) != request_epoch => {
+            // A final request aborted this streaming preview; the UI only wants
+            // the final result.
+            return Ok(transcript_result(
+                String::new(),
+                started,
+                &model,
+                language,
+                audio_ms,
+            ));
+        }
+        Err(err) => return Err(err),
+    };
+    Ok(transcript_result(text, started, &model, language, audio_ms))
 }
 
 #[tauri::command]
@@ -1258,18 +1673,44 @@ pub async fn voice_transcribe(
     request: VoiceTranscribeRequest,
 ) -> Result<VoiceTranscriptResult, String> {
     let dirs = voice_dirs(&app)?;
-    let runtime = find_local_runtime(&dirs.runtime).ok_or_else(|| {
-        "No local whisper-cli runtime is installed in DeepWork's voice folder. Nothing was sent anywhere; add the local runtime and model to enable dictation."
-            .to_string()
+    let bundled = bundled_models_dirs(&app);
+    let (model, _) = find_available_model(&dirs, &bundled).ok_or_else(|| {
+        format!(
+            "No GGML speech model is installed. The embedded Whisper.cpp engine needs {} in DeepWork's voice resources or a local model in {}. Nothing was sent anywhere.",
+            BUNDLED_MODEL_FILE,
+            dirs.models.display()
+        )
     })?;
-    let model = find_local_model(&dirs.models).ok_or_else(|| {
-        "No local GGML speech model is installed in DeepWork's voice folder. Nothing was sent anywhere; add a local model pack to enable dictation."
-            .to_string()
-    })?;
-    let cache_dir = dirs.cache.clone();
+    let is_partial = request.partial.unwrap_or(false);
+    let whisper_cache = state.whisper.clone();
+    let run_lock = state.whisper_run.clone();
+    let partial_epoch = state.partial_epoch.clone();
+    let final_active = state.final_active.clone();
+    let request_epoch = if is_partial {
+        partial_epoch.load(Ordering::SeqCst)
+    } else {
+        // Signal any running streaming preview to stop, and keep new previews
+        // out until this final transcription has finished.
+        final_active.store(true, Ordering::SeqCst);
+        partial_epoch.fetch_add(1, Ordering::SeqCst) + 1
+    };
     let _ = state.session.lock().map(|session| session.language.clone());
     tauri::async_runtime::spawn_blocking(move || {
-        transcribe_blocking(runtime, model, cache_dir, request)
+        let _final_guard = if is_partial {
+            None
+        } else {
+            Some(FinalActiveGuard(final_active.clone()))
+        };
+        transcribe_blocking(
+            whisper_cache,
+            run_lock,
+            partial_epoch,
+            final_active,
+            request_epoch,
+            is_partial,
+            model,
+            request,
+        )
     })
     .await
     .map_err(|err| format!("The local transcription worker did not finish: {err}"))?
@@ -1281,6 +1722,9 @@ pub fn voice_cache_audio(
     state: State<'_, VoiceRuntimeState>,
     payload: VoiceCachePayload,
 ) -> Result<CacheStats, String> {
+    if payload.audio_base64.len() > MAX_CACHE_AUDIO_BASE64_CHARS {
+        return Err("The audio payload is too large for the local cache.".to_string());
+    }
     let dirs = voice_dirs(&app)?;
     let key = state.cache_key(&dirs.cache)?;
     let plaintext = BASE64
@@ -1288,6 +1732,9 @@ pub fn voice_cache_audio(
         .map_err(|err| format!("The audio payload could not be decoded: {err}"))?;
     if plaintext.is_empty() {
         return Err("There is no audio to cache.".to_string());
+    }
+    if plaintext.len() > MAX_CACHE_AUDIO_BYTES {
+        return Err("The audio payload is too large for the local cache.".to_string());
     }
     let ttl = payload
         .ttl_secs
@@ -1307,6 +1754,12 @@ pub fn voice_cache_read_audio(
     let dirs = voice_dirs(&app)?;
     let key = state.cache_key(&dirs.cache)?;
     let path = cache_audio_dir(&dirs.cache).join(format!("{}.dwv", sanitize_cache_id(&id)));
+    let size = fs::metadata(&path)
+        .map_err(|err| format!("The cached audio payload could not be read: {err}"))?
+        .len();
+    if size > (MAX_CACHE_AUDIO_BYTES + 1024) as u64 {
+        return Err("The cached audio payload is larger than the supported limit.".to_string());
+    }
     let payload = fs::read(&path)
         .map_err(|err| format!("The cached audio payload could not be read: {err}"))?;
     let plaintext = decrypt_audio(&key, &payload)?;
@@ -1507,23 +1960,98 @@ mod tests {
     }
 
     #[test]
-    fn status_reports_missing_local_runtime_without_network() {
+    fn status_reports_missing_model_without_network() {
         let dirs = VoiceDirs {
             models: PathBuf::from("Z:/deepwork-missing/models"),
-            runtime: PathBuf::from("Z:/deepwork-missing/runtime"),
             cache: PathBuf::from("Z:/deepwork-missing/cache"),
         };
-        let status = build_status(&dirs);
+        let status = build_status(&dirs, &[]);
         assert!(!status.available);
         assert_eq!(status.network, "disabled");
         assert_eq!(status.telemetry, "disabled");
-        assert!(status.reason.unwrap().contains("cloud recognizer"));
-        assert_eq!(status.install_steps.len(), 3);
+        assert_eq!(status.accelerator, "cpu");
+        assert_eq!(status.runtime_dir, "Embedded in DeepWork");
+        assert!(status
+            .reason
+            .unwrap()
+            .contains("embedded Whisper.cpp engine"));
+        assert_eq!(status.install_steps.len(), 2);
         assert_eq!(infer_quantization("ggml-tiny-int8.bin"), "int8");
         assert_eq!(infer_quantization("ggml-base-fp16.bin"), "fp16");
         assert_eq!(infer_quantization("ggml-tiny-fp32.bin"), "fp32");
         assert_eq!(model_languages("ggml-tiny.en.bin"), vec!["en".to_string()]);
+        assert_eq!(
+            model_languages("ggml-tiny.en-q8_0.bin"),
+            vec!["en".to_string()]
+        );
         assert_eq!(model_languages("ggml-tiny.bin").len(), 9);
+    }
+
+    #[test]
+    fn status_uses_bundled_model_when_local_folders_empty() {
+        let bundled = std::env::temp_dir().join(format!("deepwork-bundled-models-{}", now_ms()));
+        fs::create_dir_all(&bundled).unwrap();
+        fs::write(bundled.join(BUNDLED_MODEL_FILE), b"x").unwrap();
+        let dirs = VoiceDirs {
+            models: PathBuf::from("Z:/deepwork-missing/models"),
+            cache: PathBuf::from("Z:/deepwork-missing/cache"),
+        };
+        let status = build_status(&dirs, std::slice::from_ref(&bundled));
+        assert!(status.available);
+        assert!(status.reason.is_none());
+        assert_eq!(status.model.as_deref(), Some(BUNDLED_MODEL_FILE));
+        assert_eq!(
+            status.model_id.as_deref(),
+            Some("local:ggml-small-q5_1.bin")
+        );
+        assert_eq!(status.quantization, "int8");
+        assert_eq!(status.accelerator, "cpu");
+        assert_eq!(status.languages.len(), 9);
+        assert_eq!(status.models_dir, bundled.display().to_string());
+        let _ = fs::remove_dir_all(&bundled);
+    }
+
+    #[test]
+    fn bundled_build_model_beats_stale_models_in_resource_folder() {
+        let bundled = std::env::temp_dir().join(format!("deepwork-bundled-stale-{}", now_ms()));
+        fs::create_dir_all(&bundled).unwrap();
+        fs::write(bundled.join("ggml-base-q5_1.bin"), b"old").unwrap();
+        fs::write(bundled.join("ggml-tiny-q8_0.bin"), b"older").unwrap();
+        fs::write(bundled.join(BUNDLED_MODEL_FILE), b"current").unwrap();
+        let dirs = VoiceDirs {
+            models: PathBuf::from("Z:/deepwork-missing/models"),
+            cache: PathBuf::from("Z:/deepwork-missing/cache"),
+        };
+        let status = build_status(&dirs, std::slice::from_ref(&bundled));
+        assert_eq!(status.model.as_deref(), Some(BUNDLED_MODEL_FILE));
+        assert_eq!(
+            status.model_id.as_deref(),
+            Some("local:ggml-small-q5_1.bin")
+        );
+        let _ = fs::remove_dir_all(&bundled);
+    }
+
+    #[test]
+    fn local_model_override_wins_over_bundled_model() {
+        let root = std::env::temp_dir().join(format!("deepwork-model-override-{}", now_ms()));
+        let local = root.join("local");
+        let bundled = root.join("bundled");
+        fs::create_dir_all(&local).unwrap();
+        fs::create_dir_all(&bundled).unwrap();
+        fs::write(local.join("ggml-base-q5_1.bin"), b"x").unwrap();
+        fs::write(bundled.join(BUNDLED_MODEL_FILE), b"x").unwrap();
+        let dirs = VoiceDirs {
+            models: local.clone(),
+            cache: root.join("cache"),
+        };
+        let (found, from_bundle) =
+            find_available_model(&dirs, std::slice::from_ref(&bundled)).unwrap();
+        assert!(!from_bundle);
+        assert_eq!(
+            found.file_name().unwrap().to_str().unwrap(),
+            "ggml-base-q5_1.bin"
+        );
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
@@ -1542,6 +2070,163 @@ mod tests {
         // A different key cannot read the encrypted custom vocabulary model.
         assert!(read_encrypted_vocabulary(&dir, &[6u8; 32]).is_err());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    #[ignore = "manual embedded whisper smoke test with DEEPWORK_VOICE_SMOKE_WAV"]
+    fn embedded_whisper_transcribes_smoke_wav() {
+        let wav_path = std::env::var("DEEPWORK_VOICE_SMOKE_WAV").unwrap();
+        let bytes = fs::read(&wav_path).unwrap();
+        let data_pos = bytes
+            .windows(4)
+            .position(|w| w == b"data")
+            .expect("wav data chunk")
+            + 8;
+        let encoded = BASE64.encode(&bytes[data_pos..]);
+        let model = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("resources")
+            .join("voice")
+            .join("models")
+            .join(BUNDLED_MODEL_FILE);
+        let cache = Arc::new(Mutex::new(None));
+        let make_request = || VoiceTranscribeRequest {
+            session_id: None,
+            pcm_base64: encoded.clone(),
+            sample_rate: 16_000,
+            language: "en".to_string(),
+            partial: Some(false),
+        };
+        let run = |cache: &Arc<Mutex<Option<CachedWhisper>>>| {
+            transcribe_blocking(
+                cache.clone(),
+                Arc::new(Mutex::new(())),
+                Arc::new(AtomicU64::new(0)),
+                Arc::new(AtomicBool::new(false)),
+                0,
+                false,
+                model.clone(),
+                make_request(),
+            )
+            .unwrap()
+        };
+        let result = run(&cache);
+        let cached = run(&cache);
+        println!(
+            "TRANSCRIPT: {} (first {} ms, cached {} ms)",
+            result.text, result.latency_ms, cached.latency_ms
+        );
+        assert!(!result.text.trim().is_empty());
+        assert_eq!(result.text, cached.text);
+        assert!(result.latency_ms > 0);
+    }
+
+    #[test]
+    #[ignore = "manual abort-callback smoke test with the bundled model"]
+    fn embedded_whisper_abort_callback_stops_inference() {
+        let model = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("resources")
+            .join("voice")
+            .join("models")
+            .join(BUNDLED_MODEL_FILE);
+        let context =
+            WhisperContext::new_with_params(&model, WhisperContextParameters::default()).unwrap();
+        let samples = vec![0.05f32; 16_000];
+        let epoch = Arc::new(AtomicU64::new(5));
+        let started = std::time::Instant::now();
+        let result = run_whisper(&context, &samples, "en", Some((epoch, 4)));
+        println!(
+            "abort result: {:?} in {} ms",
+            result,
+            started.elapsed().as_millis()
+        );
+        assert!(result.is_err());
+        assert!(started.elapsed().as_millis() < 1500);
+    }
+
+    #[test]
+    fn silence_never_reaches_the_model() {
+        let encoded = BASE64.encode(vec![0u8; 6_400]);
+        let result = transcribe_blocking(
+            Arc::new(Mutex::new(None)),
+            Arc::new(Mutex::new(())),
+            Arc::new(AtomicU64::new(0)),
+            Arc::new(AtomicBool::new(false)),
+            0,
+            false,
+            PathBuf::from("Z:/definitely/missing-model.bin"),
+            VoiceTranscribeRequest {
+                session_id: None,
+                pcm_base64: encoded,
+                sample_rate: 16_000,
+                language: "en".to_string(),
+                partial: Some(false),
+            },
+        )
+        .unwrap();
+        assert!(result.text.is_empty());
+    }
+
+    #[test]
+    fn audio_gate_rejects_silence_and_quiet_noise() {
+        assert!(prepare_audio_for_whisper(&[]).is_none());
+        assert!(prepare_audio_for_whisper(&vec![0.0f32; 16_000]).is_none());
+        let noise: Vec<f32> = (0..16_000)
+            .map(|index| 0.003 * ((index as f32) * 0.17).sin())
+            .collect();
+        assert!(prepare_audio_for_whisper(&noise).is_none());
+        // Loud but perfectly steady noise and hum are background, not speech.
+        let mut state = 123_456u32;
+        let loud_noise: Vec<f32> = (0..32_000)
+            .map(|_| {
+                state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                0.025 * ((state >> 8) as f32 / 8_388_608.0 - 1.0)
+            })
+            .collect();
+        assert!(prepare_audio_for_whisper(&loud_noise).is_none());
+        let hum: Vec<f32> = (0..32_000)
+            .map(|index| {
+                0.025 * ((index as f32) * 2.0 * std::f32::consts::PI * 120.0 / 16_000.0).sin()
+            })
+            .collect();
+        assert!(prepare_audio_for_whisper(&hum).is_none());
+    }
+
+    #[test]
+    fn audio_gate_trims_silence_and_normalises_speech() {
+        let mut clip = vec![0.0f32; 8_000];
+        // Syllable-like bursts separated by short gaps.
+        let mut speech = Vec::new();
+        for burst in 0..5 {
+            let frequency = 180.0 + burst as f32 * 60.0;
+            speech.extend((0..1_000).map(|index| {
+                0.2 * ((index as f32) * 2.0 * std::f32::consts::PI * frequency / 16_000.0).sin()
+            }));
+            speech.extend(std::iter::repeat_n(0.0f32, 600));
+        }
+        clip.extend(speech);
+        clip.extend(vec![0.0f32; 8_000]);
+        let prepared = prepare_audio_for_whisper(&clip).unwrap();
+        assert!(prepared.len() < clip.len());
+        assert!(prepared.len() >= 8_000);
+        let peak = prepared
+            .iter()
+            .map(|sample| sample.abs())
+            .fold(0.0f32, f32::max);
+        assert!((peak - 0.9).abs() < 0.01);
+    }
+
+    #[test]
+    fn transcript_cleanup_drops_sound_captions() {
+        assert_eq!(clean_transcript("[Music]"), "");
+        assert_eq!(clean_transcript(" [BLANK_AUDIO] "), "");
+        assert_eq!(
+            clean_transcript("(music) Hello there (laughter)"),
+            "Hello there"
+        );
+        assert_eq!(clean_transcript("buy milk [Music]"), "buy milk");
+        assert_eq!(clean_transcript("keep (this aside)"), "keep (this aside)");
+        assert_eq!(clean_transcript("♪ ♪"), "");
+        assert_eq!(collapse_whitespace("  one\n two\tthree "), "one two three");
     }
 
     #[test]

@@ -5,6 +5,91 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [7.2.0] - 2026-12-20
+
+### Added
+- **Software-level garbage collection (`SoftwareGcService`).** A cooperative
+  memory-lifecycle layer now sits beside Rust ownership and V8's tracing GC
+  without calling either collector or freeing live JavaScript objects. It
+  registers bounded cache-maintenance tasks, owns idempotent `DisposalScope`s
+  for timers, listeners, workers, media streams, audio contexts and Tauri event
+  subscriptions, and runs maintenance when the window is hidden, every five
+  minutes, or under Chromium heap pressure. Browser voice audio is capped at
+  128 clips / 64 MB with the configured TTL instead of growing in an unbounded
+  `Map`; diagnostics are exposed through `SoftwareGcService.stats()`.
+- **Bounded resource helpers and tests.** Added `BoundedCache` (LRU, weight and
+  TTL limits), `DisposalScope`, and unit coverage for eviction, expiry,
+  idempotent/LIFO teardown, task isolation and heap-pressure triggers.
+
+### Changed
+- **Stricter desktop webview policy.** The packaged app now ships a strict
+  Content Security Policy instead of `csp: null`, disables release devtools and
+  enables `freezePrototype`. The capability set drops broad `core:default` and
+  unused window close/destroy permissions in favour of the event and window
+  operations the UI actually calls.
+- **Web-only analytics and consent defaults.** Google Tag Manager is no longer
+  parsed in `index.html`; `src/analytics.ts` injects it only in the website build
+  and returns immediately inside Tauri. Web analytics starts with Google
+  Consent Mode v2 storage denied until a consent flow updates it.
+- **Stricter web response headers.** `frame-ancestors 'none'`, `X-Frame-Options:
+  DENY` and `Cross-Origin-Opener-Policy: same-origin-allow-popups` now join the
+  published header set.
+- **Safer voice-cache format.** Temporary audio/vocabulary cache files use
+  XChaCha20 with HMAC-SHA256 (encrypt-then-MAC, constant-time verification)
+  instead of a raw keyed SHA-256 tag; cache format moves to `DWVA2`, so old
+  temporary files are ignored/pruned on upgrade.
+- **Dependency refresh.** Updated npm and Cargo lockfiles to patched releases
+  (Tauri 2.13.1, `@tauri-apps/api` 2.13.0, CLI 2.13.1, notification plugin
+  2.8.1, SQL plugin 2.7.0, sqlx 0.9.1, Vite 8.3.8, cross-spawn 7.1.2, undici
+  8.14.1, zod 4.6.7 and related transitive packages), resolving every reported
+  npm and RustSec vulnerability and keeping JS/Rust Tauri plugin versions in
+  step.
+
+### Fixed
+- **Memory leaks and unbounded retention.** Fixed the `SpeechService` lifecycle
+  (recognizer, restart timer, media tracks, audio graph, permission listener,
+  Tauri unlisten and native session are released idempotently), the journal
+  route-parameter subscription leak, install-prompt listener/timer leaks, theme
+  media-query listener leak, floating-timer listener/timer leaks and duplicate
+  window handling, and an on-by-default backup folder that grew forever. Voice
+  caches and IPC payloads now have explicit size ceilings.
+- **Journal editor XSS hardening.** Replaced regex-only sanitising with an inert
+  `DOMParser` allowlist walk covering tags, attributes, URL schemes and CSS.
+  This blocks semicolon-less entity bypasses, event handlers, `javascript:` /
+  `data:` URLs, foreign content and mutation-XSS carriers. Rendered journal
+  links open outside the app after scheme validation, and the unused
+  `SafeHtmlPipe` bypass was removed in favour of typed sidebar icons.
+- **Spreadsheet/import hardening.** CSV export neutralises formula injection
+  (`=`, `+`, `-`, `@`, leading control/whitespace) while preserving plain
+  numeric values. XLSX parsing now enforces archive-wide uncompressed and entry
+  budgets, rejects duplicate entries and refuses DTD/entity declarations.
+- **Updater integrity and scope.** Update URLs must stay on the project's own
+  `github.com/malikrajat/deepwork/releases` path, dot-segment/encoded-separator
+  tricks are refused, and downloads are verified against expected size and
+  GitHub's SHA-256 asset digest when available before an installer can run.
+- **Backup path traversal and storage growth.** The database backup note is
+  sanitised to `[A-Za-z0-9_-]` before forming a filename, and old backups are
+  pruned to the newest 20 groups after each successful backup.
+- **External-link fallback bypass.** The frontend fallback now enforces the
+  same `http`/`https`/`mailto` scheme allowlist as the Rust opener, so a failed
+  native open cannot fall back to `javascript:` or `file:` navigation.
+- **Build/version alignment.** All versioned files, documentation artifact
+  names and metadata now agree on `7.2.0`.
+
+### Security
+- Removed the hard-coded GoatCounter API token from source; the visitor-details
+  popup now asks for a browser-local read-only token.
+- `npm audit` now reports **0 vulnerabilities** (previously 26, including 2
+  critical and 8 high); `cargo audit` reports **0 vulnerabilities** (previously
+  12). Three transitive Linux DBus crates remain flagged unmaintained with no
+  fixed upgrade available.
+- Verification: 141 Vitest files / 2,081 tests, 75 Rust tests (2 manual smoke
+  tests ignored), ESLint 0 errors, production build, header/SEO/CSS/version
+  checks and Semgrep security/secrets/OWASP scans all pass. See
+  `docs/security-audit.md` for the full report and residual owner actions.
+
+---
+
 ## [7.1.1] - 2026-12-20
 
 ### Fixed

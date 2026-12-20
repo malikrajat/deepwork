@@ -18,10 +18,13 @@
 //! into the app for one request, the same way [`crate::opener`] hands links to
 //! `explorer`/`open`/`xdg-open`.
 
+use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
+use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter};
 
 use crate::downloads;
@@ -32,6 +35,10 @@ use crate::logging;
 /// `github.com` is where a release asset link points; the redirect that serves
 /// the bytes is followed by the downloader itself, so it is not listed here.
 const ALLOWED_HOSTS: [&str; 1] = ["github.com"];
+/// The project's own repository. Checking only the host would let a tampered
+/// update card point at any GitHub repository's release asset, so the path
+/// prefix is part of the allowlist too.
+const RELEASES_PATH_PREFIX: &str = "/malikrajat/deepwork/releases";
 
 /// How often the size of the file being written is reported back.
 const PROGRESS_STEP: Duration = Duration::from_millis(250);
@@ -51,7 +58,13 @@ pub const PROGRESS_EVENT: &str = "deepwork:update-progress";
 ///
 /// Blocking on purpose: this is what [`update_download`] asks a worker thread to
 /// do, so the window keeps painting while a few megabytes arrive.
-pub fn download(app: &AppHandle, url: &str, file_name: &str, total: u64) -> Result<String, String> {
+pub fn download(
+    app: &AppHandle,
+    url: &str,
+    file_name: &str,
+    total: u64,
+    expected_sha256: Option<&str>,
+) -> Result<String, String> {
     if !is_allowed_url(url) {
         return Err(format!("Refusing to download an update from {url}"));
     }
@@ -81,15 +94,78 @@ pub fn download(app: &AppHandle, url: &str, file_name: &str, total: u64) -> Resu
     }
 
     let written = std::fs::metadata(&path).map(|meta| meta.len()).unwrap_or(0);
-    if written == 0 {
+    if let Err(err) = verify_downloaded(&path, total, expected_sha256) {
         let _ = std::fs::remove_file(&path);
-        return Err("The download was empty.".to_string());
+        return Err(err);
     }
     report(app, &path, written.max(total));
 
     let path = path.to_string_lossy().into_owned();
     log::info!(target: logging::SYSTEM, "update: downloaded {url} to {path} ({written} bytes)");
     Ok(path)
+}
+
+/// Decodes GitHub's `sha256:<64 hex>` asset digest.
+fn parse_sha256_digest(value: &str) -> Result<[u8; 32], String> {
+    let hex = value
+        .trim()
+        .strip_prefix("sha256:")
+        .ok_or_else(|| "The release digest is not a SHA-256 value.".to_string())?;
+    if hex.len() != 64 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err("The release digest is not a valid SHA-256 value.".to_string());
+    }
+    let mut digest = [0u8; 32];
+    for (index, slot) in digest.iter_mut().enumerate() {
+        *slot = u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16)
+            .map_err(|_| "The release digest is not a valid SHA-256 value.".to_string())?;
+    }
+    Ok(digest)
+}
+
+/// Ensures the bytes on disk are the bytes the release advertised before any
+/// installer is allowed to run. Size is always checked when GitHub reported it;
+/// the SHA-256 digest is checked whenever the release API supplied one.
+fn verify_downloaded(
+    path: &Path,
+    expected_bytes: u64,
+    expected_sha256: Option<&str>,
+) -> Result<u64, String> {
+    let written = std::fs::metadata(path)
+        .map(|meta| meta.len())
+        .map_err(|err| format!("The downloaded update is missing: {err}"))?;
+    if written == 0 {
+        return Err("The download was empty.".to_string());
+    }
+    if expected_bytes > 0 && written != expected_bytes {
+        return Err(format!(
+            "The downloaded update was {written} bytes, but the release lists {expected_bytes}; it was refused."
+        ));
+    }
+
+    if let Some(expected) = expected_sha256 {
+        let expected = parse_sha256_digest(expected)?;
+        let mut file = File::open(path)
+            .map_err(|err| format!("The downloaded update could not be verified: {err}"))?;
+        let mut hasher = Sha256::new();
+        let mut buffer = [0u8; 64 * 1024];
+        loop {
+            let read = file
+                .read(&mut buffer)
+                .map_err(|err| format!("The downloaded update could not be verified: {err}"))?;
+            if read == 0 {
+                break;
+            }
+            hasher.update(&buffer[..read]);
+        }
+        let actual = hasher.finalize();
+        if actual.as_slice() != expected {
+            return Err(
+                "The downloaded update did not match the release's SHA-256 digest; it was refused."
+                    .to_string(),
+            );
+        }
+    }
+    Ok(written)
 }
 
 /// Starts the installer `path` points at and says what happens next.
@@ -142,15 +218,35 @@ pub fn is_allowed_url(url: &str) -> bool {
     let Some(rest) = trimmed.strip_prefix("https://") else {
         return false;
     };
-    let host = rest
-        .split(['/', '?', '#'])
-        .next()
-        .unwrap_or("")
-        // A URL with credentials (`https://user@github.com/…`) is not one this
-        // app builds, and the host would be misread, so it is refused.
-        .to_ascii_lowercase();
+    let Some((authority, path)) = rest.split_once('/') else {
+        return false;
+    };
+    // A URL with credentials (`https://user@github.com/…`) or backslashes is
+    // not one this app builds, and could be misread by different URL parsers.
+    if authority.contains('@') || authority.contains('\\') {
+        return false;
+    }
+    let host = authority.to_ascii_lowercase();
+    if !ALLOWED_HOSTS.contains(&host.as_str()) {
+        return false;
+    }
 
-    ALLOWED_HOSTS.contains(&host.as_str())
+    // Compare only the path portion (strip query/fragment), case-insensitively
+    // for the GitHub owner/repository segments. Refuse dot-segments and
+    // percent-encoded separators so URL normalisation cannot walk out of the
+    // allowed repository prefix.
+    let raw_path = path.split(['?', '#']).next().unwrap_or("");
+    let lower_path = raw_path.to_ascii_lowercase();
+    if raw_path.contains("..")
+        || lower_path.contains("%2e")
+        || lower_path.contains("%2f")
+        || lower_path.contains("%5c")
+        || raw_path.contains('\\')
+    {
+        return false;
+    }
+    let path = format!("/{raw_path}").to_ascii_lowercase();
+    path == RELEASES_PATH_PREFIX || path.starts_with(&format!("{RELEASES_PATH_PREFIX}/"))
 }
 
 /// Where a downloaded update waits between the download and the install.
@@ -362,10 +458,19 @@ pub async fn update_download(
     url: String,
     file_name: String,
     expected_bytes: u64,
+    expected_sha256: Option<String>,
 ) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || download(&app, &url, &file_name, expected_bytes))
-        .await
-        .map_err(|err| format!("The update download stopped unexpectedly: {err}"))?
+    tauri::async_runtime::spawn_blocking(move || {
+        download(
+            &app,
+            &url,
+            &file_name,
+            expected_bytes,
+            expected_sha256.as_deref(),
+        )
+    })
+    .await
+    .map_err(|err| format!("The update download stopped unexpectedly: {err}"))?
 }
 
 /// Starts the installer that [`update_download`] wrote.
@@ -402,9 +507,39 @@ mod tests {
             "file:///C:/Windows/System32/calc.exe",
             "https://user@github.com/DeepWork.exe",
             "https://github.com/malikrajat/deepwork\n/extra",
+            "https://github.com/attacker/deepwork/releases/download/v1/evil.exe",
+            "https://github.com/malikrajat/deepwork-other/releases/download/v1/evil.exe",
+            "https://github.com/malikrajat/deepwork/releases-evil/download/v1/evil.exe",
+            "https://github.com/malikrajat/other/releases/download/v1/evil.exe",
         ] {
             assert!(!is_allowed_url(refused), "{refused} should be refused");
         }
+    }
+
+    #[test]
+    fn download_verification_checks_size_and_sha256() {
+        let dir = scratch_dir("verify");
+        let path = dir.join("update.exe");
+        std::fs::write(&path, b"trusted installer bytes").unwrap();
+        let digest = Sha256::digest(b"trusted installer bytes");
+        let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+        let expected = format!("sha256:{hex}");
+
+        assert_eq!(
+            verify_downloaded(&path, 23, Some(&expected)).expect("matching digest"),
+            23
+        );
+        assert!(verify_downloaded(&path, 22, Some(&expected))
+            .expect_err("wrong size")
+            .contains("refused"));
+
+        let wrong = format!("sha256:{}", "0".repeat(64));
+        assert!(verify_downloaded(&path, 23, Some(&wrong))
+            .expect_err("wrong digest")
+            .contains("SHA-256"));
+        assert!(verify_downloaded(&path, 23, None).is_ok());
+        assert!(parse_sha256_digest("md5:abc").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

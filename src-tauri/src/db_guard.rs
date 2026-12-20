@@ -311,17 +311,93 @@ fn header(path: &Path) -> Result<Header, String> {
 /// the migrations are already applying, and a copy is of a schema half-way
 /// through changing.
 ///
-/// The copies are kept rather than rotated, deliberately. One file per launch
-/// that changed something is a few hundred kilobytes in the user's own data
-/// folder, and a rolling window of them is the only thing that helps after a bad
-/// upgrade — which is exactly the case this exists for. The sidecar files travel
-/// with it, so the copy is the database as SQLite last committed it rather than
-/// as the main file happened to look.
+/// The newest [`KEEP_BACKUPS`] copies are kept and older ones are pruned after
+/// each successful backup. That is a long enough history for a bad upgrade to
+/// be diagnosed and recovered from, while keeping a decade of launches from
+/// growing the user's data folder without bound.
+///
+/// `note` is caller-supplied and sanitised before it reaches a file name, so a
+/// webview cannot turn the backup name into a path outside the `backups`
+/// folder.
 ///
 /// Returns the copy's path, or `None` when there was nothing to copy.
 pub fn backup(app: &AppHandle, note: &str) -> Option<String> {
     let path = path(app).ok()?;
     backup_at(&path, note)
+}
+
+/// How many timestamped backup groups survive in the `backups` folder.
+pub(crate) const KEEP_BACKUPS: usize = 20;
+
+/// Reduces an unrestricted caller note to `[A-Za-z0-9_-]`, capped at 24 chars.
+fn sanitize_backup_note(note: &str) -> String {
+    let cleaned: String = note
+        .chars()
+        .filter(|ch| ch.is_ascii_alphanumeric() || *ch == '-' || *ch == '_')
+        .take(24)
+        .collect();
+    if cleaned.is_empty() {
+        "manual".to_string()
+    } else {
+        cleaned
+    }
+}
+
+/// The shared prefix of the three files that make up one backup, or `None` for
+/// a file this module did not write.
+fn backup_group(name: &str) -> Option<&str> {
+    let base = name
+        .strip_suffix(".db")
+        .or_else(|| name.strip_suffix(".db-wal"))
+        .or_else(|| name.strip_suffix(".db-shm"))?;
+    let rest = base.strip_prefix("deepwork-")?;
+    // Timestamp is `YYYYMMDDTHHMMSS` (15 ASCII bytes), then a hyphen and the note.
+    let bytes = rest.as_bytes();
+    if bytes.len() > 16
+        && bytes[15] == b'-'
+        && bytes[..15]
+            .iter()
+            .all(|byte| byte.is_ascii_digit() || *byte == b'T')
+    {
+        Some(base)
+    } else {
+        None
+    }
+}
+
+fn prune_backups(dir: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let files: Vec<(PathBuf, Option<String>)> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            if !path.is_file() {
+                return None;
+            }
+            let name = path.file_name()?.to_string_lossy().into_owned();
+            Some((path, backup_group(&name).map(str::to_string)))
+        })
+        .collect();
+
+    let mut groups: Vec<String> = files
+        .iter()
+        .filter_map(|(_, group)| group.clone())
+        .collect();
+    groups.sort();
+    groups.dedup();
+    if groups.len() <= KEEP_BACKUPS {
+        return;
+    }
+
+    let drop_count = groups.len().saturating_sub(KEEP_BACKUPS);
+    let stale: std::collections::HashSet<String> = groups.into_iter().take(drop_count).collect();
+    for (path, group) in files {
+        if group.as_ref().is_some_and(|name| stale.contains(name)) {
+            let _ = std::fs::remove_file(path);
+        }
+    }
 }
 
 /// The whole backup, against a path — which is what makes it testable.
@@ -340,6 +416,7 @@ pub fn backup_at(path: &Path, note: &str) -> Option<String> {
         return None;
     }
 
+    let note = sanitize_backup_note(note);
     let stem = format!("deepwork-{}-{note}", timestamp());
     let mut wrote_any = false;
 
@@ -362,6 +439,7 @@ pub fn backup_at(path: &Path, note: &str) -> Option<String> {
         return None;
     }
 
+    prune_backups(&dir);
     let database = dir.join(format!("{stem}.db"));
     log::info!(
         target: crate::logging::SYSTEM,
@@ -627,6 +705,53 @@ mod tests {
                 copy.file_stem().unwrap().to_string_lossy()
             ))
             .is_file());
+    }
+
+    #[test]
+    fn a_backup_note_cannot_escape_the_backups_folder() {
+        let dir = std::env::temp_dir().join("deepwork-db-guard-tests/backup-note");
+        let _ = std::fs::remove_dir_all(&dir);
+        let backups = dir.join("backups");
+        std::fs::create_dir_all(&backups).unwrap();
+        let db = dir.join("deepwork.db");
+        std::fs::write(&db, b"the database").unwrap();
+
+        let copy = backup_at(&db, "../../../outside/evil").expect("backup written");
+        let copy = PathBuf::from(copy);
+        assert_eq!(copy.parent(), Some(backups.as_path()));
+        assert_eq!(sanitize_backup_note("../../../outside/evil"), "outsideevil");
+        assert_eq!(sanitize_backup_note(""), "manual");
+        assert!(!dir.join("outside").exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn old_backups_are_pruned_after_a_new_one_is_written() {
+        let dir = std::env::temp_dir().join("deepwork-db-guard-tests/backup-prune");
+        let _ = std::fs::remove_dir_all(&dir);
+        let backups = dir.join("backups");
+        std::fs::create_dir_all(&backups).unwrap();
+        for index in 0..(KEEP_BACKUPS + 5) {
+            let stem = format!("deepwork-20200101T0000{index:02}-launch");
+            std::fs::write(backups.join(format!("{stem}.db")), b"old").unwrap();
+            std::fs::write(backups.join(format!("{stem}.db-wal")), b"old log").unwrap();
+        }
+        let db = dir.join("deepwork.db");
+        std::fs::write(&db, b"current").unwrap();
+
+        backup_at(&db, "launch").expect("backup written");
+
+        let names: Vec<String> = std::fs::read_dir(&backups)
+            .unwrap()
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        let groups: std::collections::HashSet<&str> =
+            names.iter().filter_map(|name| backup_group(name)).collect();
+        assert_eq!(groups.len(), KEEP_BACKUPS, "{groups:?}");
+        assert!(!names.iter().any(|name| name.contains("20200101T000000")));
+        assert!(names.iter().any(|name| name.contains("20200101T0000")));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -201,9 +201,9 @@ export const VOICE_ENGINES: ReadonlyArray<VoiceEngineInfo> = [
   {
     id: 'whisper-cpp',
     name: 'Whisper.cpp',
-    runtime: 'GGML / ggml-backend · local whisper-cli',
+    runtime: 'GGML / ggml-backend · embedded Whisper.cpp',
     description:
-      'Quantized Whisper acoustic models executed on this machine, with rolling-window previews and a local sidecar runtime.',
+      'Quantized Whisper acoustic models executed inside the app on this machine, with rolling-window previews and no external sidecar process.',
     accelerators: ['coreml', 'vulkan', 'cpu'],
     quantization: ['int8', 'fp16', 'fp32'],
     streaming: true,
@@ -339,6 +339,12 @@ export const VOICE_LATENCY_TARGET_MS = 150;
 
 export type VoiceVadSensitivity = 'low' | 'balanced' | 'high';
 
+/** One local microphone reported by the WebView's media-device list. */
+export interface VoiceAudioInput {
+  id: string;
+  label: string;
+}
+
 export interface VoicePreferences {
   enabled: boolean;
   engineId: VoiceEnginePreference;
@@ -346,6 +352,8 @@ export interface VoicePreferences {
   accelerator: VoiceAcceleratorPreference;
   quantization: VoiceQuantization;
   language: VoiceLanguageCode;
+  /** `'auto'` prefers the laptop's built-in microphone array; otherwise a deviceId. */
+  microphoneId: string;
   autoDetectLanguage: boolean;
   translationEnabled: boolean;
   translationTarget: VoiceLanguageCode;
@@ -374,6 +382,7 @@ export const DEFAULT_VOICE_PREFERENCES: VoicePreferences = {
   accelerator: 'auto',
   quantization: 'int8',
   language: 'en',
+  microphoneId: 'auto',
   autoDetectLanguage: true,
   translationEnabled: false,
   translationTarget: 'es',
@@ -671,7 +680,7 @@ export const EMPTY_VOICE_CACHE_STATS: VoiceCacheStats = {
   files: 0,
   bytes: 0,
   encrypted: true,
-  algorithm: 'XChaCha20 + SHA-256 tag',
+  algorithm: 'XChaCha20 + HMAC-SHA256',
   ttlSecs: 300,
 };
 

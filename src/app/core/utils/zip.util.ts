@@ -40,7 +40,7 @@ export function utf8Encode(text: string): Uint8Array {
         0xf0 | (code >> 18),
         0x80 | ((code >> 12) & 0x3f),
         0x80 | ((code >> 6) & 0x3f),
-        0x80 | (code & 0x3f)
+        0x80 | (code & 0x3f),
       );
     }
   }
@@ -51,7 +51,7 @@ export function utf8Decode(bytes: Uint8Array): string {
   if (textDecoder) return textDecoder.decode(bytes);
 
   let result = '';
-  for (let i = 0; i < bytes.length; ) {
+  for (let i = 0; i < bytes.length;) {
     const byte = bytes[i++];
     let code: number;
     if (byte < 0x80) {
@@ -123,7 +123,12 @@ function readUint32(view: DataView, offset: number): number {
  * Directory entries are skipped; zip64 archives are rejected with a clear error
  * (no spreadsheet app produces them for hand-written task lists).
  */
-export function unzip(buffer: Uint8Array, maxEntryBytes = 64 * 1024 * 1024): Map<string, Uint8Array> {
+export function unzip(
+  buffer: Uint8Array,
+  maxEntryBytes = 64 * 1024 * 1024,
+  maxTotalBytes = 64 * 1024 * 1024,
+  maxEntries = 2048,
+): Map<string, Uint8Array> {
   if (buffer.length < 22) throw new ZipError('File is too small to be a valid .xlsx workbook');
 
   const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
@@ -148,12 +153,16 @@ export function unzip(buffer: Uint8Array, maxEntryBytes = 64 * 1024 * 1024): Map
   if (centralOffset === 0xffffffff || entryCount === 0xffff) {
     throw new ZipError('Zip64 workbooks are not supported');
   }
+  if (entryCount > maxEntries) {
+    throw new ZipError('The workbook contains too many archive entries');
+  }
   if (centralOffset + centralSize > buffer.length) {
     throw new ZipError('Corrupted .xlsx workbook (directory points outside the file)');
   }
 
   const entries = new Map<string, Uint8Array>();
   let pointer = centralOffset;
+  let totalBytes = 0;
 
   for (let index = 0; index < entryCount; index++) {
     if (pointer + 46 > buffer.length || readUint32(view, pointer) !== CENTRAL_SIGNATURE) {
@@ -173,10 +182,17 @@ export function unzip(buffer: Uint8Array, maxEntryBytes = 64 * 1024 * 1024): Map
     }
 
     const nameStart = pointer + 46;
+    const entryEnd = nameStart + nameLength + extraLength + commentLength;
+    if (entryEnd > buffer.length) {
+      throw new ZipError('Corrupted .xlsx workbook (directory entry runs past the file)');
+    }
     const name = utf8Decode(buffer.subarray(nameStart, nameStart + nameLength));
-    pointer = nameStart + nameLength + extraLength + commentLength;
+    pointer = entryEnd;
 
     if (name.endsWith('/')) continue; // directory entry
+    if (entries.has(name)) {
+      throw new ZipError(`Corrupted .xlsx workbook (duplicate entry ${name})`);
+    }
 
     // ── Resolve the actual data offset from the local header ──────────────
     if (localOffset + 30 > buffer.length || readUint32(view, localOffset) !== LOCAL_SIGNATURE) {
@@ -191,11 +207,21 @@ export function unzip(buffer: Uint8Array, maxEntryBytes = 64 * 1024 * 1024): Map
     }
     const raw = buffer.subarray(dataStart, dataStart + compressedSize);
 
+    // Both the per-entry cap and the archive-wide budget bound memory even
+    // when a small compressed file expands into a zip bomb. A header's claimed
+    // size is untrusted, so the inflater enforces the same cap while writing.
+    const remainingBudget = maxTotalBytes - totalBytes;
+    const cap = Math.min(maxEntryBytes, remainingBudget);
+    if (cap < 0) throw new ZipError('The workbook expands beyond the allowed size');
+    if (method === 0 && raw.length > cap) {
+      throw new ZipError('The workbook expands beyond the allowed size');
+    }
+
     let data: Uint8Array;
     if (method === 0) {
       data = raw.slice();
     } else if (method === 8) {
-      data = inflateRaw(raw, maxEntryBytes);
+      data = inflateRaw(raw, cap);
     } else {
       throw new ZipError(`Unsupported compression method (${method}) in ${name}`);
     }
@@ -204,6 +230,10 @@ export function unzip(buffer: Uint8Array, maxEntryBytes = 64 * 1024 * 1024): Map
       throw new ZipError(`Corrupted .xlsx workbook (size mismatch for ${name})`);
     }
 
+    totalBytes += data.length;
+    if (totalBytes > maxTotalBytes) {
+      throw new ZipError('The workbook expands beyond the allowed size');
+    }
     entries.set(name, data);
   }
 
@@ -220,7 +250,9 @@ export interface ZipInputFile {
 /** Packs files into a ZIP archive using stored (uncompressed) entries. */
 export function zip(files: ZipInputFile[], modified = new Date()): Uint8Array {
   const dosTime =
-    (modified.getHours() << 11) | (modified.getMinutes() << 5) | (Math.floor(modified.getSeconds() / 2));
+    (modified.getHours() << 11) |
+    (modified.getMinutes() << 5) |
+    Math.floor(modified.getSeconds() / 2);
   const dosDate =
     ((Math.max(modified.getFullYear(), 1980) - 1980) << 9) |
     ((modified.getMonth() + 1) << 5) |

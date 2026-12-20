@@ -1,12 +1,12 @@
 [package]
 name = "deepwork"
-version = "7.0.0"
+version = "7.2.0"
 description = "DeepWork - Pomodoro & Task Management"
 authors = ["you"]
 license = "MIT"
 repository = ""
 edition = "2021"
-rust-version = "1.77.2"
+rust-version = "1.88.0"
 
 [lib]
 name = "app_lib"
@@ -31,6 +31,11 @@ serde_json = "1"
 base64 = "0.22"
 chacha20 = { version = "0.10.2", features = ["xchacha"] }
 getrandom = "0.3"
+# Embedded offline speech recognition: whisper.cpp is compiled into
+# deepwork.exe through safe Rust bindings instead of shipping a separate
+# whisper-cli.exe sidecar. The GGML model ships as a bundled Tauri resource, so
+# no executable or model is downloaded or launched as a child process.
+whisper-rs = { version = "0.16", features = ["log_backend"] }
 # SHA-384, because that is the hash sqlx records for each migration. The repair
 # in `src/db_migrations.rs` recomputes it from the bytes this build embeds, to
 # notice a hash that differs only because a checkout rewrote the line endings.
@@ -62,7 +67,7 @@ winreg = "0.55"
 # go of its caches while the window is parked in the tray. The high-level
 # `webview2-com` crate does not surface that interface, but its sys bindings do —
 # and wry already builds them, so this adds no new crate to the build.
-webview2-com = "0.38"
+webview2-com = "0.39"
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     # `GetUserDefaultLocaleName`, for OS locale auto-detection at startup.
@@ -88,7 +93,7 @@ windows-sys = { version = "0.61", features = [
 # `Foundation` is `TypedEventHandler`, which is how a button press is heard
 # (the toast's `Activated` event). `UI_Shell` is `TaskbarManager`, the one
 # documented way to ask the shell to pin the app.
-windows = { version = "0.61", features = [
+windows = { version = "0.62", features = [
     "Data_Xml_Dom",
     "Foundation",
     "UI_Notifications",
@@ -99,7 +104,12 @@ windows = { version = "0.61", features = [
 # operation but not its handler. Waiting on the operation with `get()` instead
 # would block the thread the shell's own consent dialog is drawn on, which is
 # the one thread that must stay free for the request to complete.
-windows-future = "0.2"
+windows-future = "0.3"
+
+[patch.crates-io]
+# Local copy of whisper-rs-sys 0.15.0: skips bindgen/libclang (uses the bundled
+# bindings) and guards the glibc-only layout checks so Windows MSVC compiles.
+whisper-rs-sys = { path = "third_party/whisper-rs-sys" }
 
 [profile.release]
 panic = "abort"

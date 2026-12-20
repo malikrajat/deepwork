@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { VoiceService } from '../../../core/services/voice.service';
 import { SpeechService } from '../../../core/services/speech.service';
@@ -497,6 +504,31 @@ export class VoiceOverlayComponent {
   readonly errorText = computed(
     () => this.speech.error()?.message ?? this.voice.errorMessage() ?? 'Something went wrong.',
   );
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  constructor() {
+    let closeTimer: ReturnType<typeof setTimeout> | null = null;
+    effect(() => {
+      const state = this.state();
+      const visible = this.voice.overlayVisible();
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      if (state === 'completed' && visible) {
+        // The transcript is already inserted and the overlay is informational;
+        // close it on its own so finishing dictation needs no extra click.
+        closeTimer = setTimeout(() => {
+          closeTimer = null;
+          this.voice.dismissOverlay();
+        }, 1500);
+      }
+    });
+    this.destroyRef.onDestroy(() => {
+      if (closeTimer) clearTimeout(closeTimer);
+    });
+  }
 
   barHeight(bar: number): number {
     return Math.max(12, Math.min(100, Math.round(bar * 100)));

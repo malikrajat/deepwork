@@ -79,6 +79,12 @@
 ; `CreateDirectory` first, because a first-ever install has no data folder yet;
 ; NSIS treats "already exists" as success.
 !macro NSIS_HOOK_POSTINSTALL
+  ; Models from earlier builds used other file names and are not tracked by the
+  ; new installer; remove them so the install folder does not accumulate
+  ; hundreds of megabytes of stale models across upgrades.
+  Delete "$INSTDIR\voice\models\ggml-tiny-q8_0.bin"
+  Delete "$INSTDIR\voice\models\ggml-base-q5_1.bin"
+
   ${If} $UpdateMode <> 1
     CreateDirectory "$APPDATA\${BUNDLEID}"
     FileOpen $0 "$APPDATA\${BUNDLEID}\just-installed" w

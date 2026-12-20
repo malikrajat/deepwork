@@ -22,6 +22,7 @@ describe('VoiceCaptureService', () => {
   let processor: FakeProcessor;
   let contextClose: ReturnType<typeof vi.fn>;
   let contextResume: ReturnType<typeof vi.fn>;
+  let contextOptions: AudioContextOptions | undefined;
   let originalAudioContext: unknown;
 
   beforeEach(() => {
@@ -35,10 +36,14 @@ describe('VoiceCaptureService', () => {
     processor = { onaudioprocess: null, connect: vi.fn(), disconnect: vi.fn() };
     contextClose = vi.fn().mockResolvedValue(undefined);
     contextResume = vi.fn().mockResolvedValue(undefined);
+    contextOptions = undefined;
     class FakeAudioContext {
       sampleRate = 48_000;
       state = 'suspended';
       destination = {};
+      constructor(options?: AudioContextOptions) {
+        contextOptions = options;
+      }
       createMediaStreamSource = vi.fn(() => ({ connect: vi.fn(), disconnect: vi.fn() }));
       createScriptProcessor = vi.fn(() => processor);
       createGain = vi.fn(() => ({ gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() }));
@@ -71,10 +76,11 @@ describe('VoiceCaptureService', () => {
       audio: {
         echoCancellation: true,
         noiseSuppression: true,
-        autoGainControl: false,
+        autoGainControl: true,
         channelCount: 1,
       },
     });
+    expect(contextOptions?.sampleRate).toBe(16_000);
     expect(contextResume).toHaveBeenCalled();
 
     const input = new Float32Array(4096).fill(0.25);
@@ -114,6 +120,63 @@ describe('VoiceCaptureService', () => {
     const input = new Float32Array([0.1, 0.2, 0.3]);
     processor.onaudioprocess?.({ inputBuffer: { getChannelData: () => input } });
     expect([...frames[0]]).toEqual([...input]);
+  });
+
+  it('prefers the built-in microphone array over a communications headset in auto mode', async () => {
+    const enumerateDevices = vi.fn().mockResolvedValue([
+      { kind: 'audioinput', deviceId: 'headset', label: 'Headset (EMEET OfficeCore M0 Plus)' },
+      {
+        kind: 'audioinput',
+        deviceId: 'builtin',
+        label: 'Microphone Array (Intel Smart Sound Technology)',
+      },
+    ]);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia, enumerateDevices },
+    });
+    const requested: string[] = [];
+    getUserMedia.mockImplementation(async (constraints: MediaStreamConstraints) => {
+      const audio = constraints.audio as MediaTrackConstraints;
+      const device = (audio.deviceId as { exact?: string } | undefined)?.exact ?? 'default';
+      requested.push(device);
+      return {
+        getTracks: () => [{ stop: trackStop }],
+        getAudioTracks: () => [
+          {
+            label:
+              device === 'builtin' ? 'Microphone Array (Intel Smart Sound Technology)' : device,
+            getSettings: () => ({ deviceId: device }),
+          },
+        ],
+      };
+    });
+
+    await service.start({
+      echoCancellation: true,
+      noiseSuppression: true,
+      deviceId: 'auto',
+      onFrame: vi.fn(),
+    });
+
+    expect(requested).toEqual(['builtin']);
+    expect(service.activeDeviceLabel()).toContain('Microphone Array');
+  });
+
+  it('honours an explicitly selected microphone', async () => {
+    const requested: string[] = [];
+    getUserMedia.mockImplementation(async (constraints: MediaStreamConstraints) => {
+      const audio = constraints.audio as MediaTrackConstraints;
+      requested.push((audio.deviceId as { exact?: string } | undefined)?.exact ?? 'default');
+      return { getTracks: () => [{ stop: trackStop }] };
+    });
+    await service.start({
+      echoCancellation: true,
+      noiseSuppression: true,
+      deviceId: 'headset-id',
+      onFrame: vi.fn(),
+    });
+    expect(requested).toEqual(['headset-id']);
   });
 
   it('reports a missing microphone API', async () => {

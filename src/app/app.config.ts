@@ -25,6 +25,7 @@ import { AttentionService } from './core/services/attention.service';
 import { LaunchPromptService } from './core/services/launch-prompt.service';
 import { VoiceService } from './core/services/voice.service';
 import { I18nService } from './core/services/i18n.service';
+import { SoftwareGcService } from './core/services/software-gc.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -54,10 +55,14 @@ export const appConfig: ApplicationConfig = {
       const launchPrompt = inject(LaunchPromptService);
       const voice = inject(VoiceService);
       const i18n = inject(I18nService);
+      const softwareGc = inject(SoftwareGcService);
 
       // The log is connected before anything else can fail, so the startup
-      // sequence itself is on the record.
+      // sequence itself is on the record. Software-GC starts next: it only
+      // schedules cooperative cache maintenance and never touches live state or
+      // the engine's own tracing GC (see SoftwareGcService).
       await log.install();
+      softwareGc.start();
       await db.init();
       await settings.loadSettings();
       // OS locale detection, stored override and native-shell synchronisation

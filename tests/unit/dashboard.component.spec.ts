@@ -61,8 +61,8 @@ describe('DashboardComponent (text encoding)', () => {
 
   /**
    * The dashboard is UTF-8 like every other source file. A checkout or a script
-   * that decodes it as Windows-1252 turns a middle dot into `Â·`, an em dash into
-   * `â€”` and a curly quote into `â€™` — characters that are then rendered in the
+   * that decodes it as Windows-1252 turns a middle dot into `·`, an em dash into
+   * `—` and a curly quote into `’` — characters that are then rendered in the
    * UI. This is the guard against that class of encoding accident.
    */
   it('does not contain double-encoded UTF-8', () => {

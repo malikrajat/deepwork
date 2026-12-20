@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   inject,
   signal,
   computed,
@@ -11,12 +12,17 @@ import {
 import { DecimalPipe } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { form, maxLength } from '@angular/forms/signals';
 import { EditorConfig, RmNgEditor } from '@codewithrajat/rm-ng-editor';
 import { DbService } from '../../core/services/db.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { SpeechService } from '../../core/services/speech.service';
 import { ConfirmDialogService } from '../../core/services/confirm-dialog.service';
+import {
+  ExternalLinkService,
+  isAllowedExternalUrl,
+} from '../../core/services/external-link.service';
 import { FormFieldWrapperComponent } from '../../shared/components/form-field/form-field-wrapper.component';
 import { MicButtonComponent } from '../../shared/components/mic-button/mic-button.component';
 import { JournalFormModel, createJournalFormDefaults } from '../../shared/models/form.models';
@@ -275,6 +281,7 @@ function todayIso(): string {
                 <article
                   class="preview-surface"
                   [innerHTML]="previewHtml()"
+                  (click)="onPreviewClick($event)"
                   aria-label="This entry, read-only"
                 ></article>
               } @else {
@@ -301,6 +308,7 @@ function todayIso(): string {
             <article
               class="preview-surface"
               [innerHTML]="previewHtml()"
+              (click)="onPreviewClick($event)"
               aria-label="Preview of this entry"
             ></article>
           } @else {
@@ -1446,8 +1454,10 @@ export class JournalComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private theme = inject(ThemeService);
   private sanitizer = inject(DomSanitizer);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly speech = inject(SpeechService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly links = inject(ExternalLinkService);
   private saveTimeout: ReturnType<typeof setTimeout> | null = null;
 
   /** Fixed row height for the virtualised entry list. */
@@ -1660,7 +1670,7 @@ export class JournalComponent implements OnInit, OnDestroy {
     const all = await this.db.getJournalEntries();
     this.entries.set(all);
     this.loadEntryForSelectedDate();
-    this.route.paramMap.subscribe((params) => {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const date = params.get('date') ?? this.todayDate;
       if (date !== this.selectedDate()) {
         if (this.saveTimeout) {
@@ -1687,6 +1697,40 @@ export class JournalComponent implements OnInit, OnDestroy {
   onEditorChange(html: string): void {
     this.journalModel.set({ content: html });
     this.onContentChange();
+  }
+
+  /**
+   * Opens links inside rendered journal entries outside the app instead of
+   * letting the webview navigate away from DeepWork. The URL is resolved and
+   * checked against the same scheme allowlist the Rust opener uses.
+   */
+  protected onPreviewClick(event: MouseEvent): void {
+    const element = event.target instanceof Element ? event.target : null;
+    const anchor = element?.closest<HTMLAnchorElement>('a[href]');
+    if (!anchor) return;
+    if (event.defaultPrevented || event.button !== 0) return;
+    // Modified clicks keep their browser meaning (new tab/window).
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    event.preventDefault();
+    const raw = anchor.getAttribute('href') ?? '';
+    if (!raw || raw.startsWith('#')) return;
+    let resolved: string;
+    try {
+      resolved = new URL(raw, document.baseURI).href;
+    } catch {
+      return;
+    }
+    if (!isAllowedExternalUrl(resolved)) return;
+    if (this.links.isDesktopApp) {
+      void this.links.open(resolved);
+      return;
+    }
+    if (resolved.startsWith('mailto:')) {
+      globalThis.location?.assign(resolved);
+      return;
+    }
+    globalThis.open?.(resolved, '_blank', 'noopener,noreferrer');
   }
 
   /** Marks the field touched so the length error, if any, can be shown. */

@@ -1,4 +1,4 @@
-﻿import {
+import {
   ChangeDetectionStrategy,
   Component,
   OnInit,
@@ -12,6 +12,7 @@ import { MicButtonComponent } from '../../shared/components/mic-button/mic-butto
 import { RouterLink } from '@angular/router';
 import { VoiceService } from '../../core/services/voice.service';
 import { SpeechService } from '../../core/services/speech.service';
+import { VoiceCaptureService } from '../../core/services/voice-capture.service';
 import { I18nService } from '../../core/services/i18n.service';
 import { buildDictionaryCacheRows } from '../../core/services/voice.service';
 import {
@@ -22,6 +23,7 @@ import {
   VOICE_STATE_DESCRIPTORS,
   VOICE_VOCABULARY_KINDS,
   voiceLanguage,
+  type VoiceAudioInput,
   type VoiceEngineId,
   type VoiceHistoryEntry,
   type VoiceIntent,
@@ -185,23 +187,23 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
         </div>
 
         <div class="status-card">
-          <h3 class="card-title">Local model pack &amp; folder</h3>
+          <h3 class="card-title">Local model pack &amp; folders</h3>
           @if (!voice.isDesktop) {
             <p class="panel-note">
               Browser build: field microphones use the browser speech engine, while the pipeline
               tester, translation, vocabulary, commands and quote-aware cache run fully offline. The
-              packaged Tauri app uses only the local runtime below.
+              packaged Tauri app runs the embedded local Whisper.cpp engine.
             </p>
           } @else if (voice.localReady()) {
             <p class="ready-line">
-              <app-icon name="check" [size]="15" /> Local speech runtime ready â€”
+              <app-icon name="check" [size]="15" /> Local speech runtime ready —
               {{ voice.nativeStatus()?.engine }} with {{ voice.nativeStatus()?.model }} ({{
                 (voice.nativeStatus()?.quantization ?? 'int8').toUpperCase()
               }}).
             </p>
           } @else {
             <p class="warning-line">
-              {{ voice.nativeStatus()?.reason || 'Checking the local runtimeâ€¦' }}
+              {{ voice.nativeStatus()?.reason || 'Checking the local runtime…' }}
             </p>
             @if (voice.nativeChecked() && voice.nativeStatus()?.installSteps?.length) {
               <ol class="steps-list">
@@ -214,13 +216,13 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
           @if (voice.isDesktop && voice.nativeStatus(); as status) {
             <dl class="fact-list path-list">
               <div>
-                <dt>Runtime folder</dt>
+                <dt>Runtime</dt>
                 <dd>
                   <code>{{ status.runtimeDir }}</code>
                 </dd>
               </div>
               <div>
-                <dt>Models folder</dt>
+                <dt>Active model folder</dt>
                 <dd>
                   <code>{{ status.modelsDir }}</code>
                 </dd>
@@ -263,11 +265,34 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
                 [value]="language.code"
                 [selected]="language.code === voice.preferences().language"
               >
-                {{ language.name }} Â· {{ language.nativeName }}
+                {{ language.name }} · {{ language.nativeName }}
               </option>
             }
           </select>
         </label>
+        @if (voice.isDesktop) {
+          <label class="inline-field">
+            Microphone
+            <select
+              [value]="voice.preferences().microphoneId"
+              (change)="setMicrophone($event)"
+              (mousedown)="refreshMicrophones()"
+              aria-label="Microphone"
+            >
+              <option value="auto" [selected]="voice.preferences().microphoneId === 'auto'">
+                Automatic (built-in preferred)
+              </option>
+              @for (microphone of microphones(); track microphone.id) {
+                <option
+                  [value]="microphone.id"
+                  [selected]="microphone.id === voice.preferences().microphoneId"
+                >
+                  {{ microphone.label }}
+                </option>
+              }
+            </select>
+          </label>
+        }
         <label class="check-row">
           <input
             type="checkbox"
@@ -295,6 +320,11 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
         </label>
         <app-mic-button owner="voice-pad" label="Dictate" (dictation)="insertIntoPad($event)" />
       </div>
+      @if (capture.activeDeviceLabel()) {
+        <p class="panel-note" aria-live="polite">
+          Microphone in use: {{ capture.activeDeviceLabel() }}
+        </p>
+      }
 
       <label class="field-label" for="voicePad">Dictation target</label>
       <textarea
@@ -305,7 +335,7 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
         [dir]="padDirection()"
         [value]="padText()"
         (input)="onPadInput($event)"
-        placeholder="Press Dictate and speak, or type here. Try â€œnew task review the quarterly report by tomorrow high priorityâ€."
+        placeholder="Press Dictate and speak, or type here. Try “new task review the quarterly report by tomorrow high priority”."
       ></textarea>
       <div class="pad-actions">
         <button class="btn" type="button" (click)="processPad()">
@@ -335,11 +365,11 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
         </div>
         <div class="preview-row">
           <span class="preview-label">Interim</span>
-          <span class="preview-value">{{ voice.interim() || 'â€”' }}</span>
+          <span class="preview-value">{{ voice.interim() || '—' }}</span>
         </div>
         <div class="preview-row">
           <span class="preview-label">Transcript</span>
-          <span class="preview-value">{{ voice.transcript() || 'â€”' }}</span>
+          <span class="preview-value">{{ voice.transcript() || '—' }}</span>
         </div>
         @if (voice.translated()) {
           <div class="preview-row">
@@ -379,8 +409,8 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
           <h2 id="voice-pipeline-title" class="panel-title">Offline pipeline tester</h2>
           <p class="panel-note">
             Feed a raw engine transcript through the same deterministic local pipeline used by
-            dictation: custom vocabulary â†’ spoken punctuation &amp; formatting â†’ language
-            detection â†’ offline translation â†’ hands-free intent parsing.
+            dictation: custom vocabulary → spoken punctuation &amp; formatting → language detection
+            → offline translation → hands-free intent parsing.
           </p>
         </div>
       </div>
@@ -409,36 +439,36 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
         <div class="pipeline-result" aria-live="polite">
           <div class="stage-grid">
             <div class="stage">
-              <span class="stage-label">1 Â· Custom vocabulary</span>
+              <span class="stage-label">1 · Custom vocabulary</span>
               <span>{{
                 result.vocabularyCorrections.join(', ') || 'No mis-recognitions to correct'
               }}</span>
             </div>
             <div class="stage">
-              <span class="stage-label">2 Â· Punctuation &amp; formatting</span>
+              <span class="stage-label">2 · Punctuation &amp; formatting</span>
               <span>{{ result.commands.join(', ') || 'No spoken commands' }}</span>
             </div>
             <div class="stage is-wide">
-              <span class="stage-label">3 Â· Processed text</span>
-              <strong>{{ result.text || 'â€”' }}</strong>
+              <span class="stage-label">3 · Processed text</span>
+              <strong>{{ result.text || '—' }}</strong>
             </div>
             <div class="stage">
-              <span class="stage-label">4 Â· Language detection</span>
+              <span class="stage-label">4 · Language detection</span>
               <span
                 >{{ languageName(result.detectedLanguage) }} ({{ result.detectedLanguage }})</span
               >
             </div>
             <div class="stage">
-              <span class="stage-label">5 Â· Offline translation</span>
+              <span class="stage-label">5 · Offline translation</span>
               <span>
                 {{ result.translated || 'Translation is off for this pass' }}
                 @if (result.targetLanguage) {
-                  Â· {{ languageName(result.targetLanguage) }}
+                  · {{ languageName(result.targetLanguage) }}
                 }
               </span>
             </div>
             <div class="stage is-wide">
-              <span class="stage-label">6 Â· Hands-free intent</span>
+              <span class="stage-label">6 · Hands-free intent</span>
               <span>{{ describeIntent(result.intent) }}</span>
             </div>
           </div>
@@ -470,7 +500,7 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
           <p class="panel-note">
             A lightweight offline NMT-style phrase engine built on an embedded dictionary, with
             phrase-first matching, script-aware detection, RTL handling and CJK spacing. Primary
-            language pairs are cached in local SQLite (or a compact DWF1 binary buffer) â€” zero
+            language pairs are cached in local SQLite (or a compact DWF1 binary buffer) — zero
             network lookups.
           </p>
         </div>
@@ -487,14 +517,12 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
             <option value="auto" [selected]="translateSource() === 'auto'">Auto-detect</option>
             @for (language of languages; track language.code) {
               <option [value]="language.code" [selected]="language.code === translateSource()">
-                {{ language.name }} Â· {{ language.nativeName }}
+                {{ language.name }} · {{ language.nativeName }}
               </option>
             }
           </select>
         </label>
-        <button class="btn ghost" type="button" (click)="swapTranslationLanguages()">
-          â‡„ Swap
-        </button>
+        <button class="btn ghost" type="button" (click)="swapTranslationLanguages()">⇄ Swap</button>
         <label class="inline-field">
           To
           <select
@@ -504,7 +532,7 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
           >
             @for (language of languages; track language.code) {
               <option [value]="language.code" [selected]="language.code === translateTarget()">
-                {{ language.name }} Â· {{ language.nativeName }}
+                {{ language.name }} · {{ language.nativeName }}
               </option>
             }
           </select>
@@ -541,9 +569,9 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
               {{ output.text }}
             </p>
             <p class="translate-meta">
-              {{ languageName(output.sourceLanguage) }} â†’
-              {{ languageName(output.targetLanguage) }} Â· coverage {{ percent(output.coverage) }}%
-              Â· confidence {{ percent(output.confidence) }}% Â· detected
+              {{ languageName(output.sourceLanguage) }} →
+              {{ languageName(output.targetLanguage) }} · coverage {{ percent(output.coverage) }}% ·
+              confidence {{ percent(output.confidence) }}% · detected
               {{ languageName(output.detectedLanguage) }}
             </p>
             @if (output.matchedPhrases.length) {
@@ -557,12 +585,12 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
               </p>
             }
             <p class="translate-meta">
-              Engine: {{ output.engine }} Â· network requests: {{ output.networkRequests }}
+              Engine: {{ output.engine }} · network requests: {{ output.networkRequests }}
             </p>
           } @else {
             <p class="panel-note">
-              Type or paste text, then translate with the embedded offline dictionary. Try â€œReview
-              the report tomorrow and buy groceriesâ€ or â€œà¤¨à¤¯à¤¾ à¤•à¤¾à¤°à¥à¤¯ à¤•à¤²â€.
+              Type or paste text, then translate with the embedded offline dictionary. Try “Review
+              the report tomorrow and buy groceries” or “नया कार्य कल”.
             </p>
           }
         </div>
@@ -585,10 +613,10 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
         </div>
         <div class="summary-tile">
           <span class="summary-value">{{
-            voice.preferences().translationTarget === 'en' ? 'â€”' : pairRowsForTarget()
+            voice.preferences().translationTarget === 'en' ? '—' : pairRowsForTarget()
           }}</span>
           <span class="summary-label"
-            >rows for en â†’ {{ voice.preferences().translationTarget }}</span
+            >rows for en → {{ voice.preferences().translationTarget }}</span
           >
         </div>
       </div>
@@ -608,11 +636,11 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
               <strong>{{ language.nativeName }}</strong>
               <span class="lang-code">{{ language.code }}</span>
             </div>
-            <span class="language-name">{{ language.name }} Â· {{ language.script }}</span>
+            <span class="language-name">{{ language.name }} · {{ language.script }}</span>
             <span class="language-sample">{{ language.sample }}</span>
             <span class="language-meta">
-              {{ coverageFor(language.code) }} dictionary entries Â· STT
-              {{ language.stt ? 'on-device' : 'â€”' }}
+              {{ coverageFor(language.code) }} dictionary entries · STT
+              {{ language.stt ? 'on-device' : '—' }}
             </span>
           </article>
         }
@@ -627,8 +655,8 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
           </h2>
           <p class="panel-note">
             Bias the local language model toward DeepWork terms, project names, technical jargon and
-            people. Phrases matching a variant are corrected after transcription; weights 1â€“10
-            feed the local LM bias prompt. Nothing is uploaded.
+            people. Phrases matching a variant are corrected after transcription; weights 1–10 feed
+            the local LM bias prompt. Nothing is uploaded.
           </p>
         </div>
       </div>
@@ -647,7 +675,7 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
           />
         </label>
         <label class="vocab-field is-narrow">
-          <span>Weight (1â€“10)</span>
+          <span>Weight (1–10)</span>
           <input
             id="vocabWeight"
             class="field-input narrow-input"
@@ -736,7 +764,7 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
               <li>
                 <span class="vocab-term">{{ entry.term }}</span>
                 <span class="vocab-meta"
-                  >{{ entry.kind }} Â· weight {{ entry.weight }} Â·
+                  >{{ entry.kind }} · weight {{ entry.weight }} ·
                   {{ entry.variants.join(', ') || 'no variants' }}</span
                 >
               </li>
@@ -750,9 +778,9 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
               <li>
                 <span class="vocab-term">{{ entry.term }}</span>
                 <span class="vocab-meta">
-                  {{ entry.kind }} Â· {{ entry.language }} Â· weight {{ entry.weight }}
+                  {{ entry.kind }} · {{ entry.language }} · weight {{ entry.weight }}
                   @if (entry.variants.length) {
-                    Â· {{ entry.variants.join(', ') }}
+                    · {{ entry.variants.join(', ') }}
                   }
                 </span>
                 <button
@@ -836,13 +864,13 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
             aria-label="Model quantization"
           >
             <option value="int8" [selected]="voice.preferences().quantization === 'int8'">
-              INT8 Â· fastest, lowest battery
+              INT8 · fastest, lowest battery
             </option>
             <option value="fp16" [selected]="voice.preferences().quantization === 'fp16'">
-              FP16 Â· balanced accuracy
+              FP16 · balanced accuracy
             </option>
             <option value="fp32" [selected]="voice.preferences().quantization === 'fp32'">
-              FP32 Â· reference
+              FP32 · reference
             </option>
           </select>
         </label>
@@ -857,13 +885,13 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
               Auto (best available)
             </option>
             <option value="coreml" [selected]="voice.preferences().accelerator === 'coreml'">
-              CoreML Â· macOS / iOS
+              CoreML · macOS / iOS
             </option>
             <option value="nnapi" [selected]="voice.preferences().accelerator === 'nnapi'">
-              NNAPI Â· Android
+              NNAPI · Android
             </option>
             <option value="vulkan" [selected]="voice.preferences().accelerator === 'vulkan'">
-              Vulkan Â· Windows / Linux
+              Vulkan · Windows / Linux
             </option>
             <option value="cpu" [selected]="voice.preferences().accelerator === 'cpu'">
               CPU fallback
@@ -878,13 +906,13 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
             aria-label="Voice activity detection sensitivity"
           >
             <option value="low" [selected]="voice.preferences().vadSensitivity === 'low'">
-              Low Â· noisy rooms
+              Low · noisy rooms
             </option>
             <option value="balanced" [selected]="voice.preferences().vadSensitivity === 'balanced'">
               Balanced
             </option>
             <option value="high" [selected]="voice.preferences().vadSensitivity === 'high'">
-              High Â· quiet speech
+              High · quiet speech
             </option>
           </select>
         </label>
@@ -894,7 +922,7 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
         <div class="latency-head">
           <strong>Transcription latency budget</strong>
           <span class="mono-note"
-            >{{ voice.latency().estimatedMs }} ms estimated Â· target &lt;
+            >{{ voice.latency().estimatedMs }} ms estimated · target &lt;
             {{ voice.latency().targetMs }} ms</span
           >
         </div>
@@ -914,9 +942,8 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
           Estimated from {{ voice.runtime().modelName }} ({{
             voice.runtime().quantization.toUpperCase()
           }}, {{ acceleratorLabel(voice.runtime().accelerator) }}). Margin:
-          {{ voice.latency().marginMs }} ms Â· real-time factor
-          {{ voice.latency().realTimeFactor }}. Battery-saver and larger FP16/FP32 models trade
-          latency for accuracy.
+          {{ voice.latency().marginMs }} ms · real-time factor {{ voice.latency().realTimeFactor }}.
+          Battery-saver and larger FP16/FP32 models trade latency for accuracy.
         </p>
       </div>
 
@@ -1081,7 +1108,7 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
         </div>
         <p class="panel-note">
           Cache: {{ cacheStats().files }} file{{ cacheStats().files === 1 ? '' : 's' }},
-          {{ formatBytes(cacheStats().bytes) }}, {{ cacheStats().algorithm }} Â· TTL
+          {{ formatBytes(cacheStats().bytes) }}, {{ cacheStats().algorithm }} · TTL
           {{ cacheStats().ttlSecs }}s. Encrypted files live under the local app-data voice cache
           folder and are pruned automatically.
         </p>
@@ -1122,9 +1149,9 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
                     <span class="history-raw">Original: {{ entry.text }}</span>
                   }
                   <span class="history-meta">
-                    {{ entry.sourceLanguage }} â†’ {{ entry.targetLanguage || 'same' }} Â·
-                    {{ entry.engine }} Â· {{ entry.quantization.toUpperCase() }} Â·
-                    {{ entry.latencyMs }} ms Â· {{ entry.owner }}
+                    {{ entry.sourceLanguage }} → {{ entry.targetLanguage || 'same' }} ·
+                    {{ entry.engine }} · {{ entry.quantization.toUpperCase() }} ·
+                    {{ entry.latencyMs }} ms · {{ entry.owner }}
                   </span>
                 </div>
                 <div class="history-actions">
@@ -1145,7 +1172,7 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
           </ul>
         } @else {
           <p class="panel-note">
-            No transcript history yet. When history is on, only processed text is stored locally â€”
+            No transcript history yet. When history is on, only processed text is stored locally —
             audio is never included.
           </p>
         }
@@ -1160,7 +1187,7 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
           </h2>
           <p class="panel-note">
             Keyboard shortcuts, visual state indicators, haptic cues and voice-activated
-            punctuation, formatting and task/goal commands â€” all processed locally.
+            punctuation, formatting and task/goal commands — all processed locally.
           </p>
         </div>
       </div>
@@ -1253,10 +1280,9 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
         }
       </div>
       <p class="panel-note">
-        All nine bundled languages ship punctuation and command words: English, à¤¹à¤¿à¤¨à¥à¤¦à¥€,
-        EspaÃ±ol, FranÃ§ais, Deutsch, PortuguÃªs, æ—¥æœ¬èªž, ç®€ä½“ä¸­æ–‡ and Ø§Ù„Ø¹Ø±Ø¨ÙŠØ©. Haptic
-        cues fire on listen, speech detection, completion and error when the platform exposes a
-        vibrator.
+        All nine bundled languages ship punctuation and command words: English, हिन्दी, Español,
+        Français, Deutsch, Português, 日本語, 简体中文 and العربية. Haptic cues fire on listen,
+        speech detection, completion and error when the platform exposes a vibrator.
       </p>
     </section>
   `,
@@ -2104,7 +2130,9 @@ import { encodeDictionaryBuffer } from '../../core/utils/voice-dictionary-codec.
 export class VoiceComponent implements OnInit {
   readonly voice = inject(VoiceService);
   readonly speech = inject(SpeechService);
+  readonly capture = inject(VoiceCaptureService);
   readonly i18n = inject(I18nService);
+  readonly microphones = signal<ReadonlyArray<VoiceAudioInput>>([]);
 
   readonly languages = VOICE_LANGUAGES;
   readonly engines = VOICE_ENGINES;
@@ -2120,7 +2148,7 @@ export class VoiceComponent implements OnInit {
     'hello comma how are you question mark new paragraph capitalize next done period',
     'new goal ship the deep work release by 2027-01-15',
     'translate to Spanish review the report tomorrow',
-    'terminar el informe maÃ±ana',
+    'terminar el informe mañana',
   ];
 
   readonly padText = signal('');
@@ -2143,6 +2171,16 @@ export class VoiceComponent implements OnInit {
 
   ngOnInit(): void {
     void this.voice.ensureLoaded();
+    void this.refreshMicrophones();
+  }
+
+  async refreshMicrophones(): Promise<void> {
+    this.microphones.set(await this.capture.listInputs());
+  }
+
+  async setMicrophone(event: Event): Promise<void> {
+    const microphoneId = this.inputValue(event) || 'auto';
+    await this.voice.updatePreferences({ microphoneId });
   }
 
   jumpTo(id: string): void {
@@ -2246,7 +2284,7 @@ export class VoiceComponent implements OnInit {
     if (text) void this.voice.copyToClipboard(text);
   }
 
-  // â”€â”€ Pipeline tester â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Pipeline tester ───────────────────────────────────────────────────────
 
   onStudioInput(event: Event): void {
     this.studioInput.set((event.target as HTMLTextAreaElement).value);
@@ -2276,7 +2314,7 @@ export class VoiceComponent implements OnInit {
     await this.voice.executeIntent(intent);
   }
 
-  // â”€â”€ Translation workbench â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Translation workbench ─────────────────────────────────────────────────
 
   onTranslateInput(event: Event): void {
     this.translateInput.set((event.target as HTMLTextAreaElement).value);
@@ -2330,7 +2368,7 @@ export class VoiceComponent implements OnInit {
     await this.voice.clearDictionaryCache();
   }
 
-  // â”€â”€ Preferences â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Preferences ───────────────────────────────────────────────────────────
 
   async setLanguage(event: Event): Promise<void> {
     const language = this.inputValue(event) as VoiceLanguageCode;
@@ -2410,7 +2448,7 @@ export class VoiceComponent implements OnInit {
     await this.voice.refreshCacheStats();
   }
 
-  // â”€â”€ Vocabulary â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Vocabulary ────────────────────────────────────────────────────────────
 
   onVocabTermInput(event: Event): void {
     this.vocabTerm.set(this.inputValue(event));
@@ -2459,12 +2497,13 @@ export class VoiceComponent implements OnInit {
     await this.voice.clearUserVocabulary();
   }
 
-  // â”€â”€ Runtime, cache & history â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Runtime, cache & history ──────────────────────────────────────────────
 
   async refreshRuntime(): Promise<void> {
     await this.voice.refreshNativeStatus();
     await this.voice.refreshCacheStats();
     await this.voice.refreshDictionaryCacheCount();
+    await this.refreshMicrophones();
   }
 
   async refreshCacheStats(): Promise<void> {

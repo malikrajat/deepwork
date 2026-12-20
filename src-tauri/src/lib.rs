@@ -1294,8 +1294,16 @@ fn request_pin(app: AppHandle) {
 /// The webview could hand the file to its own download machinery, but then the
 /// app has no idea where it went. Saving it here lets the UI answer the obvious
 /// follow-up question — "downloaded, but where is it?" — with a real path.
+/// Largest export/template payload accepted over IPC. DeepWork's CSV, Excel
+/// template and backup exports are far below this; the ceiling protects the
+/// native process from a runaway or malformed webview payload.
+const MAX_DOWNLOAD_BYTES: usize = 64 * 1024 * 1024;
+
 #[tauri::command]
 async fn save_download(file_name: String, bytes: Vec<u8>) -> Result<String, String> {
+    if bytes.len() > MAX_DOWNLOAD_BYTES {
+        return Err("The file is too large to save from the app.".to_string());
+    }
     let path = downloads::save(&file_name, &bytes).inspect_err(|err| {
         log::error!(target: logging::SYSTEM, "download failed for {file_name}: {err}");
     })?;
