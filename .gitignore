@@ -71,3 +71,4 @@ src-tauri/target/
 # 100 MB, so the GGML model is kept out of git and must be fetched/provided
 # separately (for example as a release asset or via Git LFS) before packaging.
 /src-tauri/resources/voice/models/*.bin
+
