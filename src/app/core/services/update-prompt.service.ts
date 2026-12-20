@@ -253,6 +253,7 @@ export class UpdatePromptService {
         url: asset.downloadUrl,
         fileName: asset.name,
         expectedBytes: asset.size,
+        expectedSha256: asset.digest ?? null,
       });
 
       this.state.set('installing');

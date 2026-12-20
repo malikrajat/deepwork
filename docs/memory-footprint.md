@@ -70,6 +70,21 @@ This is the tray half of the picture. It cannot move the number seen while the
 window is open, because that number is mostly the GPU and renderer processes
 doing their job.
 
+## Software-level garbage collection (7.2.0)
+
+The remaining deterministic owner is the Angular layer's `SoftwareGcService`
+(`src/app/core/services/software-gc.service.ts`), added because V8 will not
+finalize unmanaged browser resources or bound application caches by itself.
+It does **not** call a JavaScript GC or free live objects: it prunes bounded
+caches (the browser voice audio cache is now 128 clips / 64 MB / TTL instead of
+an unbounded `Map`) and owns idempotent `DisposalScope`s for timers, listeners,
+media streams, workers and Tauri listeners. It runs when the window is hidden,
+every five minutes, or on optional Chromium heap pressure. Rust's ownership,
+V8's tracing GC and this collector release disjoint things, so they cannot
+conflict. See [`software-gc.md`](software-gc.md) for the full boundary and
+resource table; Rust-side caches/backups/logs remain bounded as documented
+below.
+
 ## What 2.0.15 changed
 
 - **The two web fonts are shipped, not fetched.** The app used to reach

@@ -208,9 +208,29 @@ export function buildCsvContent(
 ): string {
   const header = columns.map((column) => column.label).join(',');
   const body = rows.map((row) =>
-    columns.map((column) => `"${String(row[column.key] ?? '').replace(/"/g, '""')}"`).join(','),
+    columns.map((column) => `"${csvCellText(row[column.key]).replace(/"/g, '""')}"`).join(','),
   );
   return [header, ...body].join('\r\n');
+}
+
+/**
+ * Neutralises spreadsheet formula injection (CSV injection).
+ *
+ * Excel, LibreOffice and Sheets interpret a cell beginning with `=`, `+`, `-`
+ * or `@` as a formula even when the CSV writer quoted it. Plain generated
+ * numbers (`-2`, `+0.5`) are left alone so numeric columns round-trip; every
+ * other formula-like value gets a leading apostrophe, which spreadsheets show
+ * as text rather than executing. Leading whitespace/control characters are
+ * skipped when looking for the trigger because some importers trim them first.
+ */
+function csvCellText(value: unknown): string {
+  const text = String(value ?? '');
+  if (!text) return '';
+  if (/^[+-]?\d+(?:\.\d+)?$/.test(text)) return text;
+  // eslint-disable-next-line no-control-regex -- leading control characters are trimmed by spreadsheet importers
+  const trimmed = text.replace(/^[\s\u0000-\u001f\ufeff]+/, '');
+  if (/^[=+\-@]/.test(trimmed) || /^[\t\r]/.test(text)) return `'${text}`;
+  return text;
 }
 
 /**

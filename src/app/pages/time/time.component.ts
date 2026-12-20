@@ -550,20 +550,10 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
         justify-content: space-between;
         gap: 12px;
       }
-      .header-left {
-        display: flex;
-        align-items: baseline;
-        gap: 12px;
-        flex-wrap: wrap;
-      }
       .page-title {
         font-size: 24px;
         font-weight: 800;
         letter-spacing: -0.5px;
-      }
-      .date-label {
-        font-size: 13px;
-        color: var(--color-text-muted);
       }
       .header-stats {
         display: flex;
@@ -1591,7 +1581,6 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
         }
       }
       @media (min-width: 2560px) {
-        .date-label,
         .stat,
         .result-count,
         .period-tab,

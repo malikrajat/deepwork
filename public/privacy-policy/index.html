@@ -180,13 +180,16 @@
 
       <h3>Visit counting and analytics</h3>
       <p>
-        The application page loads <strong>Google Tag Manager</strong> container
+        The website build of the application page (not the packaged desktop app, which loads no
+        analytics) loads <strong>Google Tag Manager</strong> container
         <code>GTM-PNJRG4WR</code>, which loads <strong>Google Analytics 4</strong> property
-        <code>G-L6WB5FHKPQ</code>. It records page views, sessions, approximate location derived
-        from IP address, device and browser information, and interaction events such as scrolls,
-        outbound clicks, downloads and form interactions. Email addresses in event data are redacted
-        by the container's configuration, Google Signals is disallowed, and Google Analytics 4 does
-        not store full IP addresses.
+        <code>G-L6WB5FHKPQ</code>. Google Consent Mode starts with advertising and analytics storage
+        denied and is updated only by the site's consent flow. It records page views, sessions,
+        approximate location derived from IP address, device and browser information, and
+        interaction events such as scrolls, outbound clicks, downloads and form interactions once
+        consent permits. Email addresses in event data are redacted by the container's
+        configuration, Google Signals is disallowed, and Google Analytics 4 does not store full IP
+        addresses.
       </p>
       <p>
         The web application also uses a first-party <strong>GoatCounter</strong> counter to answer

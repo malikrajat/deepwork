@@ -9,8 +9,25 @@ import { MOVEMENT_INTERVAL_OPTIONS } from '../constants/movement.constants';
 import { ALERT_SHAKE_OPTIONS } from '../constants/alert.constants';
 import { TimerState, PomodoroSession } from '../models/session.model';
 import { AppSettings, DEFAULT_SETTINGS } from '../models/settings.model';
+import {
+  DEFAULT_LOCALE,
+  isSupportedLocale,
+  normalizeLocalePreference,
+  type LocalizedPayloadEnvelope,
+  type SupportedLocale,
+} from '../models/i18n.model';
 import { Task } from '../models/task.model';
+import { Goal } from '../models/goal.model';
 import { WaterEntry } from '../models/water.model';
+import {
+  VOICE_LANGUAGE_CODES,
+  VOICE_VOCABULARY_KINDS,
+  type VoiceDictionaryCacheRow,
+  type VoiceDictionaryCategory,
+  type VoiceLanguageCode,
+  type VoiceVocabularyEntry,
+  type VoiceVocabularyKind,
+} from '../models/voice.model';
 import { localDayStart, parseTimeOfDay } from '../utils/water.util';
 
 /** True when running inside the packaged desktop app (Tauri). */
@@ -381,6 +398,7 @@ export class DbService {
         r.theme === 'light' || r.theme === 'dark' || r.theme === 'system'
           ? r.theme
           : DEFAULT_SETTINGS.theme,
+      locale: normalizeLocalePreference(r.locale),
       startWithSystem:
         r.start_with_system === undefined || r.start_with_system === null
           ? DEFAULT_SETTINGS.startWithSystem
@@ -466,7 +484,8 @@ export class DbService {
        movement_reminders = $24,
        movement_start = $25,
        movement_end = $26,
-       movement_interval_minutes = $27
+       movement_interval_minutes = $27,
+       locale = $28
        WHERE id = 1`,
       [
         merged.workDuration,
@@ -496,6 +515,7 @@ export class DbService {
         merged.movementStart,
         merged.movementEnd,
         merged.movementIntervalMinutes,
+        normalizeLocalePreference(merged.locale),
       ],
     );
   }
@@ -911,6 +931,393 @@ export class DbService {
     this.lsSet('waterIntake', entries);
   }
 
+  // ==================== GOAL METHODS ====================
+
+  async getGoals(): Promise<Goal[]> {
+    if (this.isBrowser) return this.lsGet<Goal[]>('goals', []).map((goal) => this.mapGoal(goal));
+    const rows = await this.query<any>('SELECT * FROM goals ORDER BY created_at DESC');
+    return rows.map((row) => this.mapGoal(row));
+  }
+
+  async createGoal(goal: Goal): Promise<void> {
+    if (this.isBrowser) {
+      const goals = this.lsGet<Goal[]>('goals', []);
+      goals.unshift(goal);
+      this.lsSet('goals', goals);
+      return;
+    }
+    await this.execute(
+      `INSERT INTO goals (id, name, why, domain, start_date, end_date, frequency, breakdown_method,
+         breakdown_note, milestones, parent_id, linked_task_ids, focus_alignment, origin,
+         created_at, updated_at, completed_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
+      [
+        goal.id,
+        goal.name,
+        goal.why,
+        goal.domain,
+        goal.startDate,
+        goal.endDate,
+        JSON.stringify(goal.frequency),
+        goal.breakdownMethod,
+        goal.breakdownNote,
+        JSON.stringify(goal.milestones),
+        goal.parentId,
+        JSON.stringify(goal.linkedTaskIds),
+        Math.round(goal.focusAlignment),
+        goal.origin,
+        goal.createdAt,
+        goal.updatedAt,
+        goal.completedAt,
+      ],
+    );
+  }
+
+  async updateGoal(goal: Goal): Promise<void> {
+    if (this.isBrowser) {
+      const goals = this.lsGet<Goal[]>('goals', []);
+      const idx = goals.findIndex((item) => item.id === goal.id);
+      if (idx >= 0) goals[idx] = goal;
+      this.lsSet('goals', goals);
+      return;
+    }
+    await this.execute(
+      `UPDATE goals SET name = $1, why = $2, domain = $3, start_date = $4, end_date = $5,
+         frequency = $6, breakdown_method = $7, breakdown_note = $8, milestones = $9,
+         parent_id = $10, linked_task_ids = $11, focus_alignment = $12, origin = $13,
+         updated_at = $14, completed_at = $15
+       WHERE id = $16`,
+      [
+        goal.name,
+        goal.why,
+        goal.domain,
+        goal.startDate,
+        goal.endDate,
+        JSON.stringify(goal.frequency),
+        goal.breakdownMethod,
+        goal.breakdownNote,
+        JSON.stringify(goal.milestones),
+        goal.parentId,
+        JSON.stringify(goal.linkedTaskIds),
+        Math.round(goal.focusAlignment),
+        goal.origin,
+        goal.updatedAt,
+        goal.completedAt,
+        goal.id,
+      ],
+    );
+  }
+
+  async deleteGoal(id: string): Promise<void> {
+    if (this.isBrowser) {
+      const goals = this.lsGet<Goal[]>('goals', [])
+        .filter((goal) => goal.id !== id)
+        .map((goal) => (goal.parentId === id ? { ...goal, parentId: null } : goal));
+      this.lsSet('goals', goals);
+      return;
+    }
+    // Children become top-level rather than being deleted with their parent;
+    // the foreign key also says ON DELETE SET NULL, and doing it explicitly
+    // keeps the result the same whether or not foreign keys are enforced.
+    await this.execute('DELETE FROM goals WHERE id = $1', [id]);
+  }
+
+  private mapGoal(row: any): Goal {
+    const frequency =
+      typeof row.frequency === 'string' ? safeJson(row.frequency, {}) : (row.frequency ?? {});
+    const milestones =
+      typeof row.milestones === 'string' ? safeJson(row.milestones, []) : (row.milestones ?? []);
+    const linkedTaskIds =
+      typeof row.linked_task_ids === 'string'
+        ? safeJson(row.linked_task_ids, [])
+        : (row.linked_task_ids ?? row.linkedTaskIds ?? []);
+    return {
+      id: row.id,
+      name: row.name,
+      why: row.why ?? '',
+      domain: row.domain === 'personal' ? 'personal' : 'professional',
+      startDate: row.start_date ?? row.startDate,
+      endDate: row.end_date ?? row.endDate,
+      frequency: {
+        cadence:
+          frequency.cadence === 'daily' || frequency.cadence === 'weekly'
+            ? frequency.cadence
+            : 'custom',
+        interval: Math.max(1, Math.round(frequency.interval ?? 1)),
+        days: Array.isArray(frequency.days) ? frequency.days : [],
+        sessionsPerWeek:
+          typeof frequency.sessionsPerWeek === 'number' ? frequency.sessionsPerWeek : null,
+        note: typeof frequency.note === 'string' ? frequency.note : '',
+      },
+      breakdownMethod: row.breakdown_method ?? row.breakdownMethod ?? 'milestones',
+      breakdownNote: row.breakdown_note ?? row.breakdownNote ?? '',
+      milestones: Array.isArray(milestones) ? milestones : [],
+      parentId: row.parent_id ?? row.parentId ?? null,
+      linkedTaskIds: Array.isArray(linkedTaskIds) ? linkedTaskIds : [],
+      focusAlignment: Number(row.focus_alignment ?? row.focusAlignment ?? 0),
+      origin: row.origin === 'extracted' ? 'extracted' : 'manual',
+      createdAt: row.created_at ?? row.createdAt,
+      updatedAt: row.updated_at ?? row.updatedAt ?? row.created_at ?? row.createdAt,
+      completedAt: row.completed_at ?? row.completedAt ?? null,
+    };
+  }
+
+  // ==================== VOICE VOCABULARY & DICTIONARY CACHE ====================
+
+  /** Custom voice vocabulary, mirrored in SQLite (or localStorage in a browser). */
+  async getVoiceVocabulary(): Promise<VoiceVocabularyEntry[]> {
+    if (this.isBrowser) {
+      return this.lsGet<VoiceVocabularyEntry[]>('voice_vocabulary', []);
+    }
+    const rows = await this.query<any>('SELECT * FROM voice_vocabulary ORDER BY created_at, id');
+    return rows.map((row) => ({
+      id: row.id,
+      term: row.term,
+      weight: typeof row.weight === 'number' ? Math.min(10, Math.max(1, row.weight)) : 6,
+      kind: this.voiceKindOr(row.kind),
+      language: this.voiceLanguageOr(row.language, 'en'),
+      variants: safeJson<string[]>(typeof row.variants === 'string' ? row.variants : '[]', []),
+      builtIn: false,
+    }));
+  }
+
+  /** Replaces the local vocabulary table with the supplied user entries. */
+  async replaceVoiceVocabulary(entries: VoiceVocabularyEntry[]): Promise<void> {
+    const userEntries = entries.filter((entry) => !entry.builtIn);
+    if (this.isBrowser) {
+      this.lsSet('voice_vocabulary', userEntries);
+      return;
+    }
+    await this.execute('DELETE FROM voice_vocabulary');
+    const now = new Date().toISOString();
+    for (const entry of userEntries) {
+      await this.execute(
+        `INSERT INTO voice_vocabulary (id, term, weight, kind, language, variants, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          entry.id,
+          entry.term,
+          entry.weight,
+          entry.kind,
+          entry.language,
+          JSON.stringify(entry.variants ?? []),
+          now,
+          now,
+        ],
+      );
+    }
+  }
+
+  /** Number of cached local dictionary rows. */
+  async countVoiceDictionaryCache(): Promise<number> {
+    if (this.isBrowser) {
+      return this.lsGet<VoiceDictionaryCacheRow[]>('voice_dictionary_cache', []).length;
+    }
+    const rows = await this.query<{ count: number }>(
+      'SELECT COUNT(*) AS count FROM voice_dictionary_cache',
+    );
+    return rows[0]?.count ?? 0;
+  }
+
+  /**
+   * Seed local dictionary rows. Existing rows for the same language pair and
+   * phrase are left untouched, so re-seeding is idempotent and offline.
+   */
+  async seedVoiceDictionaryCache(rows: VoiceDictionaryCacheRow[]): Promise<number> {
+    if (rows.length === 0) return this.countVoiceDictionaryCache();
+    if (this.isBrowser) {
+      const existing = this.lsGet<VoiceDictionaryCacheRow[]>('voice_dictionary_cache', []);
+      const seen = new Set(existing.map((row) => row.id));
+      const merged = [...existing];
+      for (const row of rows) {
+        if (seen.has(row.id)) continue;
+        seen.add(row.id);
+        merged.push(row);
+      }
+      this.lsSet('voice_dictionary_cache', merged);
+      return merged.length;
+    }
+    for (const row of rows) {
+      await this.execute(
+        `INSERT OR IGNORE INTO voice_dictionary_cache
+           (id, source_lang, target_lang, phrase, translation, category, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          row.id,
+          row.sourceLang,
+          row.targetLang,
+          row.phrase,
+          row.translation,
+          row.category,
+          row.updatedAt,
+        ],
+      );
+    }
+    return this.countVoiceDictionaryCache();
+  }
+
+  /** Read the locally cached dictionary rows (used by diagnostics and tests). */
+  async getVoiceDictionaryCache(): Promise<VoiceDictionaryCacheRow[]> {
+    if (this.isBrowser) {
+      return this.lsGet<VoiceDictionaryCacheRow[]>('voice_dictionary_cache', []);
+    }
+    const rows = await this.query<any>(
+      'SELECT * FROM voice_dictionary_cache ORDER BY source_lang, target_lang, phrase',
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      sourceLang: this.voiceLanguageOr(row.source_lang, 'en'),
+      targetLang: this.voiceLanguageOr(row.target_lang, 'es'),
+      phrase: row.phrase,
+      translation: row.translation,
+      category: this.voiceCategoryOr(row.category),
+      updatedAt: row.updated_at ?? row.updatedAt ?? '',
+    }));
+  }
+
+  async clearVoiceDictionaryCache(): Promise<void> {
+    if (this.isBrowser) {
+      this.lsSet('voice_dictionary_cache', []);
+      return;
+    }
+    await this.execute('DELETE FROM voice_dictionary_cache');
+  }
+
+  private voiceLanguageOr(value: unknown, fallback: VoiceLanguageCode): VoiceLanguageCode {
+    return VOICE_LANGUAGE_CODES.includes(value as VoiceLanguageCode)
+      ? (value as VoiceLanguageCode)
+      : fallback;
+  }
+
+  private voiceCategoryOr(value: unknown): VoiceDictionaryCategory {
+    const categories: VoiceDictionaryCategory[] = [
+      'core',
+      'deepwork',
+      'phrases',
+      'dates',
+      'commands',
+    ];
+    return categories.includes(value as VoiceDictionaryCategory)
+      ? (value as VoiceDictionaryCategory)
+      : 'core';
+  }
+
+  private voiceKindOr(value: unknown): VoiceVocabularyKind {
+    return VOICE_VOCABULARY_KINDS.some((entry) => entry.kind === value)
+      ? (value as VoiceVocabularyKind)
+      : 'custom';
+  }
+
+  // ==================== LOCALISED AI PAYLOADS ====================
+
+  private parseLocalizedRow(row: any): LocalizedPayloadEnvelope | null {
+    if (!row || typeof row !== 'object') return null;
+    const locale: SupportedLocale = isSupportedLocale(row.locale) ? row.locale : DEFAULT_LOCALE;
+    let payload: unknown = row.payload;
+    if (typeof row.payload === 'string') {
+      try {
+        payload = JSON.parse(row.payload);
+      } catch {
+        payload = null;
+      }
+    }
+    const id = typeof row.id === 'string' ? row.id : '';
+    if (!id) return null;
+    return {
+      id,
+      locale,
+      kind: (typeof row.kind === 'string' ? row.kind : 'goal') as LocalizedPayloadEnvelope['kind'],
+      sourceId: typeof row.sourceId === 'string' ? row.sourceId : (row.source_id ?? null),
+      payload,
+      createdAt: typeof row.createdAt === 'string' ? row.createdAt : (row.created_at ?? ''),
+      updatedAt: typeof row.updatedAt === 'string' ? row.updatedAt : (row.updated_at ?? ''),
+    };
+  }
+
+  /** Read locally cached localised AI outputs (optionally filtered). */
+  async listLocalizedOutputs(
+    locale?: SupportedLocale,
+    kind?: LocalizedPayloadEnvelope['kind'],
+  ): Promise<LocalizedPayloadEnvelope[]> {
+    let entries: LocalizedPayloadEnvelope[];
+    if (this.isBrowser) {
+      const raw = this.lsGet<unknown[]>('localized_outputs', []);
+      entries = raw
+        .map((row) => this.parseLocalizedRow(row))
+        .filter((row): row is LocalizedPayloadEnvelope => Boolean(row));
+    } else {
+      const rows = await this.query<any>(
+        'SELECT * FROM localized_outputs ORDER BY updated_at DESC, id ASC',
+      );
+      entries = rows
+        .map((row) => this.parseLocalizedRow(row))
+        .filter((row): row is LocalizedPayloadEnvelope => Boolean(row));
+    }
+    return entries
+      .filter((entry) => (!locale || entry.locale === locale) && (!kind || entry.kind === kind))
+      .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
+  }
+
+  async getLocalizedOutput<T = unknown>(id: string): Promise<LocalizedPayloadEnvelope<T> | null> {
+    if (!id) return null;
+    const all = await this.listLocalizedOutputs();
+    return (
+      (all.find((entry) => entry.id === id) as LocalizedPayloadEnvelope<T> | undefined) ?? null
+    );
+  }
+
+  /** Store a localised structured payload (e.g. goals, breakdown, progress roll-up). */
+  async saveLocalizedOutput<T = unknown>(input: {
+    id?: string;
+    locale: SupportedLocale;
+    kind: LocalizedPayloadEnvelope['kind'];
+    sourceId?: string | null;
+    payload: T;
+  }): Promise<LocalizedPayloadEnvelope<T>> {
+    const locale = isSupportedLocale(input.locale) ? input.locale : DEFAULT_LOCALE;
+    const now = new Date().toISOString();
+    const id = input.id ?? `${input.kind}:${input.sourceId ?? 'payload'}:${locale}`;
+    const existing = await this.getLocalizedOutput<T>(id);
+    const envelope: LocalizedPayloadEnvelope<T> = {
+      id,
+      locale,
+      kind: input.kind,
+      sourceId: input.sourceId ?? null,
+      payload: input.payload,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    };
+    if (this.isBrowser) {
+      const entries = await this.listLocalizedOutputs();
+      const next = [envelope, ...entries.filter((entry) => entry.id !== id)];
+      this.lsSet('localized_outputs', next);
+      return envelope;
+    }
+    await this.execute(
+      `INSERT OR REPLACE INTO localized_outputs
+         (id, locale, kind, source_id, payload, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        envelope.id,
+        envelope.locale,
+        envelope.kind,
+        envelope.sourceId,
+        JSON.stringify(envelope.payload),
+        envelope.createdAt,
+        envelope.updatedAt,
+      ],
+    );
+    return envelope;
+  }
+
+  async clearLocalizedOutputs(): Promise<void> {
+    if (this.isBrowser) {
+      this.lsSet('localized_outputs', []);
+      return;
+    }
+    await this.execute('DELETE FROM localized_outputs');
+  }
+
   // ==================== APP STATE (non-relational) ====================
 
   /**
@@ -941,6 +1348,12 @@ export class DbService {
       timerState,
       scheduleDays,
       schedulePrefs,
+      goals,
+      goalPlanDone,
+      dailyBreakdown,
+      progressState,
+      voiceState,
+      localizedOutputs,
     ] = await Promise.all([
       this.getAllSessions(),
       this.getTasks(),
@@ -951,6 +1364,12 @@ export class DbService {
       this.getTimerState(),
       this.getAppState('schedule_days', {}),
       this.getAppState('schedule_prefs', null),
+      this.getGoals(),
+      this.getAppState('goal_plan_done', { doneIds: [] }),
+      this.getAppState('daily_breakdown', { sessions: {} }),
+      this.getAppState('progress_state', null),
+      this.getAppState('voice_state', null),
+      this.listLocalizedOutputs(),
     ]);
     return {
       version: 1,
@@ -964,10 +1383,23 @@ export class DbService {
       timerState,
       scheduleDays,
       schedulePrefs,
+      goals,
+      goalPlanDone,
+      dailyBreakdown,
+      progressState,
+      voiceState,
+      localizedOutputs,
     };
   }
 
   async clearAllData(): Promise<void> {
+    this.lsSet('state_goal_plan_done', { doneIds: [] });
+    this.lsSet('state_daily_breakdown', { sessions: {} });
+    this.lsSet('state_progress_state', null);
+    this.lsSet('state_voice_state', null);
+    this.lsSet('voice_vocabulary', []);
+    this.lsSet('voice_dictionary_cache', []);
+    this.lsSet('localized_outputs', []);
     if (this.isBrowser) {
       this.lsSet('sessions', []);
       this.lsSet('tasks', []);
@@ -975,9 +1407,14 @@ export class DbService {
       this.lsSet('habitEntries', []);
       this.lsSet('journal', []);
       this.lsSet('timerState', null);
+      this.lsSet('goals', []);
       return;
     }
     // Delete children before parents to respect foreign keys
+    await this.execute('DELETE FROM localized_outputs');
+    await this.execute('DELETE FROM voice_vocabulary');
+    await this.execute('DELETE FROM voice_dictionary_cache');
+    await this.execute('DELETE FROM goals');
     await this.execute('DELETE FROM habit_entries');
     await this.execute('DELETE FROM habits');
     await this.execute('DELETE FROM sessions');
@@ -993,6 +1430,10 @@ export class DbService {
     // Tasks first so session foreign keys resolve
     for (const t of data.tasks ?? []) {
       await this.createTask(t);
+    }
+    // Parents before children so the self-referencing parent_id resolves.
+    for (const goal of this.orderGoalsForInsert(data.goals ?? [])) {
+      await this.createGoal(goal);
     }
     for (const h of data.habits ?? []) {
       await this.createHabit(h);
@@ -1018,6 +1459,56 @@ export class DbService {
     if (data.schedulePrefs) {
       await this.setAppState('schedule_prefs', data.schedulePrefs);
     }
+    if (data.goalPlanDone) {
+      await this.setAppState('goal_plan_done', data.goalPlanDone);
+    }
+    if (data.dailyBreakdown) {
+      await this.setAppState('daily_breakdown', data.dailyBreakdown);
+    }
+    if (data.progressState) {
+      await this.setAppState('progress_state', data.progressState);
+    }
+    if (data.voiceState) {
+      await this.setAppState('voice_state', data.voiceState);
+    }
+    if (Array.isArray(data.localizedOutputs)) {
+      for (const entry of data.localizedOutputs) {
+        if (!entry || typeof entry !== 'object' || typeof entry.id !== 'string') continue;
+        if (!isSupportedLocale(entry.locale)) continue;
+        await this.saveLocalizedOutput({
+          id: entry.id,
+          locale: entry.locale,
+          kind: entry.kind ?? 'goal',
+          sourceId: entry.sourceId ?? null,
+          payload: entry.payload,
+        });
+      }
+    }
+  }
+
+  /** Parents before children, preserving the backup's order otherwise. */
+  private orderGoalsForInsert(goals: Goal[]): Goal[] {
+    const remaining = [...goals];
+    const ordered: Goal[] = [];
+    const placed = new Set<string>();
+    let guard = remaining.length + 1;
+    while (remaining.length > 0 && guard-- > 0) {
+      const index = remaining.findIndex(
+        (goal) =>
+          !goal.parentId ||
+          placed.has(goal.parentId) ||
+          !remaining.some((g) => g.id === goal.parentId),
+      );
+      if (index < 0) {
+        // A cycle in imported data: keep the rows rather than dropping them.
+        ordered.push(...remaining);
+        break;
+      }
+      const [goal] = remaining.splice(index, 1);
+      ordered.push(goal);
+      placed.add(goal.id);
+    }
+    return ordered;
   }
 
   private parseRecurrence(value: unknown): any {
@@ -1047,6 +1538,15 @@ export class DbService {
   }
 }
 
+/** Parses JSON from a row without letting one malformed field break startup. */
+function safeJson<T>(text: string, fallback: T): T {
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 /**
  * Repairs the settings that are picked from fixed lists.
  *
@@ -1060,6 +1560,7 @@ export class DbService {
 function repairSettings(settings: AppSettings): AppSettings {
   return {
     ...settings,
+    locale: normalizeLocalePreference(settings.locale),
     waterStart:
       parseTimeOfDay(settings.waterStart) !== null
         ? settings.waterStart

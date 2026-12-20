@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "DeepWork",
-  "version": "3.6.0",
+  "version": "4.0.0",
   "identifier": "com.deepwork.app",
   "build": {
     "frontendDist": "../dist/deepwork/browser",
@@ -24,13 +24,15 @@
         "shadow": false,
         "center": true,
         "dragDropEnabled": false,
-        "devtools": true,
+        "devtools": false,
         "titleBarStyle": "Visible",
         "hiddenTitle": false
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https://api.web3forms.com; script-src 'self' https://js.hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline' https://*.hcaptcha.com; img-src 'self' data: blob: https://*.hcaptcha.com; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://api.github.com https://api.web3forms.com https://*.hcaptcha.com; frame-src 'self' https://*.hcaptcha.com; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'",
+      "devCsp": null,
+      "freezePrototype": true
     }
   },
   "bundle": {
@@ -42,7 +44,10 @@
     "category": "Productivity",
     "shortDescription": "A focus timer and task manager that keeps your data — and its offline AI analysis — on your own machine.",
     "longDescription": "DeepWork is a Pomodoro timer and task manager for the desktop. It keeps its data in a local database on your computer — no account, no cloud, no telemetry — and adds an Eisenhower matrix, a task board, reminders, water tracking, a draggable mini widget and a system tray of its own. Its analytics are read offline as well: an AI-assisted pass over your own sessions, tasks, habits and journal, computed on the machine you are sitting at, with nothing uploaded, pooled or sent anywhere.",
-    "resources": [],
+    "resources": {
+      "resources/voice/models/ggml-small-q5_1.bin": "voice/models/ggml-small-q5_1.bin",
+      "resources/voice/THIRD_PARTY_NOTICES.txt": "voice/THIRD_PARTY_NOTICES.txt"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -56,6 +61,12 @@
       },
       "nsis": {
         "installMode": "currentUser",
+        "languages": ["English", "German", "French"],
+        "customLanguageFiles": {
+          "English": "i18n/nsis/English.nsh",
+          "German": "i18n/nsis/German.nsh",
+          "French": "i18n/nsis/French.nsh"
+        },
         "displayLanguageSelector": false,
         "installerIcon": "icons/icon.ico",
         "installerHooks": "installer-hooks.nsh"

@@ -34,6 +34,8 @@ import { LogsPanelComponent } from '../../shared/components/logs-panel/logs-pane
 import { VisitorCounterPanelComponent } from '../../shared/components/visitor-counter-panel/visitor-counter-panel.component';
 import { SettingsFormModel, createSettingsFormDefaults } from '../../shared/models/form.models';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
+import { LanguageSettingsComponent } from '../../shared/components/language-settings/language-settings.component';
+import { I18nService } from '../../core/services/i18n.service';
 
 @Component({
   selector: 'app-settings',
@@ -44,13 +46,19 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
     LogsPanelComponent,
     VisitorCounterPanelComponent,
     PageHeaderComponent,
+    LanguageSettingsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page-header
-      eyebrow="Tune it"
-      title="Settings"
-      subtitle="Timer, reminders, wellbeing and everything stored on this device"
+      [eyebrow]="i18n.t('pages.settings.eyebrow', 'Tune it')"
+      [title]="i18n.t('pages.settings.title', 'Settings')"
+      [subtitle]="
+        i18n.t(
+          'pages.settings.subtitle',
+          'Timer, reminders, wellbeing and everything stored on this device'
+        )
+      "
     >
       <div class="settings-search">
         <svg
@@ -95,6 +103,9 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
       <button class="chip-link" type="button" (click)="jumpToGroup('Stand')">Movement</button>
       <button class="chip-link" type="button" (click)="jumpToGroup('Appearance')">
         Appearance
+      </button>
+      <button class="chip-link" type="button" (click)="jumpToLanguage()">
+        {{ i18n.t('common.language') }}
       </button>
       <button class="chip-link" type="button" (click)="jumpToGroup('Quiet')">Quiet</button>
       <button class="chip-link" type="button" (click)="jumpToGroup('Data')">Data</button>
@@ -528,6 +539,12 @@ import { PageHeaderComponent } from '../../shared/components/page-header/page-he
             <option value="dark">Dark</option>
           </select>
         </div>
+      </div>
+
+      <!-- Language & region: offline locale packs, Intl formatting preview and
+           the missing-language Contact Us request prompt. -->
+      <div class="setting-group" id="language-settings-group">
+        <app-language-settings />
       </div>
       <!-- Focus, pause and mute. The same component the sidebar and the phone's
            top bar open as a dialog, drawn here as a card so the page that
@@ -1162,6 +1179,7 @@ export class SettingsComponent implements OnInit {
   private readonly confirmDialog = inject(ConfirmDialogService);
   protected readonly launch = inject(LaunchPromptService);
   protected readonly desktop = inject(DesktopPrefsService);
+  protected readonly i18n = inject(I18nService);
   protected readonly nudgeHelp = NUDGE_SETTINGS_HELP;
 
   /** The fixed choices the water reminder offers. */
@@ -1245,6 +1263,19 @@ export class SettingsComponent implements OnInit {
       needle !== '' &&
         !Array.from(groups).some((group) => !group.classList.contains('filtered-out')),
     );
+  }
+
+  /** Scroll to the language & region card (works in every UI language). */
+  jumpToLanguage(): void {
+    const target =
+      this.host?.nativeElement?.querySelector<HTMLElement>('#language-settings-group') ??
+      (typeof document !== 'undefined'
+        ? document.querySelector<HTMLElement>('#language-settings-group')
+        : null);
+    target?.scrollIntoView({
+      behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    });
   }
 
   /** Put one settings group under the user's eye, without a scroll hunt. */
@@ -1513,6 +1544,7 @@ export class SettingsComponent implements OnInit {
       if (!confirmed) return;
       await this.db.importBackup(data);
       await this.settingsService.loadSettings();
+      await this.i18n.refreshPreference();
       this.theme.apply();
       const s = this.settingsService.settings();
       this.settingsModel.set({

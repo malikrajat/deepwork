@@ -8,7 +8,7 @@ import { AttentionService } from '../../../core/services/attention.service';
  * the user pressed **Pause** an hour ago and forgot, or their machine is in a
  * focus mode they left on. In the first case the app would otherwise look broken
  * and in the second it would look like it had stopped caring, so the banner says
- * which one it is, what is held, and â€” for a pause â€” offers the way out.
+ * which one it is, what is held, and — for a pause — offers the way out.
  *
  * It sits at the bottom-left, opposite the card, because it is an explanation
  * rather than an interruption and must never cover the message it explains.

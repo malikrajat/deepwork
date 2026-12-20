@@ -75,9 +75,7 @@ describe('journal content: escaping and entities', () => {
 describe('journal content: sanitising', () => {
   it('removes script-bearing elements with their contents', () => {
     expect(sanitizeJournalHtml('<p>safe</p><script>alert(1)</script>')).toBe('<p>safe</p>');
-    expect(sanitizeJournalHtml('<style>body{display:none}</style><p>safe</p>')).toBe(
-      '<p>safe</p>',
-    );
+    expect(sanitizeJournalHtml('<style>body{display:none}</style><p>safe</p>')).toBe('<p>safe</p>');
     expect(sanitizeJournalHtml('<iframe src="https://example.com"></iframe><p>safe</p>')).toBe(
       '<p>safe</p>',
     );
@@ -86,25 +84,35 @@ describe('journal content: sanitising', () => {
   });
 
   it('removes stray tags whose pair never arrived', () => {
-    expect(sanitizeJournalHtml('a<meta charset="x">b<link rel="x">c<embed src="x">d')).toBe(
-      'abcd',
-    );
+    expect(sanitizeJournalHtml('a<meta charset="x">b<link rel="x">c<embed src="x">d')).toBe('abcd');
   });
 
   it('removes inline event handlers in every quoting style', () => {
     expect(sanitizeJournalHtml('<p onclick="steal()">x</p>')).toBe('<p>x</p>');
-    expect(sanitizeJournalHtml("<img src='a.png' onerror='steal()'>")).toBe("<img src='a.png'>");
+    expect(sanitizeJournalHtml("<img src='a.png' onerror='steal()'>")).toBe('<img src="a.png">');
     expect(sanitizeJournalHtml('<p onmouseover=steal()>x</p>')).toBe('<p>x</p>');
+    // A slash does not separate attributes to HTML's tokenizer: it stays in
+    // the unquoted src value, and no onerror attribute is produced at all.
+    expect(sanitizeJournalHtml('<img/src=x/onerror=alert(1)>')).toBe(
+      '<img src="x/onerror=alert(1)">',
+    );
   });
 
   it('neutralises javascript: and data: URLs but keeps links and images', () => {
-    expect(sanitizeJournalHtml('<a href="javascript:alert(1)">x</a>')).toBe('<a href="#">x</a>');
-    expect(sanitizeJournalHtml('<a href="JaVaScRiPt:alert(1)">x</a>')).toBe('<a href="#">x</a>');
-    expect(sanitizeJournalHtml('<a href="java\tscript:alert(1)">x</a>')).toBe('<a href="#">x</a>');
-    expect(sanitizeJournalHtml('<a href="https://example.com">x</a>')).toBe(
-      '<a href="https://example.com">x</a>',
+    const safeLink = ' rel="noopener noreferrer nofollow"';
+    expect(sanitizeJournalHtml('<a href="javascript:alert(1)">x</a>')).toBe(
+      `<a href="#"${safeLink}>x</a>`,
     );
-    expect(sanitizeJournalHtml('<img src="data:text/html;base64,AAAA">')).toBe('<img src="#">');
+    expect(sanitizeJournalHtml('<a href="JaVaScRiPt:alert(1)">x</a>')).toBe(
+      `<a href="#"${safeLink}>x</a>`,
+    );
+    expect(sanitizeJournalHtml('<a href="java\tscript:alert(1)">x</a>')).toBe(
+      `<a href="#"${safeLink}>x</a>`,
+    );
+    expect(sanitizeJournalHtml('<a href="https://example.com">x</a>')).toBe(
+      `<a href="https://example.com"${safeLink}>x</a>`,
+    );
+    expect(sanitizeJournalHtml('<img src="data:text/html;base64,AAAA">')).toBe('<img>');
     expect(sanitizeJournalHtml('<img src="photo.png">')).toBe('<img src="photo.png">');
   });
 
@@ -123,17 +131,62 @@ describe('journal content: sanitising', () => {
   });
 
   it('drops the CSS that fetches or executes, and keeps the tag', () => {
+    // CSSOM expands the shorthand and discards the url() image; only the
+    // harmless colour declaration survives.
     expect(sanitizeJournalHtml('<p style="background: url(https://tracker/x)">x</p>')).toBe(
-      '<p>x</p>',
+      '<p style="background-color: transparent">x</p>',
     );
     expect(sanitizeJournalHtml('<p style="width: expression(alert(1))">x</p>')).toBe('<p>x</p>');
     expect(sanitizeJournalHtml('<p style="behavior: url(x.htc)">x</p>')).toBe('<p>x</p>');
     expect(sanitizeJournalHtml('<p style="color: red">x</p>')).toBe('<p style="color: red">x</p>');
+    expect(sanitizeJournalHtml('<p style="background-image: url(https://tracker/x)">x</p>')).toBe(
+      '<p>x</p>',
+    );
+    expect(sanitizeJournalHtml('<p style="color: u\\72l(https://tracker/x)">x</p>')).toBe(
+      '<p>x</p>',
+    );
   });
 
   it('reads through entities before judging a URL', () => {
-    expect(sanitizeJournalHtml('<a href="java&#115;cript:alert(1)">x</a>')).toBe('<a href="#">x</a>');
-    expect(sanitizeJournalHtml('<a href="&#106;avascript:alert(1)">x</a>')).toBe('<a href="#">x</a>');
+    const safeLink = ' rel="noopener noreferrer nofollow"';
+    expect(sanitizeJournalHtml('<a href="java&#115;cript:alert(1)">x</a>')).toBe(
+      `<a href="#"${safeLink}>x</a>`,
+    );
+    expect(sanitizeJournalHtml('<a href="&#106;avascript:alert(1)">x</a>')).toBe(
+      `<a href="#"${safeLink}>x</a>`,
+    );
+    // An entity without a trailing semicolon is still decoded by the HTML
+    // parser; the old regex-only sanitizer missed this form. The DOM walk
+    // judges the decoded URL instead.
+    expect(sanitizeJournalHtml('<a href="&#106avascript:alert(1)">x</a>')).toBe(
+      `<a href="#"${safeLink}>x</a>`,
+    );
+    expect(sanitizeJournalHtml('<a href="java&#x0A;script:alert(1)">x</a>')).toBe(
+      `<a href="#"${safeLink}>x</a>`,
+    );
+  });
+
+  it('drops active foreign content and mutation-XSS carriers entirely', () => {
+    expect(sanitizeJournalHtml('<svg><a xlink:href="javascript:alert(1)">x</a></svg>ok')).toBe(
+      'ok',
+    );
+    expect(sanitizeJournalHtml('<math><mtext><img src=x onerror=alert(1)></mtext></math>ok')).toBe(
+      'ok',
+    );
+    expect(sanitizeJournalHtml('<template><img src=x onerror=alert(1)></template>ok')).toBe('ok');
+    expect(sanitizeJournalHtml('<img src=x onerror=alert(1)>')).toBe('<img src="x">');
+    expect(sanitizeJournalHtml('<a href="data:text/html,<script>alert(1)</script>">x</a>')).toBe(
+      '<a href="#" rel="noopener noreferrer nofollow">x</a>',
+    );
+  });
+
+  it('drops unknown wrappers but keeps their safe text and children', () => {
+    expect(sanitizeJournalHtml('<custom><strong>kept</strong> text</custom>')).toBe(
+      '<strong>kept</strong> text',
+    );
+    expect(sanitizeJournalHtml('<p title="ok" id="clobber" class="x">t</p>')).toBe(
+      '<p title="ok">t</p>',
+    );
   });
 
   it('has nothing to do with an empty string', () => {

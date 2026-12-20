@@ -124,7 +124,7 @@ This is a **personal project released for anyone who wants it**, not a product w
 
 - 🖥️ **Native desktop apps** for Windows 10+, macOS and Linux x64
 - 🌐 **The whole app in a browser** — [app.deepwork.rajatmalik.dev](https://app.deepwork.rajatmalik.dev/) can be installed as a PWA, with an install prompt, start-with-system support and a floating always-on-top timer where the browser allows it
-- 🎙️ **Voice typing in the browser build** — the task title, description, quick-add and journal each carry a microphone. It is deliberately web-only; the packaged desktop app never shows it
+- 🎙️ **Fully offline voice dictation & multi-language translation** - a local speech pipeline (DSP, ring buffer, Whisper.cpp runtime bridge, custom DeepWork vocabulary, encrypted audio cache), a floating waveform overlay with Ctrl/Cmd+Shift+V from any page, hands-free task/goal phrases, spoken punctuation and nine-language embedded dictionaries. Nothing leaves your machine; a local model pack is required for desktop recognition, and the browser build keeps browser voice typing
 - 🌗 **Light, dark or system theme** — follows the OS unless you choose otherwise
 - 💾 **Backup and restore** — one JSON file for sessions, tasks, habits, journal and water records
 - 🩺 **Logs and diagnostics** — five log files, an open-log-folder button and a copy-diagnostics action that includes the last 300 lines and your environment
@@ -132,7 +132,7 @@ This is a **personal project released for anyone who wants it**, not a product w
 ### 🔒 Data
 
 - 🗄️ **SQLite on your disk** (`deepwork.db`) — no backend, no account, no sync
-- 🧠 **No AI and no model** — the analysis is deterministic arithmetic and rules the app carries inside itself
+- 🧠 **No cloud AI and no remote model** - goal, breakdown and progress analysis are deterministic rules the app carries inside itself, and optional speech recognition runs only against a local model pack you place on your own machine (with zero cloud fallback)
 - 📡 **No telemetry in the desktop app** — the web build counts visits with GoatCounter, and you can switch that off
 - 🔤 **Fonts that travel with the app** — Inter and JetBrains Mono ship inside the bundle, so it looks like itself offline
 
@@ -246,6 +246,9 @@ The visitor counter uses [GoatCounter](https://www.goatcounter.com/) on [app-dee
 
 - **You can switch it off.** **Count my visits**, under `Settings → Visitor Counter → Details`, is on by default. With it off the script is never fetched at all, so nothing leaves the machine.
 - **It sends the page, not your work.** The path (`/tasks`), the page title, the referrer, and the browser's own screen width, language and time zone — never a task, a journal entry, a habit or any identifier. GoatCounter stores no IP address and sets no cookie of its own for this ([its GDPR note](https://www.goatcounter.com/gdpr) explains why that needs no consent banner).
+- **Details need your own read-only token.** No GoatCounter token ships in the repository or bundle; paste one made at `app-deepwork.goatcounter.com/user/api` with only **Read statistics** ticked. It stays in that browser's `localStorage`, not in the database or exports.
+
+**Memory and resource collection.** Rust owns native memory, V8's tracing GC owns JavaScript objects, and a software-level collector (`SoftwareGcService`) bounds retained caches and deterministically disposes timers, listeners, media streams and workers. Browser voice audio is capped at 128 clips / 64 MB with a TTL, desktop backups keep the newest 20 copies, and logs rotate. See [docs/software-gc.md](docs/software-gc.md) for the boundaries.
 
 Beyond that there is no telemetry, no analytics service, no crash-reporting service and no font CDN.
 
@@ -275,7 +278,9 @@ Beyond that there is no telemetry, no analytics service, no crash-reporting serv
 
 **Standing reminders do not give up.** A reminder is a stored record rather than a timer, so closing the laptop does not cancel it: the first pass after a launch compares its moment with the wall clock and says *"It was due at 09:00. We kept it for you."* It repeats on a ladder — three, five, ten, fifteen, twenty, then every thirty minutes for **Insistent**; longer for **Steady** and **Gentle** — measured from the last real ring. The only exits are **Done**, **Snooze 10 min** and **Stop reminding**.
 
-**Voice typing is a browser-only feature.** In a tab or the installed PWA, the task form, quick-add and journal carry a microphone. A refused permission does not disappear into silence: the app explains that the browser will not ask twice, names the site-settings route back, and leaves the button in place. Browsers without the Web Speech API hide the microphone instead of offering one that cannot work.
+**Voice is local - down to the last audio frame.** The **Voice & language** page (`/voice`) is the home of the offline voice stack: local DSP (noise suppression, echo cancellation, automatic gain control, hysteresis voice-activity detection), a 12-second in-memory ring buffer, an embedded Whisper.cpp engine compiled into the desktop app with an INT8/FP16/FP32 GGML model bundled in the installer, custom DeepWork and project vocabulary, a nine-language offline dictionary translator with script detection, encrypted XChaCha20 temporary audio cache, transcript history and a command cheat sheet. Press <kbd>Ctrl/Cmd+Shift+V</kbd> from any page for the universal overlay, or use the microphone inside task, quick-add and journal fields. Hands-free phrases such as "new task review the quarterly report by tomorrow high priority #work" create real local tasks or goals, and "comma / period / new paragraph" apply punctuation and formatting. The packaged desktop app never falls back to a cloud recognizer and never downloads a model: it ships with `ggml-small-q5_1.bin` inside the installer and runs whisper.cpp in-process, so dictation works offline out of the box (an optional custom model placed in the local `voice/models` folder overrides the bundled one).
+
+In a browser tab or the installed PWA, the existing field microphones use the browser’s Web Speech API and explain a refused permission instead of failing silently; the pipeline tester, translation workbench, vocabulary, commands and encrypted-cache controls work offline in the browser too. Browsers without the Web Speech API hide the field microphone rather than offering one that cannot work.
 
 ---
 
@@ -288,6 +293,7 @@ Beyond that there is no telemetry, no analytics service, no crash-reporting serv
 | `Ctrl+N` | Add a task for today from any page (the browser takes this key for a new window; the desktop app does not) |
 | `Ctrl+1` … `Ctrl+0` | Jump to Dashboard, Today, Matrix, Calendar, Tasks, Analytics, Time by Task, Habits, Journal, Settings. About has no number — open it from the version badge |
 | `Ctrl+Shift+F` | Toggle focus mode |
+| `Ctrl+Shift+V` | Start or stop offline voice dictation from any page (overlay + hands-free commands) |
 | `Ctrl+Shift+Q` | Open the pause / mute / focus panel |
 | `Space` | Start or pause the timer (Dashboard, when you are not typing in a field) |
 | `S` / `R` | Skip the session / reset the cycle |
@@ -376,7 +382,7 @@ Tauri does **not** cross-compile: build each platform on that platform, or let C
 
 There is no 32-bit macOS build (Apple removed 32-bit support in macOS 10.15), and no 32-bit Linux build: DeepWork's tray requires `libappindicator`, which Ubuntu does not publish for i386. CI publishes five installers: Windows x64 and x86, Linux x64, macOS arm64 and x64.
 
-The exact file names carry the current version — on a 3.6.0 checkout they read `DeepWork_3.6.0_x64-setup.exe`, `DeepWork_3.6.0_amd64.deb` and `DeepWork_3.6.0_aarch64.dmg` — and artefacts sit under `target/<triple>/release/bundle/`, not directly under `target/release/`.
+The exact file names carry the current version — on a 4.0.0 checkout they read `DeepWork_4.0.0_x64-setup.exe`, `DeepWork_4.0.0_amd64.deb` and `DeepWork_4.0.0_aarch64.dmg` — and artefacts sit under `target/<triple>/release/bundle/`, not directly under `target/release/`.
 
 On Linux, `npm run build:linux` wraps the Tauri command: it checks the Node version and the WebKitGTK/AppIndicator packages before compiling, builds all three formats in one pass, and prints each artefact's path and size. Extra arguments go to Tauri unchanged — `npm run build:linux -- --debug` is the unoptimised build.
 

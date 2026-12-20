@@ -5,7 +5,131 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [3.6.0] – 2026-11-26
+## [4.0.0] - 2026-12-20
+
+
+### Fixed
+- **Dictation accuracy and audio capture stability.** The bundle now ships the
+  multilingual Whisper Small q5_1 model (`ggml-small-q5_1.bin`) and always
+  prefers that exact file over any older model left in the install folder by a
+  previous upgrade. Desktop capture automatically prefers the laptop's built-in
+  microphone array over communication headsets/virtual devices, enables browser
+  automatic gain control for quiet arm's-length speech, and exposes a manual
+  Microphone selector on the Voice & language page. Native interim previews no
+  longer run Whisper while the microphone is recording, so inference can no
+  longer steal CPU from the WebView audio callback and garble the captured
+  utterance; each phrase is transcribed once when speech ends or Stop is
+  pressed.
+- **Dictation overlay stays open.** The floating transcription/translation pill
+  now closes itself shortly after a dictation completes instead of waiting for a
+  manual Dismiss click.
+
+- **Software-level garbage collection (`SoftwareGcService`).** A cooperative
+  memory-lifecycle layer now sits beside Rust ownership and V8's tracing GC
+  without calling either collector or freeing live JavaScript objects. It
+  registers bounded cache-maintenance tasks, owns idempotent `DisposalScope`s
+  for timers, listeners, workers, media streams, audio contexts and Tauri event
+  subscriptions, and runs maintenance when the window is hidden, every five
+  minutes, or under Chromium heap pressure. Browser voice audio is capped at
+  128 clips / 64 MB with the configured TTL instead of growing in an unbounded
+  `Map`; diagnostics are exposed through `SoftwareGcService.stats()`.
+- **Bounded resource helpers and tests.** Added `BoundedCache` (LRU, weight and
+  TTL limits), `DisposalScope`, and unit coverage for eviction, expiry,
+  idempotent/LIFO teardown, task isolation and heap-pressure triggers.
+- **Offline dictation accuracy, far-microphone pickup and latency.** The bundled
+  speech model is now multilingual Whisper Base (`ggml-base-q5_1.bin`), for
+  markedly better recognition of natural laptop-microphone speech and accents.
+  Microphone capture requests a 16 kHz audio graph so Chromium performs the
+  anti-aliased resample, keeps raw frames for recognition instead of the
+  gated/AGC-processed display audio, lowers the voice-activity threshold so
+  quiet speech away from the laptop lid is detected, and normalises quiet
+  utterances to full scale before sending them to Whisper. Silence, steady
+  noise/hum and non-speech captions such as "[Music]" are rejected or stripped
+  so an idle microphone never transcribes phantom text. Final dictation aborts
+  any in-flight streaming preview, model loading happens in the background when
+  the microphone starts, and the whisper encoder window is sized to the trimmed
+  clip, cutting result latency to a fraction of a second.
+- **Voice page text encoding.** Double-encoded punctuation in the Voice page,
+  shared stylesheets and a few supporting files was repaired so quotes, dashes
+  and middle dots render correctly instead of `â€œ`/`Â·`.
+
+
+- **Multi-language & internationalization support (en-US, de-DE, fr-FR).**
+  Pre-bundled ICU JSON locale catalogues power a reactive Angular `I18nService`
+  (signals, zero online translation APIs), key-based templates, `Intl`-based
+  date/time/number/percentage/calendar-week formatting, runtime language
+  switching from Settings and an OS-locale-aware startup with manual override.
+  The local macro-AI pipeline translates goals, milestones, daily Pomodoro
+  breakdowns, progress roll-ups, adaptive rescheduling notices and productivity
+  tips offline through a standardised DeepWork glossary while preserving IDs,
+  ISO-8601 timestamps and schema keys; mixed-language notes/dictation normalise
+  into the active locale with confidence reporting. A language dropdown prompt
+  routes missing-language requests to the Contact Us form with a two-day
+  guarantee. Migration `017_add_localization.sql` stores `settings.locale` and
+  localised AI payloads, the Rust `locale.rs` module localises window/tray/native
+  strings and broadcasts `deepwork:locale`, and the NSIS installer ships
+  English/German/French language files matched to the OS language.
+- **Offline voice recognition & multi-language dictation.** A fully local voice
+  stack now spans Angular and Tauri with zero cloud dependency: real-time
+  microphone capture (`getUserMedia` → local 16 kHz PCM), `VoiceDspProcessor` /
+  Rust DSP (adaptive noise suppression, echo gating, automatic gain control,
+  hysteresis voice-activity detection), a fixed in-memory ring buffer, an
+  INT8/FP16/FP32 local engine/model resolver with CoreML/NNAPI/Vulkan/CPU
+  latency budgets under 150 ms, and a Tauri bridge (`voice_status`,
+  `voice_start`, `voice_stop`, `voice_audio_chunk`, `voice_transcribe`,
+  `voice_cache_audio`, `voice_cache_read_audio`, `voice_cache_clear`,
+  `voice_cache_stats`). The desktop runtime executes whisper.cpp **inside the app process** through
+  `whisper-rs` against the bundled `ggml-small-q5_1.bin` GGML model (Tauri
+  resource `voice/models/ggml-small-q5_1.bin`), so dictation works offline out of
+  the box with no sidecar executable and no model download; an optional model
+  placed in the app-data `voice/models` folder overrides the bundled one.
+  Recording keeps raw microphone frames for the engine (the noise gate and AGC
+  are display-only), trims silence, rejects steady background noise and tones,
+  suppresses non-speech captions, sizes the whisper encoder window to the clip
+  and lets a final transcription abort any streaming preview so results arrive
+  promptly. Mis-encoded punctuation in the Voice page and shared stylesheets was
+  repaired so quotes, dashes and middle dots render correctly.
+  Temporary audio cache files are encrypted with XChaCha20 plus a SHA-256 keyed
+  tag and pruned by TTL.
+- **Voice & language studio (`/voice`) and global overlay.** The page covers
+  runtime status and local folder setup, a dictation pad, an offline pipeline
+  tester, a nine-language embedded dictionary translator (English, Hindi,
+  Spanish, French, German, Portuguese, Japanese, Chinese, Arabic) with script
+  detection and RTL/CJK handling, SQLite dictionary cache plus a `DWF1` binary
+  cache codec, custom DeepWork vocabulary with weights and mis-recognition
+  variants, engine/quantization/accelerator/DSP controls, latency budget,
+  privacy guarantees, encrypted-cache controls, transcript history, haptics,
+  accessibility settings and a command cheat sheet. A universal floating
+  waveform overlay (`app-voice-overlay`) shows Listening / Processing /
+  Completed / Error states, interim and translated previews, latency and an
+  “On-device only” badge; `Ctrl/Cmd+Shift+V` toggles hands-free dictation from
+  any page and `Esc` dismisses it.
+- **Voice commands and hands-free work creation.** Spoken punctuation and
+  formatting commands in all nine languages (“comma”, “question mark”, “new
+  paragraph”, “delete that”, “capitalize next”…), plus multilingual triggers
+  for tasks, goals, focus sessions, language switching and translation.
+  “new task finish the report by tomorrow high priority #work” creates a real
+  task with priority, quadrant, deadline, tags and title cleanup; “new goal …”
+  creates a structured goal.
+- **Local persistence and backup.** Migration `016_add_voice_tables.sql` adds
+  `voice_vocabulary` and `voice_dictionary_cache`; `voice_state` stores
+  sanitised preferences, vocabulary and text-only history in backup/restore and
+  is cleared by Clear all data. Audio payloads and the cache key are never
+  exported. A macOS microphone usage description ships in `src-tauri/Info.plist`.
+- **Desktop field dictation.** The microphones in task titles/descriptions,
+  quick-add, journal and calendar now also appear in the packaged desktop app
+  and run through the local offline engine, with a clear setup message when no
+  local model pack is installed.
+- **Tests and docs.** Spec `022-offline-voice-dictation` documents the full
+  blueprint; unit tests cover every new utility/service and the Rust voice
+  module, and `tests/e2e/voice.spec.ts` drives the studio end to end. Removed a
+  handful of dead CSS rules surfaced by the stylesheet audit.
+
+
+
+---
+
+## [3.6.0] — 2026-11-26
 
 ### Changed
 

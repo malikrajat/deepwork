@@ -39,6 +39,15 @@ export interface SchedulePrefs {
   dayEnd: MinuteOfDay;
 }
 
+/** A focus block flattened across planned days, for goal timeline validation. */
+export interface PlannedFocusBlock {
+  id: string;
+  date: string;
+  startMin: MinuteOfDay;
+  endMin: MinuteOfDay;
+  taskIds: string[];
+}
+
 /** A pomodoro work slot. May host more than one task when added manually. */
 export interface FocusBlock {
   kind: 'focus';

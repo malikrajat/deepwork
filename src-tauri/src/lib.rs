@@ -2,10 +2,12 @@ mod autostart;
 mod db_guard;
 mod db_migrations;
 mod downloads;
+mod locale;
 mod logging;
 mod nudges;
 mod opener;
 mod updates;
+mod voice;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
@@ -1292,8 +1294,16 @@ fn request_pin(app: AppHandle) {
 /// The webview could hand the file to its own download machinery, but then the
 /// app has no idea where it went. Saving it here lets the UI answer the obvious
 /// follow-up question — "downloaded, but where is it?" — with a real path.
+/// Largest export/template payload accepted over IPC. DeepWork's CSV, Excel
+/// template and backup exports are far below this; the ceiling protects the
+/// native process from a runaway or malformed webview payload.
+const MAX_DOWNLOAD_BYTES: usize = 64 * 1024 * 1024;
+
 #[tauri::command]
 async fn save_download(file_name: String, bytes: Vec<u8>) -> Result<String, String> {
+    if bytes.len() > MAX_DOWNLOAD_BYTES {
+        return Err("The file is too large to save from the app.".to_string());
+    }
     let path = downloads::save(&file_name, &bytes).inspect_err(|err| {
         log::error!(target: logging::SYSTEM, "download failed for {file_name}: {err}");
     })?;
@@ -1434,6 +1444,21 @@ pub fn run() {
             opener::open_external_url,
             updates::update_download,
             updates::update_install,
+            voice::voice_status,
+            voice::voice_start,
+            voice::voice_stop,
+            voice::voice_audio_chunk,
+            voice::voice_transcribe,
+            voice::voice_cache_audio,
+            voice::voice_cache_read_audio,
+            voice::voice_cache_clear,
+            voice::voice_cache_stats,
+            voice::voice_cache_vocabulary,
+            voice::voice_cache_read_vocabulary,
+            locale::locale_system,
+            locale::locale_current,
+            locale::locale_translate,
+            locale::locale_set,
         ])
         .setup(move |app| {
             // The log files are opened first: everything that follows — window,
@@ -1461,12 +1486,26 @@ pub fn run() {
                 );
             }
 
+            // OS locale auto-detection happens once at startup: the mapped
+            // bundled pack seeds the native window title and tray labels before
+            // the frontend sends its stored override via `locale_set`.
+            let initial_locale = locale::system_supported_locale();
+            log::info!(
+                target: logging::SYSTEM,
+                "native locale: {} (OS {}, bundled {})",
+                initial_locale,
+                locale::system_locale(),
+                locale::system_supported_locale()
+            );
+            app.manage(locale::LocaleState::new(&initial_locale));
+
             // Every launch opens the full DeepWork window — including a login
             // launch, which the user asked for so the app is never forgotten.
             // The login copy only differs in *how* it opens: without stealing
             // focus, since the user is usually mid-something right after signing
             // in. The tray icon is present either way.
             if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_title(&locale::tr(&initial_locale, "native.windowTitle"));
                 if autostart::launched_at_login() {
                     log::info!(target: logging::SYSTEM, "opened at login, without stealing focus");
                     restore_in_background(&window);
@@ -1494,12 +1533,24 @@ pub fn run() {
             // mute that ends by itself, the two desktop switches and the way
             // out. Every entry either does its work here (the OS and window
             // state) or tells the frontend to, and nothing in it is a dead end.
-            let show_i = MenuItem::with_id(app, "show", "Show", true, None::<&str>)?;
-            let new_task_i = MenuItem::with_id(app, "new_task", "New task…", true, None::<&str>)?;
+            let show_i = MenuItem::with_id(
+                app,
+                "show",
+                locale::tr(&initial_locale, "native.tray.show"),
+                true,
+                None::<&str>,
+            )?;
+            let new_task_i = MenuItem::with_id(
+                app,
+                "new_task",
+                locale::tr(&initial_locale, "native.tray.newTask"),
+                true,
+                None::<&str>,
+            )?;
             let start_with_system_i = CheckMenuItem::with_id(
                 app,
                 "start_with_system",
-                "Start with system",
+                locale::tr(&initial_locale, "native.tray.startWithSystem"),
                 true,
                 autostart::is_enabled(),
                 None::<&str>,
@@ -1507,48 +1558,119 @@ pub fn run() {
             let always_on_top_i = CheckMenuItem::with_id(
                 app,
                 "always_on_top",
-                "Always on top",
+                locale::tr(&initial_locale, "native.tray.alwaysOnTop"),
                 true,
                 app.get_webview_window("main")
                     .map(|w| is_topmost_now(&w))
                     .unwrap_or(false),
                 None::<&str>,
             )?;
-            let resume_i = MenuItem::with_id(app, "resume", "Resume", true, None::<&str>)?;
-            let pause_i = MenuItem::with_id(app, "pause", "Pause", true, None::<&str>)?;
-            let pause5_i = MenuItem::with_id(app, "pause5", "Pause for 5 min", true, None::<&str>)?;
-            let pause10_i = MenuItem::with_id(app, "pause10", "Pause for 10 min", true, None::<&str>)?;
-            let pause15_i = MenuItem::with_id(app, "pause15", "Pause for 15 min", true, None::<&str>)?;
-            let pause30_i = MenuItem::with_id(app, "pause30", "Pause for 30 min", true, None::<&str>)?;
+            let resume_i = MenuItem::with_id(
+                app,
+                "resume",
+                locale::tr(&initial_locale, "native.tray.resume"),
+                true,
+                None::<&str>,
+            )?;
+            let pause_i = MenuItem::with_id(
+                app,
+                "pause",
+                locale::tr(&initial_locale, "native.tray.pause"),
+                true,
+                None::<&str>,
+            )?;
+            let pause_for = |minutes: &str| {
+                locale::tr_params(
+                    &initial_locale,
+                    "native.tray.pauseFor",
+                    &[("minutes", minutes)],
+                )
+            };
+            let pause5_i = MenuItem::with_id(app, "pause5", pause_for("5"), true, None::<&str>)?;
+            let pause10_i = MenuItem::with_id(app, "pause10", pause_for("10"), true, None::<&str>)?;
+            let pause15_i = MenuItem::with_id(app, "pause15", pause_for("15"), true, None::<&str>)?;
+            let pause30_i = MenuItem::with_id(app, "pause30", pause_for("30"), true, None::<&str>)?;
             // A mute that has no end is the one that outlives the reason it was
             // turned on, so the tray only offers lengths: half an hour, an hour,
             // four hours or the rest of the day.
-            let mute30_i = MenuItem::with_id(app, "mute30", "Mute sound for 30 min", true, None::<&str>)?;
-            let mute60_i = MenuItem::with_id(app, "mute60", "Mute sound for 1 hour", true, None::<&str>)?;
-            let mute240_i = MenuItem::with_id(app, "mute240", "Mute sound for 4 hours", true, None::<&str>)?;
-            let mute_today_i = MenuItem::with_id(app, "mute_today", "Mute sound until tomorrow", true, None::<&str>)?;
-            let mute_off_i = MenuItem::with_id(app, "mute_off", "Sound on", true, None::<&str>)?;
-            let settings_i = MenuItem::with_id(app, "settings", "Settings", true, None::<&str>)?;
-            let exit_i = MenuItem::with_id(app, "exit", "Exit", true, None::<&str>)?;
+            let mute30_i = MenuItem::with_id(
+                app,
+                "mute30",
+                locale::tr(&initial_locale, "native.tray.mute30"),
+                true,
+                None::<&str>,
+            )?;
+            let mute60_i = MenuItem::with_id(
+                app,
+                "mute60",
+                locale::tr(&initial_locale, "native.tray.mute60"),
+                true,
+                None::<&str>,
+            )?;
+            let mute240_i = MenuItem::with_id(
+                app,
+                "mute240",
+                locale::tr(&initial_locale, "native.tray.mute240"),
+                true,
+                None::<&str>,
+            )?;
+            let mute_today_i = MenuItem::with_id(
+                app,
+                "mute_today",
+                locale::tr(&initial_locale, "native.tray.muteToday"),
+                true,
+                None::<&str>,
+            )?;
+            let mute_off_i = MenuItem::with_id(
+                app,
+                "mute_off",
+                locale::tr(&initial_locale, "native.tray.soundOn"),
+                true,
+                None::<&str>,
+            )?;
+            let settings_i = MenuItem::with_id(
+                app,
+                "settings",
+                locale::tr(&initial_locale, "native.tray.settings"),
+                true,
+                None::<&str>,
+            )?;
+            let exit_i = MenuItem::with_id(
+                app,
+                "exit",
+                locale::tr(&initial_locale, "native.tray.exit"),
+                true,
+                None::<&str>,
+            )?;
 
-            let pause_menu = Submenu::with_items(app, "Pause", true, &[
-                &pause_i,
-                &pause5_i,
-                &pause10_i,
-                &pause15_i,
-                &pause30_i,
-                &resume_i,
-            ])?;
+            let pause_menu = Submenu::with_items(
+                app,
+                locale::tr(&initial_locale, "native.tray.pauseMenu"),
+                true,
+                &[
+                    &pause_i,
+                    &pause5_i,
+                    &pause10_i,
+                    &pause15_i,
+                    &pause30_i,
+                    &resume_i,
+                ],
+            )?;
 
             let mute_separator = PredefinedMenuItem::separator(app)?;
-            let mute_menu = Submenu::with_items(app, "Mute sound", true, &[
-                &mute30_i,
-                &mute60_i,
-                &mute240_i,
-                &mute_today_i,
-                &mute_separator,
-                &mute_off_i,
-            ])?;
+            let mute_menu = Submenu::with_items(
+                app,
+                locale::tr(&initial_locale, "native.tray.muteMenu"),
+                true,
+                &[
+                    &mute30_i,
+                    &mute60_i,
+                    &mute240_i,
+                    &mute_today_i,
+                    &mute_separator,
+                    &mute_off_i,
+                ],
+            )?;
 
             let separator1 = PredefinedMenuItem::separator(app)?;
             let separator2 = PredefinedMenuItem::separator(app)?;
@@ -1575,6 +1697,28 @@ pub fn run() {
                 start_with_system: start_with_system_i.clone(),
                 always_on_top: always_on_top_i.clone(),
             });
+            // Handles for live re-labelling when `locale_set` switches language.
+            app.manage(locale::TrayLabels {
+                show: show_i.clone(),
+                new_task: new_task_i.clone(),
+                start_with_system: start_with_system_i.clone(),
+                always_on_top: always_on_top_i.clone(),
+                pause_menu: pause_menu.clone(),
+                pause: pause_i.clone(),
+                pause5: pause5_i.clone(),
+                pause10: pause10_i.clone(),
+                pause15: pause15_i.clone(),
+                pause30: pause30_i.clone(),
+                resume: resume_i.clone(),
+                mute_menu: mute_menu.clone(),
+                mute30: mute30_i.clone(),
+                mute60: mute60_i.clone(),
+                mute240: mute240_i.clone(),
+                mute_today: mute_today_i.clone(),
+                mute_off: mute_off_i.clone(),
+                settings: settings_i.clone(),
+                exit: exit_i.clone(),
+            });
             // What closing the window does. Managed before the window can be
             // closed, and replaced by the stored preference as soon as the
             // frontend has read it.
@@ -1582,6 +1726,10 @@ pub fn run() {
             // Whether the window is the widget. Off until the frontend says
             // otherwise, which is when it reshapes the window into one.
             app.manage(WidgetMode(AtomicBool::new(false)));
+            // Offline voice state: the active local session (DSP + ring buffer)
+            // and the lazily created encrypted-cache key. No network, no remote
+            // speech runtime; see `voice.rs`.
+            app.manage(voice::VoiceRuntimeState::default());
             // The toasts whose buttons are still worth listening to. Managed
             // before the frontend can post one, since the store is what keeps a
             // button's press from having nowhere to land. See `ToastHandles`.
@@ -1602,9 +1750,9 @@ pub fn run() {
             keeper.watch();
 
             let _tray = {
-                let mut builder = TrayIconBuilder::new()
+                let mut builder = TrayIconBuilder::with_id("main")
                     .menu(&menu)
-                    .tooltip("DeepWork")
+                    .tooltip(locale::tr(&initial_locale, "native.trayTooltip"))
                     .show_menu_on_left_click(false);
                 if let Some(icon) = app.default_window_icon() {
                     builder = builder.icon(icon.clone());

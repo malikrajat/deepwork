@@ -14,7 +14,8 @@ works on the Pages project. The values below are what a scanner such as
 | --------------------------- | ------------------------------------------------------ | ---------------------------------------------- |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains`                  | A downgrade to plain HTTP, and the cookie/redirect tricks that follow it |
 | `Content-Security-Policy`   | an allowlist of exactly what the app loads             | A script, frame or request from any other origin |
-| `X-Frame-Options`           | `SAMEORIGIN`                                           | Somebody framing the app and click-jacking it  |
+| `X-Frame-Options`           | `DENY`                                                 | Somebody framing the app and click-jacking it   |
+| `Cross-Origin-Opener-Policy` | `same-origin-allow-popups`                            | Cross-window opener attacks while keeping consent/captcha popups working |
 | `Permissions-Policy`        | `camera=()`, `microphone=()`, `geolocation=()`, …      | A dependency (or an injected script) using device APIs the app never needs |
 
 `X-Content-Type-Options: nosniff` and `Referrer-Policy:
@@ -22,9 +23,21 @@ strict-origin-when-cross-origin` are repeated there too. Pages sends both on its
 own, but declaring them keeps the file the single answer to "what does this site
 send?" and means a move to another host loses nothing.
 
-## Why the CSP has `'unsafe-inline'`
+## Two CSPs, one app
 
-Two things in this app need it, and neither can be given a hash or a nonce:
+The web build uses [`public/_headers`](../public/_headers). The packaged
+desktop app does **not** read that file — Tauri injects its own policy from
+`src-tauri/tauri.conf.json`, which allows only the local assets plus GitHub's
+release API and the contact form's Web3Forms/hCaptcha origins. Google Tag
+Manager is loaded by `src/analytics.ts` only in the website build (the
+bootstrap returns immediately when `__TAURI_INTERNALS__` exists), so the desktop
+policy has no Google origins and the desktop app makes no analytics requests.
+The web bootstrap also sets Google Consent Mode v2 defaults to `denied` until
+the site's certified consent flow updates them.
+
+## Why the web CSP has `'unsafe-inline'`
+
+Two things in the website build need it, and neither can be given a hash or a nonce:
 
 - **Google Tag Manager injects its container as an inline `<script>`.** A static
   host build cannot mint a per-response nonce, and the injected code is not known

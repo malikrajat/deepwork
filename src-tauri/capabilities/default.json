@@ -6,7 +6,8 @@
     "main"
   ],
   "permissions": [
-    "core:default",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
     "core:window:allow-set-always-on-top",
     "core:window:allow-is-always-on-top",
     "core:window:allow-set-decorations",
@@ -26,8 +27,6 @@
     "core:window:allow-start-dragging",
     "core:window:allow-maximize",
     "core:window:allow-toggle-maximize",
-    "core:window:allow-close",
-    "core:window:allow-destroy",
     "core:window:allow-hide",
     "core:window:allow-show",
     "core:window:allow-unminimize",

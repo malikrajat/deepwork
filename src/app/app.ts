@@ -29,7 +29,10 @@ import { QuietDialogComponent } from './shared/components/quiet-dialog/quiet-dia
 import { ConfirmDialogComponent } from './shared/components/confirm-dialog/confirm-dialog.component';
 import { InstallDialogComponent } from './shared/components/install-dialog/install-dialog.component';
 import { CommandPaletteComponent } from './shared/components/command-palette/command-palette.component';
+import { VoiceOverlayComponent } from './shared/components/voice-overlay/voice-overlay.component';
 import { CommandPaletteService } from './core/services/command-palette.service';
+import { VoiceService } from './core/services/voice.service';
+import { SpeechService } from './core/services/speech.service';
 import { TimerService } from './core/services/timer.service';
 import { UiService } from './core/services/ui.service';
 import { InstallService } from './core/services/install.service';
@@ -40,6 +43,7 @@ import { NotificationService } from './core/services/notification.service';
 import { LogService } from './core/services/log.service';
 import { VisitorCounterService } from './core/services/visitor-counter.service';
 import { QuietService } from './core/services/quiet.service';
+import { I18nService } from './core/services/i18n.service';
 
 const PAGE_ROUTES = [
   '',
@@ -53,9 +57,14 @@ const PAGE_ROUTES = [
   'journal',
   'settings',
   'about',
-  // Reminders has no digit: the ten number keys keep the destinations they have
-  // always had, and a new page does not get to move them.
+  // Reminders, Goals, Breakdown, Progress and Voice have no digit: the number
+  // keys keep the destinations they have always had, and a new page does not
+  // get to move them.
   'reminders',
+  'goals',
+  'breakdown',
+  'progress',
+  'voice',
 ];
 
 /**
@@ -97,6 +106,7 @@ const COMPACT_LAYOUT_QUERY = '(max-width: 900px)';
     ConfirmDialogComponent,
     InstallDialogComponent,
     CommandPaletteComponent,
+    VoiceOverlayComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.css',
@@ -120,6 +130,8 @@ export class App implements OnInit {
   private readonly visitors = inject(VisitorCounterService);
   private readonly log = inject(LogService);
   ui = inject(UiService);
+  /** Reactive locale state: templates call `i18n.t(...)` for every label. */
+  readonly i18n = inject(I18nService);
   /**
    * Read by the template: the top bar's quiet button shows the state as a dot,
    * and the dialog it opens is the same component the sidebar and Settings use.
@@ -132,6 +144,10 @@ export class App implements OnInit {
   private readonly palette = inject(CommandPaletteService);
   private readonly install = inject(InstallService);
   private readonly destroyRef = inject(DestroyRef);
+  /** Shared offline voice state: the overlay reads it and Escape dismisses it. */
+  private readonly voice = inject(VoiceService);
+  /** The dictation session toggled by the global Ctrl/Cmd+Shift+V shortcut. */
+  private readonly speech = inject(SpeechService);
 
   /**
    * True while the window is too narrow for the sidebar to sit beside the
@@ -270,6 +286,7 @@ export class App implements OnInit {
     if (event.defaultPrevented) return;
     if (this.handleEscape(event)) return;
     if (this.handleCommandPalette(event)) return;
+    if (this.handleVoiceShortcut(event)) return;
     if (this.handleQuietToggle(event)) return;
     if (this.handleFocusToggle(event)) return;
     if (this.handlePageNavigation(event)) return;
@@ -292,6 +309,14 @@ export class App implements OnInit {
     if (this.quiet.panelOpen()) {
       event.preventDefault();
       this.quiet.close();
+      return true;
+    }
+    // The floating dictation overlay is one Escape away from being out of the
+    // way: a live session stops first, then the overlay closes.
+    if (this.voice.overlayVisible()) {
+      event.preventDefault();
+      if (this.speech.listening() || this.speech.starting()) this.speech.stop();
+      this.voice.dismissOverlay();
       return true;
     }
     // The drawer is the topmost layer, so it is what Escape closes first —
@@ -333,6 +358,34 @@ export class App implements OnInit {
     event.preventDefault();
     this.palette.toggle();
     return true;
+  }
+
+  /**
+   * Ctrl/Cmd+Shift+V: start or stop hands-free offline dictation from any page.
+   *
+   * The overlay shows what was heard and runs the same local pipeline as every
+   * field microphone: hands-free task/goal phrases create records directly,
+   * punctuation words become marks, and translation stays on-device.
+   */
+  private handleVoiceShortcut(event: KeyboardEvent): boolean {
+    if (
+      (event.ctrlKey || event.metaKey) &&
+      event.shiftKey &&
+      !event.altKey &&
+      event.key.toLowerCase() === 'v'
+    ) {
+      event.preventDefault();
+      if (
+        this.speech.owner() === 'global-voice' &&
+        (this.speech.listening() || this.speech.starting())
+      ) {
+        this.speech.stop();
+      } else {
+        void this.speech.toggle('global-voice');
+      }
+      return true;
+    }
+    return false;
   }
 
   private handleFocusToggle(event: KeyboardEvent): boolean {

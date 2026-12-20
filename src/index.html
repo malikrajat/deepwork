@@ -82,7 +82,7 @@
             "applicationCategory": "ProductivityApplication",
             "applicationSubCategory": "Pomodoro timer, task manager, habit tracker",
             "operatingSystem": "Windows, macOS, Linux, Web browser",
-            "softwareVersion": "3.6.0",
+            "softwareVersion": "4.0.0",
             "isAccessibleForFree": true,
             "browserRequirements": "Requires JavaScript. Installable as a PWA.",
             "description": "A free, local-first focus timer and task manager. Pomodoro sessions, a task board, an Eisenhower matrix, Time by Task reporting, habits, journalling and standing reminders, stored in the visitor's own browser or in a local SQLite database on the desktop.",
@@ -193,16 +193,10 @@
     <meta name="google-site-verification" content="lTgQD1uJlZUR7Iqd2vCEJ54on_Gtxdhb-zX2o-NGDJQ" />
     <!-- Site ownership for Google AdSense. The same publisher ID appears in
          /ads.txt and in the AdSense tag on the static guide pages. The app
-         interface does not load ad code; the meta tag only verifies the domain. -->
+         interface does not load ad code; the meta tag only verifies the domain.
+         Google Tag Manager is injected by `src/analytics.ts` for the website
+         build only, never inside the packaged Tauri app. -->
     <meta name="google-adsense-account" content="ca-pub-4991682021863699" />
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PNJRG4WR"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      gtag('js', new Date());
-    </script>
   </head>
   <body>
     <app-root></app-root>

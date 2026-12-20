@@ -345,11 +345,6 @@ type SortKey = 'updated' | 'priority' | 'deadline' | 'newest';
         align-items: center;
         justify-content: space-between;
       }
-      .header-left {
-        display: flex;
-        align-items: baseline;
-        gap: 12px;
-      }
       .header-actions {
         display: flex;
         align-items: center;
@@ -360,11 +355,6 @@ type SortKey = 'updated' | 'priority' | 'deadline' | 'newest';
         font-weight: 800;
         letter-spacing: -0.5px;
       }
-      .task-count {
-        font-size: 13px;
-        color: var(--color-text-muted);
-      }
-
       .filters-bar {
         display: flex;
         align-items: center;
@@ -463,9 +453,6 @@ type SortKey = 'updated' | 'priority' | 'deadline' | 'newest';
           flex-direction: column;
           align-items: stretch;
           gap: 10px;
-        }
-        .header-left {
-          flex-wrap: wrap;
         }
         /* 'wrap' and not a column: three buttons stacked one per row is three
            full-width bars of chrome above the board, and two per row still fit
@@ -816,7 +803,6 @@ type SortKey = 'updated' | 'priority' | 'deadline' | 'newest';
          rather than a new size of its own, so the section headings, the toolbar
          and the buttons stay in proportion with the board they sit above. */
       @media (min-width: 2560px) {
-        .task-count,
         .group-label,
         .sort-control {
           font-size: var(--text-sm);

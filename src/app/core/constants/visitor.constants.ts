@@ -46,21 +46,19 @@ export const GOATCOUNTER_TITLE_PREFIX = 'DeepWork';
 export const VISITOR_TOKEN_KEY = 'deepwork_goatcounter_token';
 
 /**
- * The GoatCounter API token the app ships with, so the details popup works
- * without anyone having to paste one.
+ * Optional GoatCounter API token a deployment may bake in at build time.
  *
- * **Read this before replacing it.** Whatever is written here is published: the
- * web build is served to anyone who opens the site and this constant ends up in
- * the JavaScript bundle, where it can be read in devtools. Make the token at
- * <https://app-deepwork.goatcounter.com/user/api> with **Read statistics** and
- * nothing else — with only that permission the most a reader can do is read the
- * same numbers this popup exists to show.
+ * This stays empty in the repository on purpose. A token written here is
+ * compiled into a public JavaScript bundle, and keeping a live credential in
+ * source control trips secret scanners and leaves it valid long after a fork
+ * or archive copies the repository. The details popup asks the reader to paste
+ * a read-only token instead; it lives only in that browser's `localStorage`.
  *
- * A token is shown once, when it is created, and can be deleted at any time;
- * deleting it is the fix if one written here ever needs withdrawing. The popup
- * then falls back to its own field, which keeps a token in this browser.
+ * If a deployment truly needs a built-in read token, inject it at build time
+ * from the deployment environment rather than committing it. The resolver
+ * below still supports both sources so that option remains possible.
  */
-export const GOATCOUNTER_API_TOKEN = '1c695hmitnua1tky3tyuqkvf41m5zmxfxrgx26x4hca0oy546a';
+export const GOATCOUNTER_API_TOKEN = '';
 
 /** Where the API token is made (`/user/api` on a GoatCounter site). */
 export const GOATCOUNTER_TOKENS_URL = `${GOATCOUNTER_ORIGIN}/user/api`;

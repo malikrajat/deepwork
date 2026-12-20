@@ -1,0 +1,198 @@
+{
+  "app": {
+    "name": "DeepWork",
+    "skipToContent": "Zum Inhalt springen",
+    "exitFocus": "Fokusmodus beenden",
+    "windowTitle": "DeepWork — Fokus-Timer & Aufgaben",
+    "offlineNotice": "Mitgeliefertes Sprachpaket — funktioniert vollständig offline."
+  },
+  "nav": {
+    "ariaLabel": "Hauptnavigation",
+    "expand": "Navigation ausklappen",
+    "collapse": "Navigation einklappen",
+    "close": "Navigation schließen",
+    "open": "Navigation öffnen",
+    "jumpTitle": "Schnellnavigation",
+    "jumpAria": "Schnellnavigation — Seiten, Aktionen und Aufgaben",
+    "jumpShortcut": "Schnellnavigation (Strg+K)",
+    "aboutTitle": "{version} — über DeepWork und Updates",
+    "aboutUpdate": "Ein Update ist verfügbar — öffnen Sie „Über“ (DeepWork {version})",
+    "groups": {
+      "overview": "Überblick",
+      "plan": "Planung",
+      "review": "Rückblick",
+      "rituals": "Rituale",
+      "app": "App"
+    },
+    "items": {
+      "dashboard": "Übersicht",
+      "today": "Heute",
+      "matrix": "Matrix",
+      "calendar": "Kalender",
+      "tasks": "Aufgaben",
+      "goals": "Ziele",
+      "breakdown": "Aufteilung",
+      "progress": "Fortschritt",
+      "analytics": "Analysen",
+      "time": "Zeit pro Aufgabe",
+      "reminders": "Erinnerungen",
+      "habits": "Gewohnheiten",
+      "journal": "Journal",
+      "voice": "Sprache & Spracheingabe",
+      "settings": "Einstellungen",
+      "about": "Über"
+    }
+  },
+  "common": {
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "clear": "Leeren",
+    "apply": "Anwenden",
+    "back": "Zurück",
+    "next": "Weiter",
+    "language": "Sprache",
+    "loading": "Wird geladen…",
+    "minutes": "{count, plural, one {# Minute} other {# Minuten}}",
+    "days": "{count, plural, one {# Tag} other {# Tage}}",
+    "sessions": "{count, plural, one {# Sitzung} other {# Sitzungen}}",
+    "percentage": "{value, number, percent}"
+  },
+  "language": {
+    "sectionTitle": "Sprache & Region",
+    "subtitle": "Wählen Sie die Sprache für DeepWork, die lokalen KI-Ausgaben und die Desktop-Oberfläche. Alle Pakete sind enthalten und funktionieren offline.",
+    "label": "Anzeigesprache",
+    "systemOption": "Systemstandard ({locale})",
+    "detected": "Sprache des Betriebssystems: {locale}",
+    "detectedMapped": "Nächstes mitgeliefertes Sprachpaket: {locale}",
+    "resolved": "Aktive Sprache: {locale}",
+    "fallback": "{locale} ist noch nicht enthalten — Englisch (en-US) wird verwendet.",
+    "systemHint": "Der Systemstandard übernimmt bei jedem Start die Sprache des Betriebssystems.",
+    "overrideHint": "Ihre manuelle Auswahl wird lokal gespeichert und bei künftigen Starts wiederhergestellt. Wählen Sie Systemstandard, um wieder dem Betriebssystem zu folgen.",
+    "offlineHint": "Alle Sprachpakete, KI-Glossare und Formatierungsregeln sind offline enthalten. DeepWork ruft niemals eine Online-Übersetzungs-API auf.",
+    "missingPrompt": "Ihre Sprache fehlt?",
+    "contactCta": "Über das Kontaktformular anfragen",
+    "guarantee": "Angeforderte Sprachen fügen wir innerhalb von zwei Tagen hinzu.",
+    "requestOption": "Meine Sprache fehlt — jetzt anfragen…",
+    "requestPrefill": "Sprachanfrage: Bitte unterstützen Sie {language} ({locale}).",
+    "previewTitle": "Vorschau der lokalen Formatierung",
+    "previewDate": "Datum",
+    "previewTime": "Uhrzeit",
+    "previewNumber": "Zahl",
+    "previewPercent": "Prozent",
+    "previewWeek": "Kalenderwoche",
+    "expansionNote": "Layouts umbrechen und wachsen mit, damit längere deutsche und französische Texte nicht abgeschnitten werden.",
+    "offlineBadge": "Nur Offline-Pakete",
+    "packs": {
+      "en-US": "English (United States)",
+      "de-DE": "Deutsch (Deutschland)",
+      "fr-FR": "Français (France)"
+    }
+  },
+  "contact": {
+    "languageRequestTitle": "Neue Sprache anfragen",
+    "languageRequestBody": "Teilen Sie uns mit, in welcher Sprache Sie DeepWork nutzen möchten. Wir garantieren, dass angefragte Sprachen innerhalb von zwei Tagen ergänzt werden.",
+    "languageRequestActive": "Sie fragen eine Sprachunterstützung an. Nennen Sie die gewünschte Sprache in der Nachricht unten — wir ergänzen angefragte Sprachen innerhalb von zwei Tagen.",
+    "supportedLanguages": "Derzeit offline enthalten: English (en-US), Deutsch (de-DE), Français (fr-FR).",
+    "requestedLocale": "Angefragte Sprache: {locale}",
+    "useTemplate": "Vorlage für Sprachanfrage verwenden"
+  },
+  "native": {
+    "windowTitle": "DeepWork — Fokus-Timer & Aufgaben",
+    "trayTooltip": "DeepWork — Fokus-Timer & Aufgaben",
+    "tray": {
+      "show": "Anzeigen",
+      "newTask": "Neue Aufgabe…",
+      "startWithSystem": "Mit System starten",
+      "alwaysOnTop": "Immer im Vordergrund",
+      "resume": "Fortsetzen",
+      "pause": "Pausieren",
+      "pauseMenu": "Pausieren",
+      "pauseFor": "Für {minutes} Min. pausieren",
+      "pause5": "Für 5 Min. pausieren",
+      "pause10": "Für 10 Min. pausieren",
+      "pause15": "Für 15 Min. pausieren",
+      "pause30": "Für 30 Min. pausieren",
+      "muteMenu": "Ton stummschalten",
+      "mute30": "Ton für 30 Min. stummschalten",
+      "mute60": "Ton für 1 Stunde stummschalten",
+      "mute240": "Ton für 4 Stunden stummschalten",
+      "muteToday": "Ton bis morgen stummschalten",
+      "soundOn": "Ton an",
+      "settings": "Einstellungen",
+      "exit": "Beenden"
+    }
+  },
+  "notifications": {
+    "taskCompleted": "Aufgabe abgeschlossen",
+    "alert": {
+      "workDone": "Die Aufgabe ist beendet.",
+      "workDoneLongBreak": "Gute Arbeit! Zeit für eine lange Pause.",
+      "workDoneShortBreak": "Gute Arbeit! Zeit für eine kurze Pause.",
+      "longBreakDone": "Die lange Pause ist vorbei!",
+      "longBreakDoneBody": "Erholt? Bereit für einen neuen Zyklus!",
+      "breakDone": "Die Pause ist vorbei!",
+      "breakDoneBody": "Bereit, sich wieder zu konzentrieren?",
+      "pause": "Pausieren",
+      "skip": "Aktuelles überspringen",
+      "start": "Starten",
+      "silent": "Stumm"
+    }
+  },
+  "pages": {
+    "goals": {
+      "eyebrow": "Makro-KI",
+      "title": "Ziele",
+      "subtitle": "Verwandeln Sie Aufgaben, Fokus-Sitzungen, Notizen und Aktivitätsprotokolle in strukturierte Ziele — vollständig auf diesem Gerät extrahiert und validiert."
+    },
+    "breakdown": {
+      "eyebrow": "Makro-KI",
+      "title": "Aufteilung & Zeitplan",
+      "subtitle": "Zerlegen Sie Ziele in datierte Aktionsblöcke, reservieren Sie DeepWork-Fokus-Sitzungen und validieren Sie jede Abhängigkeit offline."
+    },
+    "progress": {
+      "eyebrow": "Makro-KI",
+      "title": "Fortschritt & adaptive Umplanung",
+      "subtitle": "Fassen Sie Fortschritte zusammen, vergleichen Sie das Tempo mit dem Plan, passen Sie Fristen an Störungen an und erhalten Sie lokale Produktivitätstipps."
+    },
+    "voice": {
+      "eyebrow": "Nur auf dem Gerät",
+      "title": "Offline-Spracheingabe & mehrsprachiges Diktieren",
+      "subtitle": "Lokale Spracherkennung, Echtzeit-Diktat, benutzerdefiniertes DeepWork-Vokabular und Offline-Übersetzung — jede Audiospur, jedes Modell und jedes Transkript bleibt auf diesem Gerät."
+    },
+    "settings": {
+      "eyebrow": "Anpassen",
+      "title": "Einstellungen",
+      "subtitle": "Timer, Erinnerungen, Wohlbefinden und alles, was auf diesem Gerät gespeichert ist"
+    }
+  },
+  "ai": {
+    "status": {
+      "todo": "[OFFEN]",
+      "inProgress": "[IN_ARBEIT]",
+      "completed": "[ERLEDIGT]",
+      "todoLabel": "Offen",
+      "inProgressLabel": "In Arbeit",
+      "completedLabel": "Erledigt"
+    },
+    "pomodoro": {
+      "focus": "Fokus-Sitzung",
+      "shortBreak": "Kurze Pause",
+      "longBreak": "Lange Pause",
+      "focusBlock": "DeepWork-Fokusblock",
+      "session": "Pomodoro-Sitzung",
+      "step": "Schritt {step}/{total}"
+    },
+    "glossary": {
+      "deepwork": "DeepWork",
+      "focusBlock": "DeepWork-Fokusblock",
+      "pomodoroSession": "Pomodoro-Sitzung",
+      "parentId": "Parent-ID",
+      "sessionId": "Session-ID",
+      "status": "Status",
+      "milestone": "Meilenstein",
+      "focusAlignment": "Fokus-Ausrichtung",
+      "deepWorkHours": "Deep-Work-Stunden"
+    }
+  }
+}
