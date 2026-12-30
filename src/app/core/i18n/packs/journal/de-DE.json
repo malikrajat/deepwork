@@ -1,0 +1,89 @@
+{
+  "pages": {
+    "journal": {
+      "eyebrow": "Reflektieren",
+      "title": "Tagebuch",
+      "subtitle": {
+        "withContent": "{words, plural, one {# Wort heute} other {# Wörter heute}} · {minutes} Min. Lesezeit",
+        "empty": "Denken Sie über Ihren Tag nach — ein ehrlicher Absatz genügt"
+      },
+      "stats": {
+        "streakTitle": "Aufeinanderfolgende Tage (einschließlich heute) mit einem Tagebucheintrag",
+        "streakLabel": "Tage in Folge",
+        "entriesTitle": "Tagebucheinträge insgesamt",
+        "entriesLabel": "Einträge"
+      },
+      "writeToday": "Heute schreiben",
+      "numbers": {
+        "aria": "Schreibzahlen",
+        "daysWritten": "Tage geschrieben",
+        "wordsAllTime": "Wörter insgesamt",
+        "avgPerEntry": "Ø / Eintrag",
+        "dayStreak": "Tage in Folge",
+        "bestStreak": "Beste Serie",
+        "consistency": "Konsistenz 30 Tage",
+        "weekTooltip": "{label} · {entries} Einträge, {words} Wörter"
+      },
+      "editor": {
+        "previousDay": "Vorheriger Tag",
+        "nextDay": "Nächster Tag",
+        "jumpToday": "Zum heutigen Tag springen",
+        "saving": "Speichern...",
+        "saved": "✓ Gespeichert",
+        "modeAria": "Schreiben oder Lesen",
+        "write": "Schreiben",
+        "preview": "Vorschau",
+        "delete": "Löschen",
+        "deleteTooltip": "Diesen Eintrag löschen",
+        "wordsAndTime": "{words, plural, one {# Wort} other {# Wörter}} · {minutes} Min. Lesezeit",
+        "voiceTyping": "Spracheingabe",
+        "highlightsAria": "Auswahl hervorheben",
+        "highlightTooltip": "{colour} hervorheben",
+        "shortcut": "Strg+S zum sofortigen Speichern",
+        "readAria": "Dieser Eintrag, schreibgeschützt",
+        "backToWriting": "Zurück zum Schreiben"
+      },
+      "previewCard": {
+        "title": "Vorschau",
+        "badge": "Lesemodus",
+        "aria": "Vorschau dieses Eintrags"
+      },
+      "sidebar": {
+        "title": "Frühere Einträge",
+        "searchPlaceholder": "Einträge durchsuchen...",
+        "clearSearch": "Suche löschen",
+        "today": "Heute",
+        "noMatch": "Keine Einträge entsprechen „{query}“",
+        "empty": "Noch keine früheren Einträge. Beginnen Sie oben mit dem Schreiben!"
+      },
+      "prompts": {
+        "p1": "Was lief heute gut? Was könnte besser sein? Wofür sind Sie dankbar?",
+        "p2": "Was war der fokussierteste Moment Ihres Tages? Was hat Ihre Aufmerksamkeit abgelenkt?",
+        "p3": "Was haben Sie heute gelernt, das Sie gestern noch nicht wussten?",
+        "p4": "Welcher kleine Erfolg verdient es, gefeiert zu werden? Was würde den morgigen Tag noch besser machen?",
+        "p5": "Wie haben Sie sich während Ihrer Fokus-Sitzungen heute gefühlt?"
+      },
+      "colors": {
+        "yellow": "gelb",
+        "green": "grün",
+        "blue": "blau",
+        "rose": "rosé"
+      },
+      "validation": {
+        "contentMax": "Der Tagebucheintrag darf höchstens 50.000 Zeichen lang sein"
+      },
+      "deleteDialog": {
+        "title": "Diesen Tagebucheintrag löschen?",
+        "message": "Der Eintrag für diesen Tag wird von diesem Gerät entfernt. Dies kann nicht rückgängig gemacht werden.",
+        "confirm": "Eintrag löschen",
+        "cancel": "Eintrag behalten"
+      },
+      "reading": {
+        "consistencyHigh": "Sie haben an {percent} % der letzten 30 Tage geschrieben — das ist eine solide Routine.",
+        "consistencySome": "Sie haben an {percent} % der letzten 30 Tage geschrieben; auch ein kurzer Eintrag zählt.",
+        "bestWeekday": "{weekday} ist Ihr nachdenklichster Tag (durchschnittlich {words} Wörter).",
+        "longestStreak": "Längste Serie bisher: {days} Tage."
+      }
+    }
+  }
+}

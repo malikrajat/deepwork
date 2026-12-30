@@ -70,7 +70,9 @@ export function trimmedRequired(ctx: { value: () => string }): FormValidationErr
 }
 
 /** No leading/trailing whitespace */
-export function noLeadingTrailingSpaces(ctx: { value: () => string }): FormValidationError | undefined {
+export function noLeadingTrailingSpaces(ctx: {
+  value: () => string;
+}): FormValidationError | undefined {
   const val = ctx.value();
   if (!val) return undefined;
   if (val !== val.trim()) {
@@ -80,7 +82,9 @@ export function noLeadingTrailingSpaces(ctx: { value: () => string }): FormValid
 }
 
 /** Alphanumeric characters only (plus optional allowed chars) */
-export function alphanumeric(allowedExtra = ''): (ctx: { value: () => string }) => FormValidationError | undefined {
+export function alphanumeric(
+  allowedExtra = '',
+): (ctx: { value: () => string }) => FormValidationError | undefined {
   const escapedExtra = allowedExtra.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
   const regex = new RegExp(`^[a-zA-Z0-9${escapedExtra}]*$`);
   return (ctx) => {
@@ -141,7 +145,10 @@ export function pastDate(ctx: { value: () => string }): FormValidationError | un
 }
 
 /** Date must be within a range */
-export function dateRange(minDate: string, maxDate: string): (ctx: { value: () => string }) => FormValidationError | undefined {
+export function dateRange(
+  minDate: string,
+  maxDate: string,
+): (ctx: { value: () => string }) => FormValidationError | undefined {
   return (ctx) => {
     const val = ctx.value();
     if (!val) return undefined;
@@ -171,7 +178,10 @@ export function positiveInteger(ctx: { value: () => number }): FormValidationErr
 }
 
 /** Number must be within a range (inclusive) */
-export function numberRange(min: number, max: number): (ctx: { value: () => number }) => FormValidationError | undefined {
+export function numberRange(
+  min: number,
+  max: number,
+): (ctx: { value: () => number }) => FormValidationError | undefined {
   return (ctx) => {
     const val = ctx.value();
     if (val < min || val > max) {

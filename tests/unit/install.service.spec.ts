@@ -32,12 +32,14 @@ function stubMatchMedia(standalone: boolean): void {
   }));
 }
 
-function make(options: {
-  userAgent?: string;
-  standalone?: boolean;
-  desktop?: boolean;
-  paused?: boolean;
-} = {}) {
+function make(
+  options: {
+    userAgent?: string;
+    standalone?: boolean;
+    desktop?: boolean;
+    paused?: boolean;
+  } = {},
+) {
   Object.defineProperty(globalThis.navigator, 'userAgent', {
     value: options.userAgent ?? CHROME_WINDOWS,
     configurable: true,

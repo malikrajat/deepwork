@@ -1,0 +1,89 @@
+<div class="group-header">
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    aria-hidden="true"
+  >
+    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+    <polyline points="14,2 14,8 20,8" />
+    <line x1="8" y1="13" x2="16" y2="13" />
+    <line x1="8" y1="17" x2="13" y2="17" />
+  </svg>
+  <span>{{ i18n.t('components.logs.header') }}</span>
+</div>
+
+<div class="setting-item folder-row">
+  <span>{{ i18n.t('components.logs.folder') }}</span>
+  <code class="log-path" [title]="log.folderPath() ?? ''">{{ folderLabel() }}</code>
+</div>
+
+<div class="log-actions">
+  <button
+    type="button"
+    class="action-btn primary"
+    [disabled]="log.busy()"
+    (click)="log.openFolder()"
+  >
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+    </svg>
+    {{ log.busy() ? i18n.t('components.logs.opening') : i18n.t('components.logs.openFolder') }}
+  </button>
+  <button type="button" class="action-btn" (click)="log.copyDiagnostics()">
+    {{ i18n.t('components.logs.copyDiagnostics') }}
+  </button>
+</div>
+
+<p class="log-status" role="status" aria-live="polite">
+  @if (log.lastError(); as message) {
+    <span class="is-error">{{ message }}</span>
+  } @else if (log.lastAction(); as message) {
+    {{ message }}
+  }
+</p>
+
+<div class="memory-row">
+  <span class="memory-label">{{ i18n.t('components.logs.memoryLabel') }}</span>
+  <span class="memory-value">{{ memorySummary() }}</span>
+</div>
+
+<div class="log-files">
+  @for (file of files; track file.name) {
+    <div class="log-file">
+      <code>{{ file.name }}</code>
+      <span>{{ i18n.t('components.logs.files.' + file.id) }}</span>
+    </div>
+  }
+</div>
+
+<p class="log-hint">
+  {{ i18n.t('components.logs.hint') }}
+  @if (!log.isDesktopApp) {
+    <span>{{ i18n.t('components.logs.browserHint') }}</span>
+  }
+</p>
+
+<p class="log-hint support-hint">
+  {{ i18n.t('components.logs.supportBefore') }}
+  <a
+    class="support-link"
+    appExternalLink
+    [href]="supportUrl"
+    target="_blank"
+    rel="noopener noreferrer"
+    >{{ supportEmail }}</a
+  >
+  {{ i18n.t('components.logs.supportAfter') }}
+</p>

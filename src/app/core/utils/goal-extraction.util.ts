@@ -9,7 +9,7 @@ import {
 import type { RecurrenceConfig } from '../models/task.model';
 import type { SupportedLocale } from '../models/i18n.model';
 import { getActiveLocale } from '../i18n/i18n-state';
-import { localizeGoalExtractionResult } from './ai-localization.util';
+import { localizeGoalExtractionResult, translateText } from './ai-localization.util';
 import { journalText } from './journal-content.util';
 import {
   alignmentGrade,
@@ -1372,11 +1372,25 @@ function alignmentFor(bucket: ThemeBucket, today: string): number {
   );
 }
 
-function joinWithAnd(parts: string[]): string {
+function localizationWord(text: string, locale: SupportedLocale): string {
+  return locale === 'en-US' ? text : translateText(text, locale);
+}
+
+function pluralWord(
+  count: number,
+  singular: string,
+  plural: string,
+  locale: SupportedLocale,
+): string {
+  return `${count} ${localizationWord(count === 1 ? singular : plural, locale)}`;
+}
+
+function joinWithAnd(parts: string[], locale: SupportedLocale): string {
   if (parts.length === 0) return '';
+  const conjunction = locale === 'de-DE' ? 'und' : locale === 'fr-FR' ? 'et' : 'and';
   if (parts.length === 1) return parts[0];
-  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+  if (parts.length === 2) return `${parts[0]} ${conjunction} ${parts[1]}`;
+  return `${parts.slice(0, -1).join(', ')} ${conjunction} ${parts[parts.length - 1]}`;
 }
 
 function truncate(text: string, max: number): string {
@@ -1384,36 +1398,50 @@ function truncate(text: string, max: number): string {
   return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
 }
 
-function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : pluralForm}`;
-}
-
-function whyFor(bucket: ThemeBucket): string {
+function whyFor(bucket: ThemeBucket, locale: SupportedLocale): string {
   const parts: string[] = [];
-  if (bucket.openTasks.length) parts.push(`${plural(bucket.openTasks.length, 'open task')}`);
-  if (bucket.doneTasks.length)
-    parts.push(plural(bucket.doneTasks.length, 'recently completed task'));
+  if (bucket.openTasks.length) {
+    parts.push(pluralWord(bucket.openTasks.length, 'open task', 'open tasks', locale));
+  }
+  if (bucket.doneTasks.length) {
+    parts.push(
+      pluralWord(
+        bucket.doneTasks.length,
+        'recently completed task',
+        'recently completed tasks',
+        locale,
+      ),
+    );
+  }
   if (bucket.sessions.length) {
     const minutes = Math.round(bucket.sessions.reduce((sum, session) => sum + session.minutes, 0));
-    parts.push(`${plural(bucket.sessions.length, 'focus session')} (${minutes} min)`);
+    const minuteUnit = locale === 'de-DE' ? 'Min.' : 'min';
+    parts.push(
+      `${pluralWord(bucket.sessions.length, 'focus session', 'focus sessions', locale)} (${minutes} ${minuteUnit})`,
+    );
   }
-  if (bucket.notes.length) parts.push(plural(bucket.notes.length, 'note'));
-  if (bucket.habits.length) parts.push(plural(bucket.habits.length, 'habit'));
-  if (bucket.blockCount) parts.push(plural(bucket.blockCount, 'planned block'));
+  if (bucket.notes.length) {
+    parts.push(pluralWord(bucket.notes.length, 'note', 'notes', locale));
+  }
+  if (bucket.habits.length) {
+    parts.push(pluralWord(bucket.habits.length, 'habit', 'habits', locale));
+  }
+  if (bucket.blockCount) {
+    parts.push(pluralWord(bucket.blockCount, 'planned block', 'planned blocks', locale));
+  }
 
-  let why = `Anchored by ${joinWithAnd(parts)}.`;
+  let why = `${localizationWord('Anchored by', locale)} ${joinWithAnd(parts, locale)}.`;
   const explicit = bucket.notes.find((note) => note.explicit) ?? bucket.notes[0];
   if (explicit) {
-    why += ` Your notes name it: “${truncate(explicit.text, 110)}”`;
+    why += ` ${localizationWord('Your notes name it:', locale)} “${truncate(explicit.text, 110)}”`;
   } else if (bucket.theme.shallow) {
-    why += ' Batching it protects deep-work hours from fragmentation.';
+    why += ` ${localizationWord('Batching it protects deep-work hours from fragmentation.', locale)}`;
   } else if (bucket.theme.fallback) {
-    why += ' These open commitments do not fit a named theme yet, so they are grouped by leverage.';
+    why += ` ${localizationWord('These open commitments do not fit a named theme yet, so they are grouped by leverage.', locale)}`;
   } else if (bucket.theme.domain === 'personal') {
-    why += ' Protecting time for it keeps personal priorities from being crowded out by work.';
+    why += ` ${localizationWord('Protecting time for it keeps personal priorities from being crowded out by work.', locale)}`;
   } else {
-    why +=
-      ' Protecting time for it keeps your highest-leverage work moving before shallow tasks fill the day.';
+    why += ` ${localizationWord('Protecting time for it keeps your highest-leverage work moving before shallow tasks fill the day.', locale)}`;
   }
   return why;
 }
@@ -1424,7 +1452,12 @@ interface CandidateSeed {
   goal: Goal;
 }
 
-function buildCandidate(bucket: ThemeBucket, today: string, nowIso: string): CandidateSeed {
+function buildCandidate(
+  bucket: ThemeBucket,
+  today: string,
+  nowIso: string,
+  locale: SupportedLocale = getActiveLocale(),
+): CandidateSeed {
   const frequency = deriveFrequency(bucket, today);
   const deadline = latestFutureDeadline(bucket.openTasks, today);
   const endDate = deadline ?? addDaysToKey(today, horizonFor(frequency.cadence));
@@ -1446,7 +1479,7 @@ function buildCandidate(bucket: ThemeBucket, today: string, nowIso: string): Can
   const goal: Goal = {
     id: `extracted-${bucket.theme.id}`,
     name: bucket.theme.name,
-    why: whyFor(bucket),
+    why: whyFor(bucket, locale),
     domain: bucket.theme.domain,
     startDate: today,
     endDate,
@@ -1505,13 +1538,14 @@ export function extractGoals(input: GoalExtractionInput): GoalExtractionResult {
   const today = localDateKey(now);
   const maxGoals = clamp(Math.round(input.maxGoals ?? 6), 1, 12);
   const windowDays = 30;
+  const locale = input.locale ?? getActiveLocale();
 
   const buckets = collectEvidence(input, today);
   const seeds: CandidateSeed[] = [];
   for (const bucket of buckets.values()) {
     if (bucket.theme.fallback && bucket.openTasks.length === 0) continue;
     if (evidenceScore(bucket) < 1.5) continue;
-    seeds.push(buildCandidate(bucket, today, nowIso));
+    seeds.push(buildCandidate(bucket, today, nowIso, locale));
   }
 
   const selected = selectSeeds(seeds, maxGoals);
@@ -1519,7 +1553,7 @@ export function extractGoals(input: GoalExtractionInput): GoalExtractionResult {
   const scored = selected.map((seed) => {
     const linkedOpenTasks = seed.bucket.openTasks;
     const score = priorityScore(seed.goal, { linkedOpenTasks, today });
-    const reason = priorityReason(seed.goal, { linkedOpenTasks, today });
+    const reason = priorityReason(seed.goal, { linkedOpenTasks, today, locale });
     return { seed, score, reason };
   });
   scored.sort(
@@ -1582,14 +1616,13 @@ export function extractGoals(input: GoalExtractionInput): GoalExtractionResult {
       focusBlocks,
     },
     focusAlignment,
-    alignmentGrade: candidates.length > 0 ? alignmentGrade(focusAlignment) : 'No signal',
+    alignmentGrade: candidates.length > 0 ? alignmentGrade(focusAlignment, locale) : 'No signal',
     alignmentReading:
       candidates.length > 0
-        ? alignmentReading(focusAlignment)
+        ? alignmentReading(focusAlignment, locale)
         : 'Not enough signals yet. Add tasks, finish focus sessions, write journal notes or paste an activity log to measure focus alignment.',
     immediatePriorities,
     windowDays,
   };
-  const locale = input.locale ?? getActiveLocale();
   return locale === 'en-US' ? result : localizeGoalExtractionResult(result, locale);
 }

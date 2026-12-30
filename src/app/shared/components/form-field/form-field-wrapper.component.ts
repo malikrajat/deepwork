@@ -16,63 +16,8 @@ import { FieldState } from '@angular/forms/signals';
 @Component({
   selector: 'app-form-field',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="form-field-wrapper" [class.has-error]="showError()" [class.is-hidden]="fieldState()?.hidden()">
-      @if (label()) {
-        <label class="field-label">{{ label() }}</label>
-      }
-      <div class="field-input">
-        <ng-content />
-      </div>
-      @if (showError()) {
-        <div class="field-errors" role="alert" aria-live="polite">
-          @for (error of fieldState()!.errors(); track error.kind) {
-            <span class="error-message">{{ error.message ?? error.kind }}</span>
-          }
-        </div>
-      }
-      @if (hint()) {
-        <span class="field-hint">{{ hint() }}</span>
-      }
-    </div>
-  `,
-  styles: [`
-    :host { display: block; }
-    .form-field-wrapper { display: flex; flex-direction: column; gap: 4px; }
-    .form-field-wrapper.is-hidden { display: none; }
-    .field-label {
-      font-size: 13px; font-weight: 600; color: var(--color-text-muted);
-      text-transform: uppercase; letter-spacing: 0.05em;
-    }
-    .field-input { display: flex; flex-direction: column; }
-    .field-errors { display: flex; flex-direction: column; gap: 2px; }
-    .error-message {
-      font-size: 12px; color: #f87171; font-weight: 500;
-      animation: shake 0.3s ease-in-out;
-    }
-    .field-hint { font-size: 12px; color: var(--color-text-muted); }
-    .has-error ::ng-deep input,
-    .has-error ::ng-deep textarea,
-    .has-error ::ng-deep select {
-      border-color: rgba(248, 113, 113, 0.5) !important;
-    }
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-2px); }
-      75% { transform: translateX(2px); }
-    }
-
-    /* A validation message can quote the value it rejected — an address, a
-       filename — and an error kind can be a single word with no space in it. This
-       wrapper is a flex item, so without 'min-width: 0' its minimum size is that
-       word and it holds the column it sits in open by however wide the word is;
-       the break rule is what lets the message use the width it has instead of
-       spilling out of it. */
-    @media (max-width: 640px) {
-      .form-field-wrapper { min-width: 0; }
-      .error-message { overflow-wrap: anywhere; }
-    }
-  `]
+  templateUrl: './form-field-wrapper.component.html',
+  styleUrl: './form-field-wrapper.component.css',
 })
 export class FormFieldWrapperComponent {
   readonly label = input<string>('');

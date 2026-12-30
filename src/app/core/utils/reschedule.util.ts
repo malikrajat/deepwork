@@ -66,8 +66,14 @@ const MONTH_SHORT = [
 ] as const;
 
 /** `17 Dec` — compact deterministic day label. */
-export function formatDayShort(key: string): string {
+export function formatDayShort(key: string, locale: SupportedLocale = 'en-US'): string {
   if (!isValidDayKey(key)) return '—';
+  if (locale !== 'en-US') {
+    const [year, month, day] = key.split('-').map(Number);
+    return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(
+      new Date(year, month - 1, day),
+    );
+  }
   const [, month, day] = key.split('-');
   return `${Number(day)} ${MONTH_SHORT[Number(month) - 1] ?? ''}`.trim();
 }

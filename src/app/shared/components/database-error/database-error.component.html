@@ -1,0 +1,51 @@
+@if (db.failure(); as failure) {
+  <div class="db-error-layer">
+    <section class="db-error-card" role="alertdialog" aria-labelledby="db-error-title">
+      <div class="db-error-icon" aria-hidden="true">
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+          <path
+            d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+          />
+        </svg>
+      </div>
+
+      <h2 class="db-error-title" id="db-error-title">DeepWork did not open your data</h2>
+
+      <p class="db-error-lead">
+        Your database is still on disk, exactly where it was. DeepWork has not deleted, replaced or
+        changed it — it stopped instead, because the only other thing it could do is start over with
+        an empty database, and that would have thrown your tasks away.
+      </p>
+
+      <dl class="db-error-facts">
+        <dt>File</dt>
+        <dd>{{ failure.report.path }}</dd>
+        <dt>What DeepWork found</dt>
+        <dd>{{ failure.reason || failure.report.unreadable }}</dd>
+      </dl>
+
+      <p class="db-error-advice">
+        A copy of the database as it was before this launch is in a
+        <strong>backups</strong> folder beside that file, named with the date and time. If the file
+        itself looks wrong, that copy is the place to start: move the damaged one out of the way and
+        put a backup in its place, keeping the same name.
+      </p>
+
+      <p class="db-error-advice">
+        Either way, keep the damaged file. It is the only copy of what is in it, and it can often
+        still be read by hand.
+      </p>
+    </section>
+  </div>
+}

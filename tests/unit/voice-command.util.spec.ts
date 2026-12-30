@@ -57,9 +57,7 @@ describe('spoken punctuation and formatting commands', () => {
     expect(applySpokenPunctuation('hola coma cómo estás signo de interrogación').text).toBe(
       'hola, cómo estás?',
     );
-    expect(applySpokenPunctuation('नमस्ते अल्पविराम कैसे हो प्रश्न चिह्न').text).toBe(
-      'नमस्ते, कैसे हो?',
-    );
+    expect(applySpokenPunctuation('नमस्ते अल्पविराम कैसे हो प्रश्न चिह्न').text).toBe('नमस्ते, कैसे हो?');
     expect(applySpokenPunctuation('こんにちは 読点 元気 疑問符').text).toBe('こんにちは, 元気?');
     expect(applySpokenPunctuation('bonjour virgule ça va point final').text).toBe(
       'bonjour, ça va.',

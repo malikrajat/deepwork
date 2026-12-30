@@ -1,0 +1,1869 @@
+<app-page-header
+  [eyebrow]="i18n.t('pages.progress.eyebrow', 'Progress & velocity')"
+  [title]="i18n.t('pages.progress.title', 'Progress & adaptive rescheduling')"
+  [subtitle]="
+    i18n.t(
+      'pages.progress.subtitle',
+      'Roll up progress across goals, tasks and subtasks, compare actual velocity with planned targets, project future finish dates, and adapt schedules around disruptions with proactive check-ins, tailored routines and evidence-based tips.'
+    )
+  "
+>
+  <div class="header-stats">
+    <div class="stat-pill">
+      <span class="stat-value">{{ macro().totalDeepWorkHours }}h</span>
+      <span class="stat-label">{{ i18n.t('pages.progress.header.deepWork') }}</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-value">{{ macro().completionRate }}%</span>
+      <span class="stat-label">{{ i18n.t('pages.progress.header.complete') }}</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-value">{{ macro().activeGoals }}</span>
+      <span class="stat-label">{{ i18n.t('pages.progress.header.activeGoals') }}</span>
+    </div>
+    <a class="btn" routerLink="/breakdown">
+      <app-icon name="tasks" [size]="14" />
+      {{ i18n.t('pages.progress.header.breakdown') }}
+    </a>
+    <a class="btn btn-primary" routerLink="/analytics">
+      <app-icon name="chart" [size]="14" />
+      {{ i18n.t('pages.progress.header.analytics') }}
+    </a>
+  </div>
+</app-page-header>
+
+<section class="legend animate-fade-in" [attr.aria-label]="i18n.t('pages.progress.legend.aria')">
+  <span class="legend-title">{{ i18n.t('pages.progress.legend.title') }}</span>
+  <ul class="legend-list">
+    @for (chip of statusLegend; track chip.key) {
+      <li>
+        <span [class]="'progress-chip status-' + chip.key" [title]="statusDescription(chip.key)">
+          <span class="chip-shape" aria-hidden="true"></span>{{ statusLabel(chip.key) }}
+        </span>
+      </li>
+    }
+  </ul>
+</section>
+
+@if (notice()) {
+  <p class="notice" role="status">{{ notice() }}</p>
+}
+
+<nav class="chip-row" [attr.aria-label]="i18n.t('pages.progress.nav.aria')">
+  <button class="chip-link" type="button" (click)="jumpTo('progress-macro')">
+    {{ i18n.t('pages.progress.nav.macro') }}
+  </button>
+  <button class="chip-link" type="button" (click)="jumpTo('progress-velocity')">
+    {{ i18n.t('pages.progress.nav.velocity') }}
+  </button>
+  <button class="chip-link" type="button" (click)="jumpTo('progress-projections')">
+    {{ i18n.t('pages.progress.nav.projections') }}
+  </button>
+  <button class="chip-link" type="button" (click)="jumpTo('progress-micro')">
+    {{ i18n.t('pages.progress.nav.micro') }}
+  </button>
+  <button class="chip-link" type="button" (click)="jumpTo('progress-coach')">
+    {{ i18n.t('pages.progress.nav.coach') }}
+  </button>
+  <button class="chip-link" type="button" (click)="jumpTo('progress-reschedule')">
+    {{ i18n.t('pages.progress.nav.reschedule') }}
+  </button>
+  <button class="chip-link" type="button" (click)="jumpTo('progress-tailoring')">
+    {{ i18n.t('pages.progress.nav.tailoring') }}
+  </button>
+</nav>
+
+<details class="panel guide" aria-labelledby="progress-guide-title">
+  <summary class="guide-summary">
+    <span class="guide-title" id="progress-guide-title">
+      {{ i18n.t('pages.progress.guide.title') }}
+    </span>
+    <span class="disclosure-meta">{{ i18n.t('pages.progress.guide.meta') }}</span>
+  </summary>
+  <div class="guide-body">
+    <ul class="guide-list">
+      <li>
+        <strong>{{ i18n.t('pages.progress.guide.rollupsTitle') }}</strong>
+        {{ i18n.t('pages.progress.guide.rollupsBody') }}
+      </li>
+      <li>
+        <strong>{{ i18n.t('pages.progress.guide.velocityTitle') }}</strong>
+        {{ i18n.t('pages.progress.guide.velocityBody') }}
+      </li>
+      <li>
+        <strong>{{ i18n.t('pages.progress.guide.projectionsTitle') }}</strong>
+        {{ i18n.t('pages.progress.guide.projectionsBody') }}
+      </li>
+      <li>
+        <strong>{{ i18n.t('pages.progress.guide.rescheduleTitle') }}</strong>
+        {{ i18n.t('pages.progress.guide.rescheduleBody') }}
+      </li>
+      <li>
+        <strong>{{ i18n.t('pages.progress.guide.notificationsTitle') }}</strong>
+        {{ i18n.t('pages.progress.guide.notificationsBody') }}
+      </li>
+    </ul>
+  </div>
+</details>
+
+<!-- ── Macro analytics & charts ─────────────────────────────────────── -->
+<section id="progress-macro" aria-labelledby="progress-macro-title">
+  <div class="section-head">
+    <h2 class="section-title" id="progress-macro-title">
+      {{ i18n.t('pages.progress.macro.title') }}
+    </h2>
+    <span class="section-note">{{ i18n.t('pages.progress.macro.note') }}</span>
+  </div>
+
+  <div class="kpi-grid" role="group" [attr.aria-label]="i18n.t('pages.progress.macro.gridAria')">
+    <article class="kpi-card">
+      <span class="kpi-label">{{ i18n.t('pages.progress.macro.totalDeepWork') }}</span>
+      <span class="kpi-value">{{ macro().totalDeepWorkHours }}h</span>
+      <span class="kpi-hint">
+        {{
+          i18n.t('pages.progress.macro.totalHint', {
+            minutes: macro().totalDeepWorkMinutes,
+            count: macro().totalFocusSessions,
+          })
+        }}
+      </span>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">{{ i18n.t('pages.progress.macro.completionRate') }}</span>
+      <span class="kpi-value">{{ macro().completionRate }}%</span>
+      <span class="kpi-hint">
+        {{
+          i18n.t('pages.progress.macro.completionHint', {
+            completedLeaves: macro().completedLeaves,
+            totalLeaves: macro().totalLeaves,
+            completedTasks: macro().completedTasks,
+            totalTasks: macro().totalTasks,
+          })
+        }}
+      </span>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">{{ i18n.t('pages.progress.macro.velocity') }}</span>
+      <span class="kpi-value">
+        {{ macro().overallVelocity.actualPerWeek
+        }}<span class="kpi-unit">{{ i18n.t('pages.progress.macro.velocityUnit') }}</span>
+      </span>
+      <span class="kpi-hint">
+        {{
+          i18n.t('pages.progress.macro.velocityHint', {
+            planned: macro().overallVelocity.plannedPerWeek,
+            variance:
+              macro().overallVelocity.variancePercent !== null
+                ? i18n.t('pages.progress.macro.variance', {
+                    value:
+                      (macro().overallVelocity.variancePercent! > 0 ? '+' : '') +
+                      macro().overallVelocity.variancePercent,
+                  })
+                : i18n.t('pages.progress.macro.noTargets'),
+          })
+        }}
+      </span>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">{{ i18n.t('pages.progress.macro.activeGoals') }}</span>
+      <span class="kpi-value">{{ macro().activeGoals }}</span>
+      <span class="kpi-hint">
+        {{
+          i18n.t('pages.progress.macro.activeGoalsHint', {
+            onTrack: macro().statusCounts['on-track'],
+            ahead: macro().statusCounts.ahead,
+            atRisk: macro().statusCounts['at-risk'],
+            behind: macro().statusCounts.behind,
+          })
+        }}
+      </span>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">{{ i18n.t('pages.progress.macro.consistency') }}</span>
+      <span class="kpi-value">{{
+        i18n.t('pages.progress.macro.streakValue', { days: macro().streakDays })
+      }}</span>
+      <span class="kpi-hint">
+        {{
+          i18n.t('pages.progress.macro.consistencyHint', {
+            days: macro().activeDaysLast30,
+            count: macro().activeDaysLast30,
+          })
+        }}
+      </span>
+    </article>
+    <article class="kpi-card">
+      <span class="kpi-label">{{ i18n.t('pages.progress.macro.focusQuality') }}</span>
+      <span class="kpi-value">{{ macro().interruptedShare }}%</span>
+      <span class="kpi-hint">
+        {{
+          i18n.t('pages.progress.macro.focusQualityHint', {
+            average: macro().averageSessionMinutes,
+            count: macro().appliedRescheduleCount,
+          })
+        }}
+      </span>
+    </article>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3 class="panel-title">{{ i18n.t('pages.progress.charts.panelTitle') }}</h3>
+      <span class="panel-note">{{ i18n.t('pages.progress.charts.panelNote') }}</span>
+    </div>
+
+    <div class="chart-grid">
+      <article class="chart-card">
+        <h4 class="chart-title">
+          {{ i18n.t('pages.progress.charts.completedTitle') }}
+          <span class="title-note">{{ i18n.t('pages.progress.charts.allUnitsNote') }}</span>
+        </h4>
+        @if (charts().completionPie.length > 0) {
+          <div class="donut-wrap">
+            <svg
+              class="donut"
+              viewBox="0 0 42 42"
+              role="img"
+              [attr.aria-label]="i18n.t('pages.progress.charts.completedAria')"
+            >
+              <circle
+                class="donut-track"
+                cx="21"
+                cy="21"
+                r="15.9155"
+                fill="none"
+                stroke-width="5"
+                pathLength="100"
+              />
+              @for (slice of charts().completionPie; track slice.key) {
+                <circle
+                  class="donut-slice"
+                  cx="21"
+                  cy="21"
+                  r="15.9155"
+                  fill="none"
+                  stroke-width="5"
+                  pathLength="100"
+                  [attr.stroke]="slice.color"
+                  [attr.stroke-dasharray]="slice.percent + ' ' + (100 - slice.percent)"
+                  [attr.stroke-dashoffset]="-slice.offset"
+                  transform="rotate(-90 21 21)"
+                />
+              }
+              <text x="21" y="21.6" text-anchor="middle" class="donut-total" font-size="6">
+                {{ macro().completionRate }}%
+              </text>
+              <text x="21" y="25.8" text-anchor="middle" class="donut-caption" font-size="3">
+                {{ i18n.t('pages.progress.charts.completeCaption') }}
+              </text>
+            </svg>
+            <ul class="pie-legend">
+              @for (slice of charts().completionPie; track slice.key) {
+                <li class="legend-item">
+                  <span
+                    class="legend-swatch"
+                    [style.background]="slice.color"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="legend-copy">{{ slice.label }}</span>
+                  <span class="legend-value">{{ slice.display }} · {{ slice.percent }}%</span>
+                </li>
+              }
+            </ul>
+          </div>
+        } @else {
+          <p class="empty-note">{{ i18n.t('pages.progress.charts.completedEmpty') }}</p>
+        }
+      </article>
+
+      <article class="chart-card">
+        <h4 class="chart-title">
+          {{ i18n.t('pages.progress.charts.statusTitle') }}
+          <span class="title-note">{{ i18n.t('pages.progress.charts.velocityHealth') }}</span>
+        </h4>
+        @if (charts().statusPie.length > 0) {
+          <div class="donut-wrap">
+            <svg
+              class="donut"
+              viewBox="0 0 42 42"
+              role="img"
+              [attr.aria-label]="i18n.t('pages.progress.charts.statusAria')"
+            >
+              <circle
+                class="donut-track"
+                cx="21"
+                cy="21"
+                r="15.9155"
+                fill="none"
+                stroke-width="5"
+                pathLength="100"
+              />
+              @for (slice of charts().statusPie; track slice.key) {
+                <circle
+                  class="donut-slice"
+                  cx="21"
+                  cy="21"
+                  r="15.9155"
+                  fill="none"
+                  stroke-width="5"
+                  pathLength="100"
+                  [attr.stroke]="slice.color"
+                  [attr.stroke-dasharray]="slice.percent + ' ' + (100 - slice.percent)"
+                  [attr.stroke-dashoffset]="-slice.offset"
+                  transform="rotate(-90 21 21)"
+                />
+              }
+              <text x="21" y="21.6" text-anchor="middle" class="donut-total" font-size="6">
+                {{ macro().totalGoals }}
+              </text>
+              <text x="21" y="25.8" text-anchor="middle" class="donut-caption" font-size="3">
+                {{ i18n.t('pages.progress.charts.goalsCaption') }}
+              </text>
+            </svg>
+            <ul class="pie-legend">
+              @for (slice of charts().statusPie; track slice.key) {
+                <li class="legend-item">
+                  <span
+                    class="legend-swatch"
+                    [style.background]="slice.color"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="legend-copy">{{ slice.label }}</span>
+                  <span class="legend-value">{{ slice.display }} · {{ slice.percent }}%</span>
+                </li>
+              }
+            </ul>
+          </div>
+        } @else {
+          <p class="empty-note">{{ i18n.t('pages.progress.charts.statusEmpty') }}</p>
+        }
+      </article>
+
+      <article class="chart-card">
+        <h4 class="chart-title">
+          {{ i18n.t('pages.progress.charts.allocationTitle') }}
+          <span class="title-note">{{ i18n.t('pages.progress.charts.allocationNote') }}</span>
+        </h4>
+        @if (charts().timeAllocationPie.length > 0) {
+          <div class="donut-wrap">
+            <svg
+              class="donut"
+              viewBox="0 0 42 42"
+              role="img"
+              [attr.aria-label]="i18n.t('pages.progress.charts.allocationAria')"
+            >
+              <circle
+                class="donut-track"
+                cx="21"
+                cy="21"
+                r="15.9155"
+                fill="none"
+                stroke-width="5"
+                pathLength="100"
+              />
+              @for (slice of charts().timeAllocationPie; track slice.key) {
+                <circle
+                  class="donut-slice"
+                  cx="21"
+                  cy="21"
+                  r="15.9155"
+                  fill="none"
+                  stroke-width="5"
+                  pathLength="100"
+                  [attr.stroke]="slice.color"
+                  [attr.stroke-dasharray]="slice.percent + ' ' + (100 - slice.percent)"
+                  [attr.stroke-dashoffset]="-slice.offset"
+                  transform="rotate(-90 21 21)"
+                />
+              }
+              <text x="21" y="21.6" text-anchor="middle" class="donut-total" font-size="6">
+                {{ formatDuration(macro().plannedMinutes) }}
+              </text>
+              <text x="21" y="25.8" text-anchor="middle" class="donut-caption" font-size="3">
+                {{ i18n.t('pages.progress.charts.plannedCaption') }}
+              </text>
+            </svg>
+            <ul class="pie-legend">
+              @for (slice of charts().timeAllocationPie; track slice.key) {
+                <li class="legend-item">
+                  <span
+                    class="legend-swatch"
+                    [style.background]="slice.color"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="legend-copy">{{ slice.label }}</span>
+                  <span class="legend-value">{{ slice.display }} · {{ slice.percent }}%</span>
+                </li>
+              }
+            </ul>
+          </div>
+        } @else {
+          <p class="empty-note">{{ i18n.t('pages.progress.charts.allocationEmpty') }}</p>
+        }
+      </article>
+    </div>
+
+    <div class="two-col">
+      <article class="chart-card">
+        <h4 class="chart-title">
+          {{ i18n.t('pages.progress.charts.weeklyTitle') }}
+          <span class="title-note">{{ i18n.t('pages.progress.charts.weeklyNote') }}</span>
+        </h4>
+        <div
+          class="bar-chart"
+          role="img"
+          [attr.aria-label]="i18n.t('pages.progress.charts.weeklyAria')"
+        >
+          @for (bar of charts().weeklyDeepWorkBars; track bar.key) {
+            <div
+              class="bar-col"
+              [class.is-current]="bar.highlight"
+              [title]="bar.label + ': ' + bar.display"
+            >
+              <span class="bar-value">{{ bar.display }}</span>
+              <span class="bar-fill" [style.height.%]="bar.percent"></span>
+              <span class="bar-label">{{ bar.label }}</span>
+            </div>
+          }
+        </div>
+      </article>
+
+      <article class="chart-card">
+        <h4 class="chart-title">
+          {{ i18n.t('pages.progress.charts.velocityTitle') }}
+          <span class="title-note">{{ i18n.t('pages.progress.charts.velocityNote') }}</span>
+        </h4>
+        <div
+          class="bar-chart"
+          role="img"
+          [attr.aria-label]="i18n.t('pages.progress.charts.velocityAria')"
+        >
+          @for (bar of charts().velocityBars; track bar.key) {
+            <div
+              class="bar-col"
+              [class.is-current]="bar.highlight"
+              [title]="bar.label + ': ' + bar.display + ' · ' + bar.secondaryDisplay"
+            >
+              <span class="bar-value">{{ bar.display }}</span>
+              <span class="bar-pair">
+                <span class="bar-fill plan" [style.height.%]="bar.secondaryPercent ?? 0"></span>
+                <span class="bar-fill actual" [style.height.%]="bar.percent"></span>
+              </span>
+              <span class="bar-label">{{ bar.label }}</span>
+            </div>
+          }
+        </div>
+        <div class="bar-legend">
+          <span class="bar-key"
+            ><span class="bar-swatch actual"></span
+            >{{ i18n.t('pages.progress.charts.actualLegend') }}</span
+          >
+          <span class="bar-key"
+            ><span class="bar-swatch plan"></span
+            >{{ i18n.t('pages.progress.charts.plannedLegend') }}</span
+          >
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ── Velocity vs planned targets ──────────────────────────────────── -->
+<section id="progress-velocity" class="panel" aria-labelledby="progress-velocity-title">
+  <div class="panel-head">
+    <h2 class="panel-title" id="progress-velocity-title">
+      {{ i18n.t('pages.progress.velocity.title') }}
+    </h2>
+    <span class="panel-note">{{
+      i18n.t('pages.progress.velocity.note', { count: bottlenecks().length })
+    }}</span>
+  </div>
+
+  @if (dashboard().goals.length === 0) {
+    <p class="empty-note">
+      {{ i18n.t('pages.progress.velocity.emptyBefore')
+      }}<a routerLink="/goals">{{ i18n.t('pages.progress.velocity.goalsLink') }}</a
+      >{{ i18n.t('pages.progress.velocity.emptyMiddle')
+      }}<a routerLink="/breakdown">{{ i18n.t('pages.progress.velocity.breakdownLink') }}</a
+      >{{ i18n.t('pages.progress.velocity.emptyAfter') }}
+    </p>
+  } @else {
+    <div class="velocity-grid">
+      @for (ga of dashboard().goals; track ga.goal.id) {
+        <article class="velocity-card">
+          <div class="entity-head">
+            <div class="entity-title-wrap">
+              <h3 class="entity-title">{{ ga.goal.name }}</h3>
+              <span class="entity-sub">{{
+                i18n.t('pages.progress.velocity.cardMeta', {
+                  start: ga.goal.startDate,
+                  end: ga.goal.endDate,
+                  completed: ga.entity.completedUnits,
+                  total: ga.entity.totalUnits,
+                  expected: ga.entity.expectedPercent,
+                })
+              }}</span>
+            </div>
+            <span [class]="'progress-chip status-' + ga.entity.status.key">
+              <span class="chip-shape" aria-hidden="true"></span
+              >{{ statusLabel(ga.entity.status.key) }}
+            </span>
+          </div>
+          <progress class="entity-progress" max="100" [value]="ga.entity.completionPercent">
+            {{ ga.entity.completionPercent }}%
+          </progress>
+          <dl class="stat-grid">
+            <div class="stat-box">
+              <dt>{{ i18n.t('pages.progress.velocity.plannedPace') }}</dt>
+              <dd>{{ ga.entity.velocity.plannedPerWeek }}/wk</dd>
+            </div>
+            <div class="stat-box">
+              <dt>{{ i18n.t('pages.progress.velocity.actualPace') }}</dt>
+              <dd>{{ ga.entity.velocity.actualPerWeek }}/wk</dd>
+            </div>
+            <div class="stat-box">
+              <dt>{{ i18n.t('pages.progress.velocity.variance') }}</dt>
+              <dd>
+                @if (ga.entity.velocity.variancePercent !== null) {
+                  {{ ga.entity.velocity.variancePercent > 0 ? '+' : ''
+                  }}{{ ga.entity.velocity.variancePercent }}%
+                } @else {
+                  —
+                }
+              </dd>
+            </div>
+            <div class="stat-box">
+              <dt>{{ i18n.t('pages.progress.velocity.progressExpected') }}</dt>
+              <dd>{{ ga.entity.completionPercent }}% / {{ ga.entity.expectedPercent }}%</dd>
+            </div>
+            <div class="stat-box">
+              <dt>{{ i18n.t('pages.progress.velocity.projectedFinish') }}</dt>
+              <dd>{{ ga.entity.forecast.projectedDate ?? '—' }}</dd>
+            </div>
+            <div class="stat-box">
+              <dt>{{ i18n.t('pages.progress.velocity.targetVariance') }}</dt>
+              <dd>{{ formatVarianceDays(ga.entity.forecast.varianceDays) }}</dd>
+            </div>
+          </dl>
+          @if (ga.entity.bottleneck) {
+            <p class="bottleneck-line">{{ ga.entity.bottleneck }}</p>
+          }
+          <details class="sub-details">
+            <summary>
+              {{
+                i18n.t('pages.progress.velocity.weeklyDetails', {
+                  trend: ga.entity.velocity.trend,
+                })
+              }}
+            </summary>
+            <ul class="week-velocity-list">
+              @for (period of ga.entity.velocity.weekly; track period.key) {
+                <li>
+                  <span class="week-name">{{ period.label }}</span>
+                  <span class="week-bars" aria-hidden="true">
+                    <span
+                      class="mini-bar plan"
+                      [style.width.%]="miniPercent(period.plannedUnits, ga.entity.velocity.weekly)"
+                    ></span>
+                    <span
+                      class="mini-bar actual"
+                      [style.width.%]="
+                        miniPercent(period.completedUnits, ga.entity.velocity.weekly)
+                      "
+                    ></span>
+                  </span>
+                  <span class="week-numbers">{{
+                    i18n.t('pages.progress.velocity.weekMeta', {
+                      completed: period.completedUnits,
+                      planned: period.plannedUnits,
+                      time: formatDuration(period.actualMinutes),
+                    })
+                  }}</span>
+                </li>
+              }
+            </ul>
+          </details>
+        </article>
+      }
+    </div>
+  }
+
+  <div class="bottleneck-block">
+    <h3 class="sub-title">{{ i18n.t('pages.progress.velocity.bottleneckTitle') }}</h3>
+    @if (bottlenecks().length > 0) {
+      <ul class="bottleneck-list">
+        @for (entry of bottlenecks(); track entry.id) {
+          <li class="bottleneck" [attr.data-severity]="entry.severity">
+            <div class="bottleneck-head">
+              <span class="bottleneck-kind">{{ entry.kind }}</span>
+              <strong>{{ entry.entityName }}</strong>
+            </div>
+            <p class="bottleneck-msg">{{ entry.message }}</p>
+            <p class="bottleneck-suggestion">
+              <strong>{{ i18n.t('pages.progress.velocity.suggestion') }}</strong>
+              {{ entry.suggestion }}
+            </p>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty-note">{{ i18n.t('pages.progress.velocity.bottlenecksEmpty') }}</p>
+    }
+  </div>
+</section>
+
+<!-- ── Future velocity-based projections ────────────────────────────── -->
+<section id="progress-projections" class="panel" aria-labelledby="progress-projections-title">
+  <div class="panel-head">
+    <h2 class="panel-title" id="progress-projections-title">
+      {{ i18n.t('pages.progress.projections.title') }}
+    </h2>
+    <span class="panel-note">{{ i18n.t('pages.progress.projections.note') }}</span>
+  </div>
+  @if (dashboard().goals.length === 0) {
+    <p class="empty-note">{{ i18n.t('pages.progress.projections.empty') }}</p>
+  } @else {
+    <div class="forecast-list">
+      @for (ga of dashboard().goals; track ga.goal.id) {
+        <article class="forecast-row" [attr.data-status]="ga.entity.status.key">
+          <div class="forecast-main">
+            <div class="entity-head">
+              <h3 class="entity-title">{{ ga.goal.name }}</h3>
+              <span [class]="'progress-chip status-' + ga.entity.status.key">
+                <span class="chip-shape" aria-hidden="true"></span
+                >{{ statusLabel(ga.entity.status.key) }}
+              </span>
+            </div>
+            <p class="forecast-meta">
+              {{
+                i18n.t('pages.progress.projections.meta', {
+                  target: ga.entity.targetDate ?? '—',
+                  projected: ga.entity.forecast.projectedDate ?? '—',
+                  variance: formatVarianceDays(ga.entity.forecast.varianceDays),
+                  confidence: ga.entity.forecast.confidence,
+                })
+              }}
+            </p>
+            <p class="forecast-rec">{{ ga.entity.forecast.recommendation }}</p>
+          </div>
+          <dl class="forecast-numbers">
+            <div>
+              <dt>{{ i18n.t('pages.progress.projections.neededPerWeek') }}</dt>
+              <dd>{{ ga.entity.forecast.requiredPerWeek }}</dd>
+            </div>
+            <div>
+              <dt>{{ i18n.t('pages.progress.projections.actualPerWeek') }}</dt>
+              <dd>{{ ga.entity.forecast.actualPerWeek }}</dd>
+            </div>
+            <div>
+              <dt>{{ i18n.t('pages.progress.projections.byTarget') }}</dt>
+              <dd>{{ ga.entity.forecast.projectedCompletionPercent }}%</dd>
+            </div>
+          </dl>
+        </article>
+      }
+    </div>
+  }
+</section>
+
+<!-- ── Unified macro & micro dashboard ──────────────────────────────── -->
+<section id="progress-micro" class="panel" aria-labelledby="progress-micro-title">
+  <div class="panel-head">
+    <h2 class="panel-title" id="progress-micro-title">
+      {{ i18n.t('pages.progress.micro.title') }}
+    </h2>
+    <span class="panel-note">{{ i18n.t('pages.progress.micro.note') }}</span>
+  </div>
+
+  <h3 class="sub-title">{{ i18n.t('pages.progress.micro.goalsTitle') }}</h3>
+  @if (dashboard().goals.length === 0) {
+    <p class="empty-note">{{ i18n.t('pages.progress.micro.goalsEmpty') }}</p>
+  } @else {
+    <div class="entity-list">
+      @for (ga of dashboard().goals; track ga.goal.id) {
+        <details class="entity-card" [class.is-done]="ga.entity.done">
+          <summary class="entity-summary">
+            <span class="entity-summary-main">
+              <span class="kind-badge" data-kind="goal">{{
+                i18n.t('pages.progress.micro.kind.goal')
+              }}</span>
+              <span class="entity-name">{{ ga.goal.name }}</span>
+              <span class="entity-meta">
+                {{
+                  i18n.t('pages.progress.micro.entityMeta', {
+                    percent: ga.entity.completionPercent,
+                    completed: ga.entity.completedUnits,
+                    total: ga.entity.totalUnits,
+                    actual: formatDuration(ga.entity.actualMinutes),
+                    planned: formatDuration(ga.entity.plannedMinutes),
+                  })
+                }}
+              </span>
+            </span>
+            <span [class]="'progress-chip status-' + ga.entity.status.key">
+              <span class="chip-shape" aria-hidden="true"></span
+              >{{ statusLabel(ga.entity.status.key) }}
+            </span>
+          </summary>
+          <div class="entity-body">
+            <dl class="metric-grid">
+              <div class="metric-box">
+                <dt>{{ i18n.t('pages.progress.micro.cumulativeTime') }}</dt>
+                <dd>{{ formatDuration(ga.entity.actualMinutes) }}</dd>
+                <span class="metric-note">{{ i18n.t('pages.progress.micro.allTimeNote') }}</span>
+              </div>
+              <div class="metric-box">
+                <dt>{{ i18n.t('pages.progress.micro.breakdownEfficiency') }}</dt>
+                <dd>
+                  {{
+                    ga.entity.breakdownEfficiency !== null
+                      ? ga.entity.breakdownEfficiency + '%'
+                      : '—'
+                  }}
+                </dd>
+                <span class="metric-note">{{ i18n.t('pages.progress.micro.efficiencyNote') }}</span>
+              </div>
+              <div class="metric-box">
+                <dt>{{ i18n.t('pages.progress.micro.individualVelocity') }}</dt>
+                <dd>{{ ga.entity.velocity.actualPerWeek }}/wk</dd>
+                <span class="metric-note">{{
+                  i18n.t('pages.progress.micro.plannedNote', {
+                    planned: ga.entity.velocity.plannedPerWeek,
+                  })
+                }}</span>
+              </div>
+              <div class="metric-box">
+                <dt>{{ i18n.t('pages.progress.micro.projection') }}</dt>
+                <dd>{{ ga.entity.forecast.projectedDate ?? '—' }}</dd>
+                <span class="metric-note">{{
+                  i18n.t('pages.progress.micro.confidence', {
+                    variance: formatVarianceDays(ga.entity.forecast.varianceDays),
+                    confidence: ga.entity.forecast.confidence,
+                  })
+                }}</span>
+              </div>
+            </dl>
+            <p class="forecast-rec">{{ ga.entity.forecast.recommendation }}</p>
+
+            <div class="bucket-block">
+              <h4 class="bucket-title">
+                {{ i18n.t('pages.progress.micro.weeklyCumulative') }}
+                <span class="title-note">{{
+                  i18n.t('pages.progress.micro.weeklyCumulativeNote')
+                }}</span>
+              </h4>
+              <div
+                class="bucket-bars"
+                role="img"
+                [attr.aria-label]="i18n.t('pages.progress.micro.weeklyGoalAria')"
+              >
+                @for (bucket of ga.entity.weekly; track bucket.key) {
+                  <div
+                    class="bucket-col"
+                    [title]="
+                      i18n.t('pages.progress.micro.weekTooltip', {
+                        label: bucket.label,
+                        minutes: formatDuration(bucket.minutes),
+                        cumulative: formatDuration(bucket.cumulativeMinutes),
+                      })
+                    "
+                  >
+                    <span
+                      class="bucket-fill"
+                      [style.height.%]="bucketPercent(bucket.cumulativeMinutes, ga.entity.weekly)"
+                    ></span>
+                    <span class="bucket-label">{{ bucket.label }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+            <div class="bucket-block">
+              <h4 class="bucket-title">
+                {{ i18n.t('pages.progress.micro.monthlyCumulative') }}
+                <span class="title-note">{{
+                  i18n.t('pages.progress.micro.monthlyCumulativeNote')
+                }}</span>
+              </h4>
+              <div
+                class="bucket-bars"
+                role="img"
+                [attr.aria-label]="i18n.t('pages.progress.micro.monthlyGoalAria')"
+              >
+                @for (bucket of ga.entity.monthly; track bucket.key) {
+                  <div
+                    class="bucket-col"
+                    [title]="
+                      i18n.t('pages.progress.micro.monthTooltip', {
+                        label: bucket.label,
+                        minutes: formatDuration(bucket.minutes),
+                        cumulative: formatDuration(bucket.cumulativeMinutes),
+                      })
+                    "
+                  >
+                    <span
+                      class="bucket-fill month"
+                      [style.height.%]="bucketPercent(bucket.cumulativeMinutes, ga.entity.monthly)"
+                    ></span>
+                    <span class="bucket-label">{{ bucket.label }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <h4 class="bucket-title">{{ i18n.t('pages.progress.micro.subtasksTitle') }}</h4>
+            <div class="item-list">
+              @for (item of ga.items; track item.id) {
+                <details
+                  class="entity-row"
+                  [class.is-done]="item.done"
+                  [attr.data-depth]="item.depth"
+                  [attr.data-kind]="item.kind"
+                >
+                  <summary class="item-summary">
+                    <span class="item-summary-main">
+                      <span class="kind-badge" [attr.data-kind]="item.kind">{{
+                        itemKindLabel(item.kind)
+                      }}</span>
+                      <span class="entity-name">{{ item.name }}</span>
+                      <span class="entity-meta">
+                        {{
+                          i18n.t('pages.progress.micro.itemMeta', {
+                            percent: item.completionPercent,
+                            completed: item.completedUnits,
+                            total: item.totalUnits,
+                            actual: formatDuration(item.actualMinutes),
+                            planned: formatDuration(item.plannedMinutes),
+                            start: item.startDate ?? '—',
+                            end: item.endDate ?? '—',
+                          })
+                        }}
+                      </span>
+                    </span>
+                    <span [class]="'progress-chip status-' + item.status.key">
+                      <span class="chip-shape" aria-hidden="true"></span
+                      >{{ statusLabel(item.status.key) }}
+                    </span>
+                  </summary>
+                  <div class="entity-row-body">
+                    <dl class="metric-grid">
+                      <div class="metric-box">
+                        <dt>{{ i18n.t('pages.progress.micro.cumulativeTime') }}</dt>
+                        <dd>{{ formatDuration(item.actualMinutes) }}</dd>
+                        <span class="metric-note">{{
+                          i18n.t('pages.progress.micro.plannedTimeNote', {
+                            time: formatDuration(item.plannedMinutes),
+                          })
+                        }}</span>
+                      </div>
+                      <div class="metric-box">
+                        <dt>{{ i18n.t('pages.progress.micro.breakdownEfficiency') }}</dt>
+                        <dd>
+                          {{
+                            item.breakdownEfficiency !== null ? item.breakdownEfficiency + '%' : '—'
+                          }}
+                        </dd>
+                        <span class="metric-note">{{
+                          i18n.t('pages.progress.micro.efficiencyShort')
+                        }}</span>
+                      </div>
+                      <div class="metric-box">
+                        <dt>{{ i18n.t('pages.progress.micro.individualVelocity') }}</dt>
+                        <dd>{{ item.velocity.actualPerWeek }}/wk</dd>
+                        <span class="metric-note">{{
+                          i18n.t('pages.progress.micro.velocityTrendNote', {
+                            planned: item.velocity.plannedPerWeek,
+                            trend: item.velocity.trend,
+                          })
+                        }}</span>
+                      </div>
+                      <div class="metric-box">
+                        <dt>{{ i18n.t('pages.progress.micro.projection') }}</dt>
+                        <dd>{{ item.forecast.projectedDate ?? '—' }}</dd>
+                        <span class="metric-note">{{
+                          i18n.t('pages.progress.micro.confidence', {
+                            variance: formatVarianceDays(item.forecast.varianceDays),
+                            confidence: item.forecast.confidence,
+                          })
+                        }}</span>
+                      </div>
+                    </dl>
+                    <p class="forecast-rec">{{ item.forecast.recommendation }}</p>
+                    <div class="mini-buckets">
+                      <div class="mini-bucket-group">
+                        <span class="mini-bucket-title">{{
+                          i18n.t('pages.progress.micro.weeklyShort')
+                        }}</span>
+                        <div
+                          class="bucket-bars compact"
+                          role="img"
+                          [attr.aria-label]="
+                            i18n.t('pages.progress.micro.weeklyItemAria', { name: item.name })
+                          "
+                        >
+                          @for (bucket of item.weekly; track bucket.key) {
+                            <div
+                              class="bucket-col"
+                              [title]="
+                                i18n.t('pages.progress.micro.itemTooltip', {
+                                  label: bucket.label,
+                                  minutes: formatDuration(bucket.minutes),
+                                  cumulative: formatDuration(bucket.cumulativeMinutes),
+                                })
+                              "
+                            >
+                              <span
+                                class="bucket-fill"
+                                [style.height.%]="
+                                  bucketPercent(bucket.cumulativeMinutes, item.weekly)
+                                "
+                              ></span>
+                              <span class="bucket-label">{{ bucket.label }}</span>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                      <div class="mini-bucket-group">
+                        <span class="mini-bucket-title">{{
+                          i18n.t('pages.progress.micro.monthlyShort')
+                        }}</span>
+                        <div
+                          class="bucket-bars compact"
+                          role="img"
+                          [attr.aria-label]="
+                            i18n.t('pages.progress.micro.monthlyItemAria', { name: item.name })
+                          "
+                        >
+                          @for (bucket of item.monthly; track bucket.key) {
+                            <div
+                              class="bucket-col"
+                              [title]="
+                                i18n.t('pages.progress.micro.itemTooltip', {
+                                  label: bucket.label,
+                                  minutes: formatDuration(bucket.minutes),
+                                  cumulative: formatDuration(bucket.cumulativeMinutes),
+                                })
+                              "
+                            >
+                              <span
+                                class="bucket-fill month"
+                                [style.height.%]="
+                                  bucketPercent(bucket.cumulativeMinutes, item.monthly)
+                                "
+                              ></span>
+                              <span class="bucket-label">{{ bucket.label }}</span>
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </details>
+              }
+            </div>
+          </div>
+        </details>
+      }
+    </div>
+  }
+
+  <h3 class="sub-title">{{ i18n.t('pages.progress.micro.tasksTitle') }}</h3>
+  @if (dashboard().tasks.length === 0) {
+    <p class="empty-note">{{ i18n.t('pages.progress.micro.tasksEmpty') }}</p>
+  } @else {
+    <div class="entity-list">
+      @for (ta of dashboard().tasks; track ta.task.id) {
+        <details class="entity-card" [class.is-done]="ta.entity.done">
+          <summary class="entity-summary">
+            <span class="entity-summary-main">
+              <span class="kind-badge" data-kind="task">{{
+                i18n.t('pages.progress.micro.kind.task')
+              }}</span>
+              <span class="entity-name">{{ ta.task.title }}</span>
+              <span class="entity-meta">
+                {{
+                  i18n.t('pages.progress.micro.taskMeta', {
+                    percent: ta.entity.completionPercent,
+                    actual: formatDuration(ta.entity.actualMinutes),
+                    planned: formatDuration(ta.entity.plannedMinutes),
+                    deadline: ta.task.deadline ?? i18n.t('pages.progress.micro.deadlineNone'),
+                  })
+                }}
+                @if (ta.entity.parentName) {
+                  {{
+                    i18n.t('pages.progress.micro.goalMeta', {
+                      parent: ta.entity.parentName,
+                    })
+                  }}
+                }
+              </span>
+            </span>
+            <span [class]="'progress-chip status-' + ta.entity.status.key">
+              <span class="chip-shape" aria-hidden="true"></span
+              >{{ statusLabel(ta.entity.status.key) }}
+            </span>
+          </summary>
+          <div class="entity-body">
+            <dl class="metric-grid">
+              <div class="metric-box">
+                <dt>{{ i18n.t('pages.progress.micro.cumulativeTime') }}</dt>
+                <dd>{{ formatDuration(ta.entity.actualMinutes) }}</dd>
+                <span class="metric-note">{{
+                  i18n.t('pages.progress.micro.plannedTimeNote', {
+                    time: formatDuration(ta.entity.plannedMinutes),
+                  })
+                }}</span>
+              </div>
+              <div class="metric-box">
+                <dt>{{ i18n.t('pages.progress.micro.breakdownEfficiency') }}</dt>
+                <dd>
+                  {{
+                    ta.entity.breakdownEfficiency !== null
+                      ? ta.entity.breakdownEfficiency + '%'
+                      : '—'
+                  }}
+                </dd>
+                <span class="metric-note">{{
+                  ta.entity.done
+                    ? i18n.t('pages.progress.micro.efficiencyDone')
+                    : i18n.t('pages.progress.micro.efficiencySoFar')
+                }}</span>
+              </div>
+              <div class="metric-box">
+                <dt>{{ i18n.t('pages.progress.micro.individualVelocity') }}</dt>
+                <dd>{{ ta.entity.velocity.actualPerWeek }}/wk</dd>
+                <span class="metric-note">{{
+                  i18n.t('pages.progress.micro.velocityTrendNote', {
+                    planned: ta.entity.velocity.plannedPerWeek,
+                    trend: ta.entity.velocity.trend,
+                  })
+                }}</span>
+              </div>
+              <div class="metric-box">
+                <dt>{{ i18n.t('pages.progress.micro.projection') }}</dt>
+                <dd>{{ ta.entity.forecast.projectedDate ?? '—' }}</dd>
+                <span class="metric-note">{{
+                  i18n.t('pages.progress.micro.confidence', {
+                    variance: formatVarianceDays(ta.entity.forecast.varianceDays),
+                    confidence: ta.entity.forecast.confidence,
+                  })
+                }}</span>
+              </div>
+            </dl>
+            <p class="forecast-rec">{{ ta.entity.forecast.recommendation }}</p>
+            <div class="mini-buckets">
+              <div class="mini-bucket-group">
+                <span class="mini-bucket-title">{{
+                  i18n.t('pages.progress.micro.weeklyCumulative')
+                }}</span>
+                <div
+                  class="bucket-bars compact"
+                  role="img"
+                  [attr.aria-label]="
+                    i18n.t('pages.progress.micro.weeklyItemAria', { name: ta.task.title })
+                  "
+                >
+                  @for (bucket of ta.entity.weekly; track bucket.key) {
+                    <div
+                      class="bucket-col"
+                      [title]="
+                        i18n.t('pages.progress.micro.itemTooltip', {
+                          label: bucket.label,
+                          minutes: formatDuration(bucket.minutes),
+                          cumulative: formatDuration(bucket.cumulativeMinutes),
+                        })
+                      "
+                    >
+                      <span
+                        class="bucket-fill"
+                        [style.height.%]="bucketPercent(bucket.cumulativeMinutes, ta.entity.weekly)"
+                      ></span>
+                      <span class="bucket-label">{{ bucket.label }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+              <div class="mini-bucket-group">
+                <span class="mini-bucket-title">{{
+                  i18n.t('pages.progress.micro.monthlyCumulative')
+                }}</span>
+                <div
+                  class="bucket-bars compact"
+                  role="img"
+                  [attr.aria-label]="
+                    i18n.t('pages.progress.micro.monthlyItemAria', { name: ta.task.title })
+                  "
+                >
+                  @for (bucket of ta.entity.monthly; track bucket.key) {
+                    <div
+                      class="bucket-col"
+                      [title]="
+                        i18n.t('pages.progress.micro.itemTooltip', {
+                          label: bucket.label,
+                          minutes: formatDuration(bucket.minutes),
+                          cumulative: formatDuration(bucket.cumulativeMinutes),
+                        })
+                      "
+                    >
+                      <span
+                        class="bucket-fill month"
+                        [style.height.%]="
+                          bucketPercent(bucket.cumulativeMinutes, ta.entity.monthly)
+                        "
+                      ></span>
+                      <span class="bucket-label">{{ bucket.label }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+      }
+    </div>
+  }
+</section>
+
+<!-- ── Proactive check-ins, routine & tips ──────────────────────────── -->
+<section id="progress-coach" aria-labelledby="progress-coach-title">
+  <div class="section-head">
+    <h2 class="section-title" id="progress-coach-title">
+      {{ i18n.t('pages.progress.coach.title') }}
+    </h2>
+    <span class="section-note">{{ i18n.t('pages.progress.coach.note') }}</span>
+  </div>
+
+  <div class="two-col">
+    <article class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">{{ i18n.t('pages.progress.coach.checkInsTitle') }}</h3>
+        <span class="panel-note">{{ i18n.t('pages.progress.coach.checkInsNote') }}</span>
+      </div>
+      <ul class="checkin-list">
+        @for (message of checkIns(); track message.id) {
+          <li class="checkin" [attr.data-tone]="message.tone">
+            <span class="checkin-kind">{{ message.kind }}</span>
+            <div class="checkin-body">
+              <strong>{{ message.title }}</strong>
+              <p>{{ message.body }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+    </article>
+
+    <article class="panel">
+      <div class="panel-head">
+        <h3 class="panel-title">{{ i18n.t('pages.progress.coach.routineTitle') }}</h3>
+        <span class="panel-note">{{ i18n.t('pages.progress.coach.routineNote') }}</span>
+      </div>
+      <ol class="routine-list">
+        @for (step of routine(); track step.key) {
+          <li class="routine-step" [attr.data-kind]="step.kind">
+            <span class="step-time">{{ step.time }}</span>
+            <div class="step-body">
+              <strong>{{ step.title }}</strong>
+              <p>{{ step.detail }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+    </article>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">
+      <h3 class="panel-title">{{ i18n.t('pages.progress.coach.tipsTitle') }}</h3>
+      <span class="panel-note">{{ i18n.t('pages.progress.coach.tipsNote') }}</span>
+    </div>
+    <div class="tip-grid">
+      @for (tip of tips(); track tip.id) {
+        <article class="tip-card">
+          <div class="tip-head">
+            <span class="tip-category">{{ categoryLabel(tip.category) }}</span>
+            <span class="tip-score">{{
+              i18n.t('pages.progress.coach.relevance', { score: tip.relevance })
+            }}</span>
+          </div>
+          <h4 class="tip-title">{{ tip.title }}</h4>
+          <p class="tip-summary">{{ tip.summary }}</p>
+          <p class="tip-reason">
+            <strong>{{ i18n.t('pages.progress.coach.whyNow') }}</strong> {{ tip.reason }}
+          </p>
+          <p class="tip-evidence">
+            <strong>{{ i18n.t('pages.progress.coach.evidence') }}</strong> {{ tip.evidence }}
+          </p>
+          <p class="tip-action">
+            <strong>{{ i18n.t('pages.progress.coach.tryIt') }}</strong> {{ tip.action }}
+          </p>
+        </article>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- ── Disruptions & adaptive rescheduling ──────────────────────────── -->
+<section id="progress-reschedule" class="panel" aria-labelledby="progress-reschedule-title">
+  <div class="panel-head">
+    <h2 class="panel-title" id="progress-reschedule-title">
+      {{ i18n.t('pages.progress.reschedule.title') }}
+    </h2>
+    <span class="panel-note">{{ i18n.t('pages.progress.reschedule.note') }}</span>
+  </div>
+
+  <form class="form-grid disruption-form" (submit)="submitDisruption($event)" novalidate>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.reschedule.disruptionType') }}</span>
+      <select [value]="disruptionKind()" (change)="onDisruptionKindInput($event)">
+        @for (option of disruptionKinds; track option.kind) {
+          <option [value]="option.kind" [selected]="option.kind === disruptionKind()">
+            {{ disruptionKindLabel(option.kind) }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.reschedule.label') }}</span>
+      <input
+        type="text"
+        maxlength="120"
+        [placeholder]="i18n.t('pages.progress.reschedule.labelPlaceholder')"
+        [value]="disruptionLabel()"
+        (input)="onDisruptionLabelInput($event)"
+      />
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.reschedule.startDate') }}</span>
+      <input type="date" [value]="disruptionStart()" (input)="onDisruptionStartInput($event)" />
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.reschedule.endDate') }}</span>
+      <input type="date" [value]="disruptionEnd()" (input)="onDisruptionEndInput($event)" />
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.reschedule.capacity') }}</span>
+      <input
+        type="number"
+        min="0"
+        max="100"
+        step="5"
+        [value]="disruptionCapacity()"
+        (input)="onDisruptionCapacityInput($event)"
+      />
+    </label>
+    <label class="field field-wide">
+      <span class="field-label">{{ i18n.t('pages.progress.reschedule.notes') }}</span>
+      <input
+        type="text"
+        maxlength="500"
+        [placeholder]="i18n.t('pages.progress.reschedule.notesPlaceholder')"
+        [value]="disruptionNotes()"
+        (input)="onDisruptionNotesInput($event)"
+      />
+    </label>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">
+        <app-icon name="plus" [size]="14" />
+        {{ i18n.t('pages.progress.reschedule.logDisruption') }}
+      </button>
+    </div>
+  </form>
+
+  @if (disruptions().length > 0) {
+    <ul class="disruption-list">
+      @for (entry of disruptions(); track entry.id) {
+        <li class="disruption-item">
+          <div class="disruption-main">
+            <strong>{{ entry.label }}</strong>
+            <span class="disruption-meta">
+              {{
+                i18n.t('pages.progress.reschedule.loggedMeta', {
+                  kind: disruptionKindLabel(entry.kind),
+                  start: formatDay(entry.startDate),
+                  end: formatDay(entry.endDate),
+                  capacity: entry.capacityPercent,
+                })
+              }}
+              @if (entry.notes) {
+                · {{ entry.notes }}
+              }
+            </span>
+          </div>
+          <button class="btn btn-sm btn-danger" type="button" (click)="removeDisruption(entry.id)">
+            {{ i18n.t('pages.progress.reschedule.remove') }}
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="empty-note">{{ i18n.t('pages.progress.reschedule.noDisruptions') }}</p>
+  }
+
+  @if (taskDeadlineShifts().length > 0) {
+    <div class="proposal-card">
+      <div class="proposal-head">
+        <h3 class="entity-title">{{ i18n.t('pages.progress.reschedule.slippedTitle') }}</h3>
+        <button class="btn btn-sm btn-primary" type="button" (click)="applyTaskDeadlineShifts()">
+          {{ i18n.t('pages.progress.reschedule.applyShifts') }}
+        </button>
+      </div>
+      <ul class="change-list">
+        @for (shift of taskDeadlineShifts(); track shift.taskId) {
+          <li class="change-row">
+            <div class="change-main">
+              <strong>{{ shift.title }}</strong>
+              <span class="change-dates"
+                >{{ shift.oldDeadline }} → {{ shift.newDeadline }} ({{
+                  shift.shiftDays > 0 ? '+' : ''
+                }}{{ shift.shiftDays }})</span
+              >
+              <span class="change-note">{{ shift.reason }}</span>
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <div class="section-head compact-head">
+    <h3 class="sub-title">{{ i18n.t('pages.progress.reschedule.proposalsTitle') }}</h3>
+    @if (rescheduleProposals().length > 0) {
+      <button class="btn btn-sm btn-primary" type="button" (click)="applyAllReschedules()">
+        {{ i18n.t('pages.progress.reschedule.applyAll') }}
+      </button>
+    }
+  </div>
+
+  @if (rescheduleProposals().length === 0) {
+    <p class="empty-note">{{ i18n.t('pages.progress.reschedule.noProposals') }}</p>
+  } @else {
+    <div class="proposal-list">
+      @for (proposal of rescheduleProposals(); track proposal.id) {
+        <article class="proposal-card">
+          <div class="proposal-head">
+            <div class="entity-title-wrap">
+              <h3 class="entity-title">{{ proposal.goalName }}</h3>
+              <span class="entity-sub">{{
+                i18n.t('pages.progress.reschedule.proposalMeta', {
+                  old: proposal.originalEndDate,
+                  new: proposal.newEndDate,
+                  slip: proposal.slipDays,
+                  items: proposal.affectedItemCount,
+                  kept: proposal.preservedDoneCount,
+                })
+              }}</span>
+            </div>
+            <button class="btn btn-sm btn-primary" type="button" (click)="applyProposal(proposal)">
+              {{ i18n.t('pages.progress.reschedule.applyProposal') }}
+            </button>
+          </div>
+          <p class="forecast-rec">{{ proposal.summary }}</p>
+          <ul class="proposal-reasons">
+            @for (reason of proposal.reasons; track reason) {
+              <li>{{ reason }}</li>
+            }
+          </ul>
+          @if (proposal.milestoneShifts.length > 0) {
+            <p class="change-note">
+              {{ i18n.t('pages.progress.reschedule.milestones') }}
+              @for (shift of proposal.milestoneShifts; track shift.milestoneId) {
+                <span class="milestone-shift">
+                  {{ shift.title }}
+                  {{
+                    shift.done
+                      ? i18n.t('pages.progress.reschedule.milestoneDone')
+                      : shift.oldTargetDate + ' → ' + (shift.newTargetDate ?? '—')
+                  }}
+                </span>
+              }
+            </p>
+          }
+          <details class="sub-details">
+            <summary>
+              {{
+                i18n.t('pages.progress.reschedule.detailsSummary', {
+                  changes: proposal.changes.length,
+                  sessions: proposal.displacedSessions,
+                })
+              }}
+            </summary>
+            <ul class="change-list">
+              @for (change of proposal.changes; track change.itemId) {
+                <li class="change-row">
+                  <div class="change-main">
+                    <strong>{{ change.itemName }}</strong>
+                    <span class="change-dates">
+                      {{
+                        i18n.t('pages.progress.reschedule.changeDates', {
+                          oldStart:
+                            change.oldStartDate ?? i18n.t('pages.progress.reschedule.newStart'),
+                          oldEnd: change.oldEndDate ?? '',
+                          newStart: change.newStartDate,
+                          newEnd: change.newEndDate,
+                          kind: changeKindLabel(change.changeKind),
+                        })
+                      }}
+                    </span>
+                    <span class="change-note">
+                      {{ change.note }}
+                      {{
+                        i18n.t('pages.progress.reschedule.sessionsChange', {
+                          old: change.oldSessions.length,
+                          new: change.newSessions.length,
+                        })
+                      }}
+                    </span>
+                  </div>
+                </li>
+              }
+            </ul>
+          </details>
+        </article>
+      }
+    </div>
+  }
+
+  <div class="bottleneck-block">
+    <h3 class="sub-title">{{ i18n.t('pages.progress.reschedule.appliedTitle') }}</h3>
+    @if (appliedReschedules().length > 0) {
+      <ul class="history-list">
+        @for (record of appliedReschedules(); track record.id) {
+          <li class="history-item">
+            <strong>{{ record.summary }}</strong>
+            <span class="disruption-meta">{{
+              i18n.t('pages.progress.reschedule.appliedAt', {
+                date: record.appliedAt.slice(0, 10),
+              })
+            }}</span>
+            @for (adjustment of record.goalAdjustments; track adjustment.goalId) {
+              <span class="history-detail">{{
+                i18n.t('pages.progress.reschedule.adjustmentGoal', {
+                  name: adjustment.goalName,
+                  previous: adjustment.previousEndDate,
+                  new: adjustment.newEndDate,
+                  days: adjustment.slipDays,
+                })
+              }}</span>
+            }
+            @for (adjustment of record.taskAdjustments; track adjustment.taskId) {
+              <span class="history-detail">{{
+                i18n.t('pages.progress.reschedule.adjustmentTask', {
+                  name: adjustment.title,
+                  previous: adjustment.previousDeadline,
+                  new: adjustment.newDeadline,
+                })
+              }}</span>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty-note">{{ i18n.t('pages.progress.reschedule.noApplied') }}</p>
+    }
+  </div>
+</section>
+
+<!-- ── Preferences, tailoring, feedback & notifications ─────────────── -->
+<section id="progress-tailoring" class="panel" aria-labelledby="progress-tailoring-title">
+  <div class="panel-head">
+    <h2 class="panel-title" id="progress-tailoring-title">
+      {{ i18n.t('pages.progress.preferences.title') }}
+    </h2>
+    <span class="panel-note">{{ i18n.t('pages.progress.preferences.note') }}</span>
+  </div>
+
+  <form class="form-grid prefs-grid" (submit)="$event.preventDefault()" novalidate>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.preferences.focusBlockLength') }}</span>
+      <select
+        [value]="preferences().focusBlockMinutes"
+        (change)="onPrefNumber('focusBlockMinutes', $event)"
+      >
+        @for (option of focusOptions; track option) {
+          <option [value]="option" [selected]="option === preferences().focusBlockMinutes">
+            {{ i18n.t('pages.progress.preferences.minutesOption', { minutes: option }) }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.preferences.recoveryBreak') }}</span>
+      <select
+        [value]="preferences().breakEveryMinutes"
+        (change)="onPrefNumber('breakEveryMinutes', $event)"
+      >
+        @for (option of breakOptions; track option) {
+          <option [value]="option" [selected]="option === preferences().breakEveryMinutes">
+            {{ i18n.t('pages.progress.preferences.minutesOption', { minutes: option }) }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.preferences.preferredStart') }}</span>
+      <input
+        type="time"
+        [value]="preferences().preferredStartTime"
+        (change)="onPrefText('preferredStartTime', $event)"
+      />
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.preferences.energyPeak') }}</span>
+      <select [value]="preferences().energyPeak" (change)="onPrefSelect('energyPeak', $event)">
+        @for (option of energyOptions; track option) {
+          <option [value]="option" [selected]="option === preferences().energyPeak">
+            {{ i18n.t('pages.progress.preferences.energy.' + option) }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.preferences.planningIntensity') }}</span>
+      <select
+        [value]="preferences().planningIntensity"
+        (change)="onPrefSelect('planningIntensity', $event)"
+      >
+        @for (option of intensityOptions; track option) {
+          <option [value]="option" [selected]="option === preferences().planningIntensity">
+            {{ i18n.t('pages.progress.preferences.intensity.' + option) }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.preferences.workEnvironment') }}</span>
+      <select
+        [value]="preferences().workEnvironment"
+        (change)="onPrefSelect('workEnvironment', $event)"
+      >
+        @for (option of environmentOptions; track option) {
+          <option [value]="option" [selected]="option === preferences().workEnvironment">
+            {{ i18n.t('pages.progress.preferences.environments.' + option) }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.preferences.deadlineLead') }}</span>
+      <select
+        [value]="preferences().reminderLeadDays"
+        (change)="onPrefNumber('reminderLeadDays', $event)"
+      >
+        @for (option of leadOptions; track option) {
+          <option [value]="option" [selected]="option === preferences().reminderLeadDays">
+            {{ i18n.t('pages.progress.preferences.daysBefore', { days: option }) }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.preferences.checkInCadence') }}</span>
+      <select
+        [value]="preferences().checkInCadence"
+        (change)="onPrefSelect('checkInCadence', $event)"
+      >
+        @for (option of cadenceOptions; track option) {
+          <option [value]="option" [selected]="option === preferences().checkInCadence">
+            {{ i18n.t('pages.progress.preferences.cadence.' + option) }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.preferences.checkInTime') }}</span>
+      <input
+        type="time"
+        [value]="preferences().checkInTime"
+        (change)="onPrefText('checkInTime', $event)"
+      />
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.preferences.quietStart') }}</span>
+      <input
+        type="time"
+        [value]="preferences().quietHoursStart"
+        (change)="onPrefText('quietHoursStart', $event)"
+      />
+    </label>
+    <label class="field">
+      <span class="field-label">{{ i18n.t('pages.progress.preferences.quietEnd') }}</span>
+      <input
+        type="time"
+        [value]="preferences().quietHoursEnd"
+        (change)="onPrefText('quietHoursEnd', $event)"
+      />
+    </label>
+    <div class="check-grid">
+      <label class="check-item">
+        <input
+          type="checkbox"
+          [checked]="preferences().notifySessionStart"
+          (change)="onPrefToggle('notifySessionStart', $event)"
+        />
+        <span>{{ i18n.t('pages.progress.preferences.notifySessionStart') }}</span>
+      </label>
+      <label class="check-item">
+        <input
+          type="checkbox"
+          [checked]="preferences().notifyMilestoneCheckIn"
+          (change)="onPrefToggle('notifyMilestoneCheckIn', $event)"
+        />
+        <span>{{ i18n.t('pages.progress.preferences.notifyMilestone') }}</span>
+      </label>
+      <label class="check-item">
+        <input
+          type="checkbox"
+          [checked]="preferences().notifyDeadlineRisk"
+          (change)="onPrefToggle('notifyDeadlineRisk', $event)"
+        />
+        <span>{{ i18n.t('pages.progress.preferences.notifyDeadline') }}</span>
+      </label>
+      <label class="check-item">
+        <input
+          type="checkbox"
+          [checked]="preferences().batchShallowWork"
+          (change)="onPrefToggle('batchShallowWork', $event)"
+        />
+        <span>{{ i18n.t('pages.progress.preferences.batchShallow') }}</span>
+      </label>
+    </div>
+    <fieldset class="tip-prefs">
+      <legend class="field-label">
+        {{ i18n.t('pages.progress.preferences.tipCategories') }}
+      </legend>
+      <div class="check-grid">
+        @for (category of tipCategories; track category.key) {
+          <label class="check-item">
+            <input
+              type="checkbox"
+              [checked]="preferences().tipCategories.includes(category.key)"
+              (change)="onTipToggle(category.key, $event)"
+            />
+            <span>{{ categoryLabel(category.key) }}</span>
+          </label>
+        }
+      </div>
+    </fieldset>
+    <label class="field field-wide">
+      <span class="field-label">{{ i18n.t('pages.progress.preferences.workflowNotes') }}</span>
+      <textarea
+        rows="2"
+        maxlength="2000"
+        [placeholder]="i18n.t('pages.progress.preferences.workflowPlaceholder')"
+        [value]="preferences().workflowNotes"
+        (change)="onPrefText('workflowNotes', $event)"
+      ></textarea>
+    </label>
+  </form>
+
+  <div class="two-col">
+    <article class="sub-panel">
+      <div class="panel-head">
+        <h3 class="panel-title">{{ i18n.t('pages.progress.suggestions.title') }}</h3>
+        <span class="panel-note">{{ i18n.t('pages.progress.suggestions.note') }}</span>
+      </div>
+      @if (suggestions().length > 0) {
+        <ul class="suggestion-list">
+          @for (entry of suggestions(); track entry.id) {
+            <li class="suggestion" [class.is-applied]="entry.applied">
+              <div class="suggestion-head">
+                <span class="tag">{{
+                  entry.source === 'analytics'
+                    ? i18n.t('pages.progress.suggestions.sourceAnalytics')
+                    : entry.source === 'feedback'
+                      ? i18n.t('pages.progress.suggestions.sourceFeedback')
+                      : i18n.t('pages.progress.suggestions.sourceWorkflow')
+                }}</span>
+                <span class="tag">{{ feedbackTargetLabel(entry.category) }}</span>
+              </div>
+              <strong>{{ entry.title }}</strong>
+              <p>{{ entry.rationale }}</p>
+              <p class="suggestion-patch">{{ patchSummary(entry.patch) }}</p>
+              <button
+                class="btn btn-sm"
+                type="button"
+                [disabled]="entry.applied"
+                (click)="applyPatch(entry.patch, entry.title)"
+              >
+                {{
+                  entry.applied
+                    ? i18n.t('pages.progress.suggestions.applied')
+                    : i18n.t('pages.progress.suggestions.apply')
+                }}
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty-note">{{ i18n.t('pages.progress.suggestions.empty') }}</p>
+      }
+    </article>
+
+    <article class="sub-panel">
+      <div class="panel-head">
+        <h3 class="panel-title">{{ i18n.t('pages.progress.feedback.title') }}</h3>
+        <span class="panel-note">{{ i18n.t('pages.progress.feedback.note') }}</span>
+      </div>
+      <form class="feedback-form" (submit)="submitFeedback($event)" novalidate>
+        <div class="form-grid compact-grid">
+          <label class="field">
+            <span class="field-label">{{ i18n.t('pages.progress.feedback.kind') }}</span>
+            <select [value]="feedbackKind()" (change)="onFeedbackKindInput($event)">
+              @for (option of feedbackKinds; track option) {
+                <option [value]="option" [selected]="option === feedbackKind()">
+                  {{ feedbackKindLabel(option) }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">{{ i18n.t('pages.progress.feedback.about') }}</span>
+            <select [value]="feedbackTarget()" (change)="onFeedbackTargetInput($event)">
+              @for (option of feedbackTargets; track option) {
+                <option [value]="option" [selected]="option === feedbackTarget()">
+                  {{ feedbackTargetLabel(option) }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">{{ i18n.t('pages.progress.feedback.rating') }}</span>
+            <select [value]="feedbackRating()" (change)="onFeedbackRatingInput($event)">
+              @for (rating of ratings; track rating) {
+                <option [value]="rating" [selected]="rating === feedbackRating()">
+                  {{ i18n.t('pages.progress.feedback.ratingOption', { rating }) }}
+                </option>
+              }
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span class="field-label">{{ i18n.t('pages.progress.feedback.messageLabel') }}</span>
+          <textarea
+            rows="2"
+            maxlength="2000"
+            [placeholder]="i18n.t('pages.progress.feedback.messagePlaceholder')"
+            [value]="feedbackMessage()"
+            (input)="onFeedbackMessageInput($event)"
+          ></textarea>
+        </label>
+        <div class="form-actions">
+          <button class="btn btn-primary btn-sm" type="submit">
+            <app-icon name="edit" [size]="13" />
+            {{ i18n.t('pages.progress.feedback.capture') }}
+          </button>
+        </div>
+      </form>
+
+      @if (feedback().length > 0) {
+        <ul class="feedback-list">
+          @for (entry of feedback(); track entry.id) {
+            <li class="feedback-item">
+              <div class="feedback-head">
+                <strong
+                  >{{ feedbackKindLabel(entry.kind) }} ·
+                  {{ feedbackTargetLabel(entry.target) }}</strong
+                >
+                <span class="muted">{{ entry.rating }}/5 · {{ entry.createdAt.slice(0, 10) }}</span>
+              </div>
+              <p class="feedback-message">{{ entry.message }}</p>
+              @if (refinementFor(entry.id); as refinement) {
+                <div class="refinement">
+                  <span class="refinement-title"
+                    >{{ refinement.title }}: {{ refinement.rationale }}</span
+                  >
+                  <button
+                    class="btn btn-sm"
+                    type="button"
+                    [disabled]="refinement.applied"
+                    (click)="applyPatch(refinement.patch, refinement.title)"
+                  >
+                    {{
+                      refinement.applied
+                        ? i18n.t('pages.progress.feedback.applied')
+                        : i18n.t('pages.progress.feedback.apply')
+                    }}
+                  </button>
+                </div>
+              }
+              <button
+                class="btn btn-sm btn-danger"
+                type="button"
+                (click)="removeFeedback(entry.id)"
+              >
+                {{ i18n.t('pages.progress.feedback.remove') }}
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty-note">{{ i18n.t('pages.progress.feedback.empty') }}</p>
+      }
+    </article>
+  </div>
+
+  <div class="sub-panel">
+    <div class="panel-head">
+      <h3 class="panel-title">{{ i18n.t('pages.progress.triggers.title') }}</h3>
+      <span class="panel-note">{{
+        i18n.t('pages.progress.triggers.note', {
+          quiet: quietNow()
+            ? i18n.t('pages.progress.triggers.quietActive')
+            : i18n.t('pages.progress.triggers.quietClear'),
+          due: dueTriggers().length,
+        })
+      }}</span>
+    </div>
+    <div class="inline-actions">
+      <button class="btn btn-sm btn-primary" type="button" (click)="runCheckIn()">
+        <app-icon name="sparkles" [size]="13" />
+        {{ i18n.t('pages.progress.triggers.runNow') }}
+      </button>
+      <button class="btn btn-sm" type="button" (click)="clearHistory()">
+        {{ i18n.t('pages.progress.triggers.clearHistory') }}
+      </button>
+    </div>
+    @if (upcomingTriggers().length > 0) {
+      <ul class="trigger-list">
+        @for (trigger of upcomingTriggers(); track trigger.key) {
+          <li class="trigger-item" [attr.data-priority]="trigger.priority">
+            <div class="trigger-main">
+              <div class="trigger-head">
+                <span class="trigger-kind">{{ triggerKindLabel(trigger.kind) }}</span>
+                <strong>{{ trigger.title }}</strong>
+                @if (isDue(trigger)) {
+                  <span class="due-badge">{{ i18n.t('pages.progress.triggers.dueNow') }}</span>
+                } @else {
+                  <span class="scheduled-badge">{{ trigger.dueDate }} {{ trigger.dueTime }}</span>
+                }
+              </div>
+              <p>{{ trigger.body }}</p>
+              <span class="trigger-meta">{{ trigger.reason }}</span>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty-note">{{ i18n.t('pages.progress.triggers.empty') }}</p>
+    }
+
+    @if (checkInLog().length > 0) {
+      <h4 class="bucket-title">{{ i18n.t('pages.progress.triggers.recentHistory') }}</h4>
+      <ul class="trigger-list">
+        @for (entry of checkInLog().slice(0, 8); track entry.id) {
+          <li class="trigger-item">
+            <div class="trigger-main">
+              <div class="trigger-head">
+                <span class="trigger-kind">{{ triggerKindLabel(entry.kind) }}</span>
+                <strong>{{ entry.title }}</strong>
+                <span class="scheduled-badge">{{
+                  entry.firedAt.slice(0, 16).replace('T', ' ')
+                }}</span>
+              </div>
+              <p>{{ entry.body }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</section>

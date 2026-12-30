@@ -1,0 +1,359 @@
+{
+  "pages": {
+    "voice": {
+      "eyebrow": "On-device language",
+      "title": "Offline voice & multi-language dictation",
+      "subtitle": "Local speech recognition, real-time dictation, custom DeepWork vocabulary and offline translation — every audio frame, model and transcript stays on this device.",
+      "subtitleShort": "Dictate, translate and personalize your voice — all on this device.",
+      "header": {
+        "networkCalls": "network calls",
+        "localEngine": "local engine",
+        "latencyBudget": "latency budget",
+        "languages": "languages",
+        "browserSpeech": "Browser speech",
+        "browserManaged": "Browser-managed"
+      },
+      "nav": {
+        "aria": "Jump to a voice section",
+        "status": "Runtime status",
+        "dictation": "Dictation pad",
+        "pipeline": "Pipeline tester",
+        "translation": "Translation",
+        "vocabulary": "Vocabulary",
+        "engine": "Engine & DSP",
+        "privacy": "Privacy & cache",
+        "accessibility": "Accessibility"
+      },
+      "status": {
+        "title": "Local runtime status",
+        "note": "The packaged desktop app runs the bundled Whisper.cpp model on CPU. Vosk and native neural accelerators are planned and are not available in this build. The voice studio, pipeline, dictionaries and translation work offline in both builds.",
+        "refresh": "Refresh status",
+        "legendAria": "Dictation state indicators",
+        "activeTitle": "Active runtime",
+        "mode": "Mode",
+        "modeDesktop": "Tauri desktop",
+        "modeBrowser": "Browser build",
+        "engine": "Engine",
+        "model": "Model",
+        "quantization": "Quantization",
+        "accelerator": "Accelerator",
+        "latency": "Latency budget",
+        "latencyValue": "{ms} ms / {target} ms target",
+        "withinTarget": "within target",
+        "overTarget": "over target",
+        "engineBrowser": "Browser speech recognition (Web Speech API)",
+        "modelBrowser": "Browser-managed; no local speech model is loaded",
+        "offlinePipeline": "Offline pipeline",
+        "offlinePipelineBrowser": "DSP, dictionaries, translation and commands run locally in this tab",
+        "telemetry": "Telemetry",
+        "telemetryDisabled": "Disabled (local only)",
+        "network": "Network",
+        "networkDisabled": "Disabled for voice"
+      },
+      "modelPack": {
+        "title": "Local model pack & folders",
+        "browserNote": "Browser build: field microphones use the browser speech engine, while the pipeline tester, translation, vocabulary, commands and quote-aware cache run fully offline. The packaged Tauri app runs the embedded local Whisper.cpp engine.",
+        "ready": "Local speech runtime ready — {engine} with {model} ({quantization}).",
+        "checking": "Checking the local runtime…",
+        "runtimePath": "Runtime",
+        "modelsPath": "Active model folder",
+        "cachePath": "Cache folder"
+      },
+      "dictation": {
+        "title": "Live dictation pad",
+        "note": "Press Dictate or use Ctrl/Cmd+Shift+V from any page. The overlay shows the waveform, interim preview, translation and state. Audio streams into the in-memory ring buffer and never leaves the device.",
+        "quickNote": "Speak or type, then copy the result. Audio is never uploaded.",
+        "openTasks": "Open tasks",
+        "language": "Dictation language",
+        "languageAria": "Dictation language",
+        "microphone": "Microphone",
+        "microphoneAria": "Microphone",
+        "microphoneAuto": "Automatic (built-in preferred)",
+        "translateWhile": "Translate while dictating",
+        "translateTo": "Translate to",
+        "translateTargetAria": "Dictation translation target",
+        "dictate": "Dictate",
+        "microphoneInUse": "Microphone in use: {label}",
+        "padLabel": "Dictation target",
+        "padPlaceholder": "Press Dictate and speak, or type here. Try “new task review the quarterly report by tomorrow high priority”.",
+        "process": "Process with offline pipeline",
+        "translatePad": "Translate pad",
+        "copyPad": "Copy pad",
+        "clearPad": "Clear pad",
+        "stop": "Stop dictation",
+        "stateLabel": "State",
+        "interimLabel": "Interim",
+        "transcriptLabel": "Transcript",
+        "translationLabel": "Translation",
+        "intentLabel": "Intent",
+        "commandsLabel": "Commands"
+      },
+      "pipeline": {
+        "title": "Offline pipeline tester",
+        "note": "Feed a raw engine transcript through the same deterministic local pipeline used by dictation: custom vocabulary → spoken punctuation & formatting → language detection → offline translation → hands-free intent parsing.",
+        "rawLabel": "Raw engine transcript",
+        "process": "Process offline",
+        "clear": "Clear result",
+        "stages": {
+          "vocab": "1 · Custom vocabulary",
+          "punctuation": "2 · Punctuation & formatting",
+          "text": "3 · Processed text",
+          "language": "4 · Language detection",
+          "translation": "5 · Offline translation",
+          "intent": "6 · Hands-free intent"
+        },
+        "noCorrections": "No mis-recognitions to correct",
+        "noCommands": "No spoken commands",
+        "translationOff": "Translation is off for this pass",
+        "createTask": "Create task",
+        "createGoal": "Create goal",
+        "applyIntent": "Apply intent"
+      },
+      "translation": {
+        "title": "Local multi-language translation",
+        "note": "A lightweight offline NMT-style phrase engine built on an embedded dictionary, with phrase-first matching, script-aware detection, RTL handling and CJK spacing. Primary language pairs are cached in local SQLite (or a compact DWF1 binary buffer) — zero network lookups.",
+        "quickNote": "Translate between languages without leaving this device.",
+        "onDevice": "On this device",
+        "emptyShort": "Translation appears here.",
+        "from": "From",
+        "fromAria": "Translate from language",
+        "autoDetect": "Auto-detect",
+        "swap": "⇄ Swap",
+        "to": "To",
+        "toAria": "Translate to language",
+        "inputLabel": "Text to translate",
+        "translate": "Translate offline",
+        "copy": "Copy result",
+        "emptyNote": "Type or paste text, then translate with the embedded offline dictionary. Try “Review the report tomorrow and buy groceries” or “नया कार्य कल”.",
+        "matchedPhrases": "Matched phrases:",
+        "keptVerbatim": "Kept verbatim:",
+        "engineLine": "Engine: {engine} · network requests: {requests}",
+        "packLabel": "DWF1 binary pack ({entries} concepts)",
+        "entriesFor": "entries for {language}",
+        "cacheRows": "rows in local dictionary cache",
+        "rowsFor": "rows for en → {language}",
+        "cacheAll": "Cache all primary dictionary packs",
+        "clearCache": "Clear dictionary cache",
+        "languageMeta": "{entries} dictionary entries · STT {stt}",
+        "sttOn": "on-device",
+        "sttOff": "—"
+      },
+      "vocabulary": {
+        "title": "Custom vocabulary & domain adaptation",
+        "note": "Bias the local language model toward DeepWork terms, project names, technical jargon and people. Phrases matching a variant are corrected after transcription; weights 1–10 feed the local LM bias prompt. Nothing is uploaded.",
+        "quickNote": "Add names and terms DeepWork should recognize.",
+        "wordOptions": "Word options",
+        "term": "Term",
+        "termPlaceholder": "e.g. Kubernetes, Q3 Roadmap",
+        "weight": "Weight (1–10)",
+        "kind": "Kind",
+        "language": "Language",
+        "variants": "Mis-recognition variants (comma separated)",
+        "variantsPlaceholder": "cube renetis, cooper netties",
+        "add": "Add term",
+        "learn": "Learn from tasks & goals",
+        "clear": "Clear custom terms",
+        "biasTokens": "{count, plural, one {# weighted bias token ready for the local language model.} other {# weighted bias tokens ready for the local language model.}}",
+        "builtInTitle": "Built-in DeepWork vocabulary ({count})",
+        "yourTitle": "Your vocabulary ({count})",
+        "metaWeight": "{kind} · weight {weight} · {variants}",
+        "remove": "Remove",
+        "removeAria": "Remove {term}",
+        "noVariants": "no variants",
+        "empty": "No custom terms yet. Add one above, or let DeepWork suggest terms from your tasks and goal names."
+      },
+      "engine": {
+        "title": "Local speech engines, quantization & DSP",
+        "note": "The desktop runtime uses the bundled Whisper.cpp model on CPU. Vosk and native neural accelerators (CoreML, NNAPI, Vulkan) are planned, not available in this build, and cannot be selected. Audio frames pass through local noise suppression, echo gating, AGC and voice activity detection first.",
+        "autoSelect": "Auto-select",
+        "autoRuntimeDesktop": "Installed local runtime",
+        "autoRuntimeBrowser": "Browser speech engine",
+        "autoDescDesktop": "Uses the bundled runtime available in this build; planned engines are never selected.",
+        "autoDescBrowser": "Field microphones use the browser Web Speech API; no local speech model is loaded.",
+        "offline": "offline",
+        "auto": "auto",
+        "plannedUnavailable": "Planned · not available",
+        "available": "Available",
+        "desktopOnly": "Desktop only",
+        "quantLabel": "Quantization (fixed by runtime)",
+        "quantAria": "Model quantization",
+        "quantInt8": "INT8 · bundled model",
+        "quantFp16": "FP16 · reference",
+        "quantFp32": "FP32 · reference",
+        "accelLabel": "Accelerator (fixed by runtime)",
+        "accelAria": "Neural accelerator preference",
+        "accelAuto": "Auto",
+        "accelCoreml": "CoreML · macOS / iOS (planned)",
+        "accelNnapi": "NNAPI · Android (planned)",
+        "accelVulkan": "Vulkan · Windows / Linux (planned)",
+        "accelCpu": "CPU · active bundled backend",
+        "vadLabel": "VAD sensitivity",
+        "vadAria": "Voice activity detection sensitivity",
+        "vadLow": "Low · noisy rooms",
+        "vadBalanced": "Balanced",
+        "vadHigh": "High · quiet speech",
+        "latencyTitle": "Transcription latency budget",
+        "latencyMeta": "{estimated} ms estimated · target < {target} ms",
+        "latencyAria": "Estimated latency {estimated} milliseconds of {target} millisecond target",
+        "latencyNoteDesktop": "Estimated from {model} ({quantization}, {accelerator}). Margin: {margin} ms. This is a catalog estimate; the bundled CPU runtime is the only local speech engine installed.",
+        "latencyNoteBrowser": "Desktop estimate shown for the bundled model only. Browser dictation uses the browser Web Speech API and has no local model pack to choose.",
+        "modelStatus": {
+          "planned": "Planned · not available",
+          "reference": "Reference only · no model pack",
+          "desktopOnly": "Desktop app only",
+          "bundled": "Bundled with installer",
+          "notInstalled": "Not installed"
+        },
+        "modelTags": {
+          "base": "{ms} ms base"
+        },
+        "tiers": {
+          "compact": "compact",
+          "balanced": "balanced",
+          "accurate": "accurate"
+        },
+        "battery": {
+          "low": "low battery",
+          "medium": "medium battery",
+          "high": "high battery"
+        },
+        "toggles": {
+          "noise": "Noise suppression",
+          "echo": "Echo cancellation gate",
+          "vad": "Voice activity detection (VAD)",
+          "streaming": "Streaming interim preview",
+          "cache": "Cache temporary audio (encrypted)",
+          "customVocab": "Apply custom vocabulary corrections"
+        },
+        "dspNote": "The local DSP tracks the noise floor, gates echo against a playback reference, applies smooth automatic gain control and only declares speech after hysteresis. Frames live in a 12-second in-memory ring buffer; the raw buffer is never logged or sent anywhere."
+      },
+      "privacy": {
+        "title": "Zero-cloud privacy, cache & history",
+        "note": "DeepWork's voice stack is air-gapped by construction: no remote speech or translation service exists in the code path, no telemetry is attached, and temporary audio cache files are encrypted with XChaCha20 before touching disk.",
+        "quickSummary": "Voice stays on this device. Clear history or temporary audio whenever you like.",
+        "reverify": "Re-verify local state",
+        "networkRequests": "network requests",
+        "telemetryLogging": "telemetry & voice logging",
+        "audioLeaves": "audio leaves device",
+        "cloudFallback": "cloud fallback",
+        "cacheFiles": "encrypted cache files",
+        "cacheOnDisk": "cached audio on disk",
+        "values": {
+          "off": "Off",
+          "never": "Never",
+          "none": "None"
+        },
+        "guarantees": {
+          "0": {
+            "title": "Complete air-gapped operation",
+            "detail": "No cloud speech, translation or model endpoint is contacted — dictation works with networking off."
+          },
+          "1": {
+            "title": "Data sovereignty",
+            "detail": "Audio features, ring buffers and transcripts stay in local memory and local storage on this device."
+          },
+          "2": {
+            "title": "Encrypted temporary cache",
+            "detail": "Optional audio cache files and the custom vocabulary model cache use XChaCha20 encryption with a device-local key and a short TTL."
+          },
+          "3": {
+            "title": "Zero telemetry",
+            "detail": "No analytics, crash uploads, voice fingerprints or third-party logging are attached to voice sessions."
+          },
+          "4": {
+            "title": "Local dictionaries only",
+            "detail": "Translation and custom vocabulary come from embedded packs and the local SQLite cache."
+          }
+        },
+        "retentionLabel": "Temporary audio cache retention",
+        "retentionAria": "Audio cache retention",
+        "retentionOption": "{minutes, plural, one {# minute} other {# minutes}}",
+        "cacheSummary": "Cache: {files, plural, one {# file} other {# files}}, {bytes}, {algorithm} · TTL {ttl}s. Encrypted files live under the local app-data voice cache folder and are pruned automatically.",
+        "refreshStats": "Refresh cache stats",
+        "clearAudio": "Clear encrypted audio cache",
+        "clearHistory": "Clear transcript history",
+        "saveHistory": "Keep a local transcript history (text only, never audio)",
+        "historyRaw": "Original: {text}",
+        "historyMeta": "{source} → {target} · {engine} · {quantization} · {latency} ms · {owner}",
+        "same": "same",
+        "copy": "Copy",
+        "delete": "Delete",
+        "deleteAria": "Delete history entry {text}",
+        "empty": "No transcript history yet. When history is on, only processed text is stored locally — audio is never included."
+      },
+      "accessibility": {
+        "title": "Accessibility, commands & hands-free triggers",
+        "note": "Keyboard shortcuts, visual state indicators, haptic cues and voice-activated punctuation, formatting and task/goal commands — all processed locally.",
+        "quickNote": "Choose how dictation behaves and what stays on this device.",
+        "overlay": "Floating waveform overlay",
+        "haptics": "Haptic cues (where supported)",
+        "autoLanguage": "Automatic language detection & switching",
+        "punctuation": "Voice-activated punctuation",
+        "formatting": "Formatting commands (new line, delete that, capitalize)",
+        "handsFree": "Hands-free task & goal creation triggers",
+        "smartCasing": "Smart sentence casing",
+        "shortcuts": {
+          "startStop": "Start or stop offline dictation from any page",
+          "dismiss": "Dismiss the dictation overlay (when no dialog is open)",
+          "quickAdd": "Open quick add to type or dictate a task",
+          "toggleFocus": "Toggle focus mode while dictating a session"
+        },
+        "footnote": "All nine bundled languages ship punctuation and command words: English, हिन्दी, Español, Français, Deutsch, Português, 日本語, 简体中文 and العربية. Haptic cues fire on listen, speech detection, completion and error when the platform exposes a vibrator."
+      },
+      "engines": {
+        "whisper-cpp": {
+          "name": "Whisper.cpp",
+          "runtime": "GGML / ggml-backend embedded Whisper.cpp (CPU)",
+          "description": "Runs the bundled quantized Whisper model inside the desktop app on the portable CPU backend, with no external sidecar process."
+        },
+        "vosk": {
+          "name": "Vosk",
+          "runtime": "Kaldi / Vosk local model",
+          "description": "Planned local engine. Vosk is listed for the roadmap only; this build does not run it."
+        },
+        "native-neural": {
+          "name": "Native neural accelerator",
+          "runtime": "CoreML / NNAPI / Vulkan",
+          "description": "Planned accelerated runtime for CoreML, NNAPI and Vulkan. This build runs Whisper.cpp on CPU instead."
+        }
+      },
+      "models": {
+        "bundled": {
+          "name": "Whisper Small Q5_1 (bundled)",
+          "description": "The multilingual GGML model shipped inside the desktop installer (ggml-small-q5_1.bin), run locally on CPU. A model placed in the local voice/models folder overrides it."
+        },
+        "dw-neural-int8": {
+          "name": "DeepWork Neural Tiny INT8",
+          "description": "Planned native-runtime model; not available in this build."
+        },
+        "whisper-tiny-int8": {
+          "name": "Whisper Tiny INT8",
+          "description": "Reference Whisper footprint; not bundled. Override with a custom GGML file."
+        },
+        "vosk-small-int8": {
+          "name": "Vosk Small INT8",
+          "description": "Planned Vosk-runtime model; not available in this build."
+        },
+        "whisper-base-fp16": {
+          "name": "Whisper Base FP16",
+          "description": "Reference FP16 Whisper footprint; not bundled. Override with a custom GGML file."
+        },
+        "native-neural-fp16": {
+          "name": "DeepWork Neural Core FP16",
+          "description": "Planned native-runtime model; not available in this build."
+        },
+        "whisper-tiny-fp32": {
+          "name": "Whisper Tiny FP32",
+          "description": "Reference FP32 Whisper footprint; not bundled. Override with a custom GGML file."
+        }
+      },
+      "vocabKinds": {
+        "deepwork": "DeepWork term",
+        "project": "Project",
+        "technical": "Technical jargon",
+        "person": "Person",
+        "custom": "Custom"
+      }
+    }
+  }
+}

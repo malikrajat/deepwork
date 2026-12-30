@@ -3,7 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { signal, WritableSignal } from '@angular/core';
 import { WaterReminderService } from '../../src/app/core/services/water-reminder.service';
 import { WaterService } from '../../src/app/core/services/water.service';
-import { NotificationService } from '../../src/app/core/services/notification.service';
+import {
+  NotificationService,
+  type NotificationOptions,
+} from '../../src/app/core/services/notification.service';
 import { AttentionService } from '../../src/app/core/services/attention.service';
 import { SettingsService } from '../../src/app/core/services/settings.service';
 import { UiService } from '../../src/app/core/services/ui.service';
@@ -30,7 +33,7 @@ describe('WaterReminderService', () => {
   /** Walks a small fake deck, so two reminders never quote the same line. */
   let quoteCursor = 0;
   const notifications = {
-    announce: vi.fn(async () => true),
+    announce: vi.fn(async (_title: string, _body: string, _options: NotificationOptions) => true),
     nextQuote: vi.fn(() => `water line ${(quoteCursor += 1)}`),
     chime: vi.fn(),
     init: vi.fn(),
@@ -46,7 +49,16 @@ describe('WaterReminderService', () => {
     // Present so the suite can prove the water feature never borrows the
     // Pomodoro's toast.
     fireTimerComplete: vi.fn(async () => undefined),
-    showToastMessage: vi.fn(),
+    showToastMessage: vi.fn(
+      (
+        _title: string,
+        _body: string,
+        _type: string,
+        _quote: string | null,
+        _actions: Array<{ id?: string; label: string }>,
+        _tag?: string,
+      ) => undefined,
+    ),
     // The notification is taken down once the question has an answer.
     dismissSystemNotification: vi.fn(async () => undefined),
     dismiss: vi.fn(),

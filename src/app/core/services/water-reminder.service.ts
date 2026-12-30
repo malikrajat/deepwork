@@ -472,11 +472,9 @@ export class WaterReminderService implements OnDestroy {
     // answered in either place without going to find the other.
     const answerable = await this.say(title, body, quote, now, WaterReminderService.ASK_ACTIONS);
 
-    // The question was meant to live on the desktop, and the desktop turned out
-    // not to be able to carry its answers (an old shell, a notification the OS
-    // refused). Flipping the nudge hands it back to the card, whose component is
-    // watching `surfaceWindow` — so the window comes up rather than a question
-    // being left with no way to answer it.
+    // The desktop could not carry the answers. The card is still available when
+    // the user returns to the app, but the window is never raised or pinned —
+    // an unanswered reminder must not take over the desktop.
     if (askOnDesktop && !answerable) {
       this.nudge.set({ ...nudge, surfaceWindow: true });
     }

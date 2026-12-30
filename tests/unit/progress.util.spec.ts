@@ -195,13 +195,17 @@ describe('progress formatting and calendar helpers', () => {
     expect(formatProgressDuration(45)).toBe('45m');
     expect(formatProgressDuration(60)).toBe('1h');
     expect(formatProgressDuration(150)).toBe('2h 30m');
+    expect(formatProgressDuration(150, 'de-DE')).toBe('2 Std. 30 Min.');
     expect(formatProgressDuration(Number.NaN)).toBe('0m');
     expect(formatUnitCount(1)).toBe('1 unit');
     expect(formatUnitCount(2.5)).toBe('2.5 units');
+    expect(formatUnitCount(2, 'fr-FR')).toBe('2 unités');
     expect(formatSignedDays(null)).toBe('No target');
     expect(formatSignedDays(0)).toBe('On target');
     expect(formatSignedDays(3)).toBe('3d late');
+    expect(formatSignedDays(3, 'fr-FR')).toBe('3 j de retard');
     expect(formatSignedDays(-2)).toBe('2d early');
+    expect(formatSignedDays(-2, 'de-DE')).toBe('2 T. zu früh');
     expect(roundTo(1.236, 2)).toBe(1.24);
     expect(progressStatusChip('at-risk').label).toBe('At Risk');
     expect(progressStatusChip('on-track').label).toBe('On Track');
@@ -213,7 +217,9 @@ describe('progress formatting and calendar helpers', () => {
     expect(weekStartKey('2026-12-20')).toBe('2026-12-14');
     expect(weekStartKey('not-a-day')).toBe('not-a-day');
     expect(weekLabel('2026-12-14')).toBe('Dec 14');
+    expect(weekLabel('2026-12-14', 'de-DE')).toContain('Dez');
     expect(monthLabel('2026-12')).toBe('Dec 26');
+    expect(monthLabel('2026-12', 'fr-FR')).toContain('déc');
     const weeks = trailingWeekKeys(TODAY, 8);
     expect(weeks).toHaveLength(8);
     expect(weeks[0]).toBe('2026-10-26');
@@ -545,7 +551,6 @@ describe('buildProgressDashboard macro and micro analytics', () => {
       activeGoals: 0,
       totalGoals: 0,
       plannedMinutes: 0,
-      completionRate: 0,
     });
     expect(empty.goals).toEqual([]);
     expect(empty.tasks).toEqual([]);

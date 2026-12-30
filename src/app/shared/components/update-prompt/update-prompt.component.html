@@ -1,0 +1,121 @@
+@if (prompt.visible()) {
+  <div class="update-prompt" role="status" aria-live="polite">
+    <div class="prompt-icon" aria-hidden="true">
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 3v12" />
+        <polyline points="7,10 12,15 17,10" />
+        <path d="M5 20h14" />
+      </svg>
+    </div>
+
+    <div class="prompt-text">
+      <span class="prompt-title">{{ title() }}</span>
+      <span class="prompt-detail">{{ detail() }}</span>
+
+      @if (prompt.state() === 'downloading') {
+        <span class="prompt-progress" aria-hidden="true">
+          <span class="prompt-progress-fill" [style.width.%]="prompt.percent()"></span>
+        </span>
+      }
+
+      @if (prompt.error(); as failure) {
+        <span class="prompt-error">{{ failure }}</span>
+      }
+    </div>
+
+    <div class="prompt-actions">
+      <!-- The way out of the card without answering it. Closing is the same
+           deferral as "Remind me later" — it comes back once the snooze runs
+           out — while "Skip this version" is the answer that ends it. -->
+      <button
+        type="button"
+        class="prompt-close"
+        aria-label="Close the update notice"
+        title="Close — this notice comes back later. Use Skip to stop being asked about this version."
+        (click)="prompt.dismiss()"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <line x1="6" y1="6" x2="18" y2="18" />
+          <line x1="18" y1="6" x2="6" y2="18" />
+        </svg>
+      </button>
+
+      @if (showInstallButton()) {
+        <button
+          type="button"
+          class="prompt-btn primary"
+          [disabled]="prompt.busy()"
+          (click)="prompt.install()"
+        >
+          Update
+        </button>
+      }
+
+      @if (showDownloadLink()) {
+        <a
+          class="prompt-btn primary"
+          appExternalLink
+          [href]="downloadUrl()"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Download
+        </a>
+      }
+
+      @if (prompt.state() !== 'started') {
+        <button
+          type="button"
+          class="prompt-btn"
+          title="Never offer this version again — a newer release is a new question"
+          (click)="prompt.skip()"
+        >
+          Skip this version
+        </button>
+
+        <button
+          type="button"
+          class="prompt-btn"
+          title="Remind me later — this card comes back once the snooze runs out"
+          (click)="prompt.dismiss()"
+        >
+          Remind me later
+        </button>
+      }
+
+      @if (prompt.state() === 'started') {
+        <button type="button" class="prompt-btn" (click)="prompt.dismiss()">Hide</button>
+      }
+
+      @if (prompt.error()) {
+        <a
+          class="prompt-btn"
+          appExternalLink
+          [href]="prompt.releasesUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Release page
+        </a>
+      }
+    </div>
+  </div>
+}

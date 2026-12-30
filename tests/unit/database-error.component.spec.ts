@@ -1,16 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
 import { signal } from '@angular/core';
 import { DatabaseErrorComponent } from '../../src/app/shared/components/database-error/database-error.component';
 import { DbService, DatabaseUnreadableError } from '../../src/app/core/services/db.service';
+import { readComponent } from './component-source.helper';
 
-const SOURCE = resolve(
-  __dirname,
-  '../../src/app/shared/components/database-error/database-error.component.ts',
-);
-const src = () => readFileSync(SOURCE, 'utf8');
+const src = () =>
+  readComponent('src/app/shared/components/database-error/database-error.component.ts');
 
 const report = {
   present: true,

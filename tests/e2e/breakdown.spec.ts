@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { collectPageErrors } from './console-errors';
 
 function dayKey(offset: number): string {
   const date = new Date();
@@ -42,11 +43,7 @@ test.describe('Breakdown & schedule page', () => {
   test('decomposes short and long goals, discloses details, validates and persists progress', async ({
     page,
   }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text());
-    });
+    const errors = collectPageErrors(page);
 
     const goals = [
       goal({
@@ -88,26 +85,12 @@ test.describe('Breakdown & schedule page', () => {
     });
     await expect(page.locator('article.plan-card')).toHaveCount(2, { timeout: 10000 });
 
-    // All five text-labelled status chips are visible in the legend.
-    const legend = page.locator('section.legend');
-    for (const label of [
-      'On Track',
-      'Overlap / At Risk',
-      'Conflict / Blocked',
-      'Scheduled',
-      'Done',
-    ]) {
-      await expect(legend).toContainText(label);
-    }
-
     const shortCard = page.locator('article.plan-card', { hasText: 'Six day launch sprint' });
     const longCard = page.locator('article.plan-card', { hasText: 'Ship the DeepWork release' });
 
     // Short goal: direct daily action blocks, no intermediate milestone layer.
-    await expect(shortCard).toContainText('Direct · 6 days');
-    await expect(shortCard).toContainText('Direct daily action blocks');
     const shortNodes = shortCard.locator('details.plan-node');
-    await expect(shortNodes).toHaveCount(6);
+    await expect(shortNodes).toHaveCount(3);
     await expect(shortNodes.first()).toContainText('Action block');
     await expect(shortCard.locator('details.node-milestone')).toHaveCount(0);
 
@@ -122,29 +105,12 @@ test.describe('Breakdown & schedule page', () => {
     await expect(child).toBeVisible();
     await child.locator('summary.child-summary').click();
 
-    // Child detail exposes every structured field, the dependency and its session.
-    for (const label of [
-      'Task Name',
-      'Start Date',
-      'End Date',
-      'Frequency',
-      'Breakdown Method',
-      'Relational Parent ID',
-      'Auto-Validation Rules (Timeline Overlaps)',
-    ]) {
+    // Child detail stays concise: dates, schedule and dependency only.
+    for (const label of ['When:', 'Scheduled:']) {
       await expect(child).toContainText(label);
     }
-    await expect(child).toContainText('Depends on:');
-    await expect(child).toContainText('None — this is the first step');
-    await expect(child).toContainText('Scheduled deep-focus blocks');
-    await expect(child).toContainText('min reserved');
-    await expect(child).toContainText('Inside parent bounds');
-
-    // Validation log opens on demand and confirms the clean schedule.
-    const log = longCard.locator('details.validation-log');
-    await expect(log).not.toHaveAttribute('open', '');
-    await log.locator('summary').click();
-    await expect(log).toContainText('Child dates sit inside parent bounds');
+    await expect(child).not.toContainText('Relational Parent ID');
+    await expect(child).not.toContainText('Session ID');
 
     // Marking a child task done updates the rollup progress and persists on reload.
     await child.getByRole('button', { name: /Mark task done/ }).click();
@@ -156,14 +122,14 @@ test.describe('Breakdown & schedule page', () => {
     const firstShort = shortNodes.first();
     await firstShort.locator('summary.node-summary').click();
     await firstShort.getByRole('button', { name: /Mark action block done/ }).click();
-    await expect(shortCard).toContainText('1/6 action blocks done');
+    await expect(shortCard).toContainText('1/3 action blocks done');
     await expect(firstShort.locator('summary.node-summary')).toContainText('Done');
 
     await page.reload();
     await expect(page.locator('article.plan-card')).toHaveCount(2, { timeout: 10000 });
     await expect(
       page.locator('article.plan-card', { hasText: 'Six day launch sprint' }),
-    ).toContainText('1/6 action blocks done');
+    ).toContainText('1/3 action blocks done');
     await expect(
       page.locator('article.plan-card', { hasText: 'Ship the DeepWork release' }),
     ).toContainText('1/9 action blocks done');
@@ -174,11 +140,7 @@ test.describe('Breakdown & schedule page', () => {
   test('decomposes today into 25-minute Pomodoro steps with status, actuals, breaks and disclosure', async ({
     page,
   }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text());
-    });
+    const errors = collectPageErrors(page);
 
     await page.addInitScript(() => {
       if (localStorage.getItem('__daily_breakdown_seeded')) return;
@@ -224,11 +186,6 @@ test.describe('Breakdown & schedule page', () => {
 
     const daily = page.locator('section.daily-breakdown');
     await expect(daily).toBeVisible({ timeout: 10000 });
-    for (const chip of ['[TODO]', '[IN_PROGRESS]', '[COMPLETED]']) {
-      await expect(daily.locator('.daily-chip-legend')).toContainText(chip);
-    }
-    await expect(daily).toContainText('Q1 · Do First');
-    await expect(daily).toContainText('Q2 · Schedule');
 
     // Q1 work precedes Q2 work even though the Q2 task was written first.
     const sprints = daily.locator('details.daily-sprint');
@@ -237,6 +194,8 @@ test.describe('Breakdown & schedule page', () => {
     const report = sprints.filter({ hasText: 'Write launch narrative' });
     await expect(sprints.first()).toContainText('Fix checkout outage');
     await expect(sprints.nth(1)).toContainText('Write launch narrative');
+    await expect(sprints.first()).toContainText('Do First');
+    await expect(sprints.nth(1)).toContainText('Schedule');
 
     // A 50-minute macro objective splits into two 25-minute steps; everything
     // starts collapsed until the sprint is selected.
@@ -249,56 +208,44 @@ test.describe('Breakdown & schedule page', () => {
     await expect(steps).toHaveCount(2);
     const step1 = steps.nth(0);
     const step2 = steps.nth(1);
-    for (const label of [
-      'Session ID',
-      'Parent ID',
-      'Estimated',
-      'Actual',
-      'Start marker',
-      'End marker',
-      'Buffer',
-      'Depends on',
-    ]) {
+    for (const label of ['Actual']) {
       await expect(step1).toContainText(label);
     }
-    await expect(step1).toContainText('daily:task-outage:step:1');
     await expect(step1).toContainText('Fix checkout outage — step 1/2');
     await expect(step1).toContainText('09:00');
     await expect(step1).toContainText('09:25');
-    await expect(step1).toContainText('[TODO]');
-    await expect(step2).toContainText('daily:task-outage:step:2');
-    await expect(step2).toContainText('daily:task-outage:step:1');
-    await expect(step2).toContainText('Mandatory 5-min break');
-    await expect(step2).toContainText('5 min (09:50 → 09:55)');
+    await expect(step1).toContainText('To do');
+    await expect(step1).not.toContainText('Session ID');
+    await expect(step2).toContainText('Finish the previous step before starting this one.');
 
     // Activation gate: step 2 cannot start before step 1 is completed.
     await step2.getByRole('button', { name: /Start Fix checkout outage — step 2\/2/ }).click();
     await expect(page.locator('.notice')).toContainText('Cannot start');
-    await expect(step2).toContainText('[TODO]');
+    await expect(step2).toContainText('To do');
 
     // Start step 1, log actual minutes, then complete it.
     await step1.getByRole('button', { name: /Start Fix checkout outage — step 1\/2/ }).click();
-    await expect(step1).toContainText('[IN_PROGRESS]');
+    await expect(step1).toContainText('In progress');
     await expect(daily.locator('.daily-stat', { hasText: 'Progress' })).toContainText('0/4');
     const actualInput = step1.getByLabel('Actual minutes for Fix checkout outage — step 1/2');
     await actualInput.fill('18');
     await actualInput.blur();
     await expect(page.locator('.notice')).toContainText('18 actual min');
     await step1.getByRole('button', { name: /Complete Fix checkout outage — step 1\/2/ }).click();
-    await expect(step1).toContainText('[COMPLETED]');
+    await expect(step1).toContainText('Done');
     await expect(step1).toContainText('Actual 18 min');
 
     // Step 2 unlocks, completes with the estimated actual, and the finished
     // sprint collapses automatically.
     await step2.getByRole('button', { name: /Start Fix checkout outage — step 2\/2/ }).click();
     await step2.getByRole('button', { name: /Complete Fix checkout outage — step 2\/2/ }).click();
-    await expect(outage.locator('summary.daily-sprint-summary')).toContainText('[COMPLETED]');
+    await expect(outage.locator('summary.daily-sprint-summary')).toContainText('Done');
     await expect(outage).not.toHaveAttribute('open', '');
     await expect(daily.locator('.daily-stat', { hasText: 'Progress' })).toContainText('2/4');
 
     // The Q2 objective remains untouched and its buffer markers are intact.
     await expect(report).not.toHaveAttribute('open', '');
-    await expect(report.locator('summary.daily-sprint-summary')).toContainText('[TODO]');
+    await expect(report.locator('summary.daily-sprint-summary')).toContainText('To do');
 
     // Reload: statuses and actual minutes persist; the active Q2 sprint opens on demand.
     await page.reload();
@@ -307,9 +254,7 @@ test.describe('Breakdown & schedule page', () => {
     const reloadedOutage = reloaded
       .locator('details.daily-sprint')
       .filter({ hasText: 'Fix checkout outage' });
-    await expect(reloadedOutage.locator('summary.daily-sprint-summary')).toContainText(
-      '[COMPLETED]',
-    );
+    await expect(reloadedOutage.locator('summary.daily-sprint-summary')).toContainText('Done');
     await expect(reloadedOutage).not.toHaveAttribute('open', '');
     await expect(reloaded.locator('.daily-stat', { hasText: 'Progress' })).toContainText('2/4');
 
@@ -325,7 +270,7 @@ test.describe('Breakdown & schedule page', () => {
       .getByRole('button', { name: /Reopen Fix checkout outage — step 2\/2/ })
       .click();
     await expect(reloadedOutage.locator('summary.daily-sprint-summary')).toContainText(
-      '[IN_PROGRESS]',
+      'In progress',
     );
     await expect(reloaded.locator('.daily-stat', { hasText: 'Progress' })).toContainText('1/4');
 
@@ -343,6 +288,7 @@ test.describe('Breakdown & schedule page', () => {
 
     await page.goto('/goals');
     await expect(page.locator('.page-title').first()).toHaveText('Goals', { timeout: 10000 });
+    await page.locator('.extractor-collapse > summary').click();
     await page.getByRole('button', { name: 'Use an example' }).click();
 
     const candidates = page.locator('article.goal-card.suggested');
@@ -363,5 +309,56 @@ test.describe('Breakdown & schedule page', () => {
       .getByRole('button', { name: /Track goal/ })
       .click();
     await expect(page.locator('article.plan-card').first()).toContainText('Tracked goal');
+  });
+
+  test('moves from one goal to its focused breakdown and back into the goal editor', async ({
+    page,
+  }) => {
+    const goals = [
+      goal({
+        id: 'goal-alpha',
+        name: 'Launch the new website',
+        endDate: dayKey(30),
+        milestones: [
+          { id: 'a1', title: 'Write the page copy', targetDate: dayKey(10), done: false },
+          { id: 'a2', title: 'Publish the new pages', targetDate: dayKey(30), done: false },
+        ],
+      }),
+      goal({
+        id: 'goal-beta',
+        name: 'Plan the quarterly review',
+        endDate: dayKey(20),
+        milestones: [
+          { id: 'b1', title: 'Collect team updates', targetDate: dayKey(20), done: false },
+        ],
+      }),
+    ];
+    await page.addInitScript((seedGoals) => {
+      if (localStorage.getItem('__goal_flow_seeded')) return;
+      localStorage.clear();
+      localStorage.setItem('deepwork_goals', JSON.stringify(seedGoals));
+      localStorage.setItem('__goal_flow_seeded', '1');
+    }, goals);
+
+    await page.goto('/goals');
+    const card = page.locator('article.goal-card.tracked', { hasText: 'Launch the new website' });
+    await expect(card).toBeVisible({ timeout: 10000 });
+    await card.getByRole('link', { name: 'Open Breakdown' }).click();
+
+    await expect(page).toHaveURL(/\/breakdown\?goalId=goal-alpha/);
+    await expect(page.locator('#breakdown-goal-picker')).toHaveValue('goal-alpha');
+    await expect(page.locator('article.plan-card')).toHaveCount(1);
+    await expect(page.locator('article.plan-card')).toContainText('Launch the new website');
+
+    await page
+      .locator('article.plan-card')
+      .getByRole('link', { name: 'Edit goal and steps' })
+      .click();
+    await expect(page).toHaveURL(/\/goals\?goalId=goal-alpha/);
+    await expect(page.locator('#goal-name')).toHaveValue('Launch the new website');
+    await expect(page.locator('#goal-steps')).toHaveValue(
+      'Write the page copy\nPublish the new pages',
+    );
+    await expect(page.locator('#goal-parent')).not.toContainText('null');
   });
 });

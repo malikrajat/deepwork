@@ -118,7 +118,7 @@ async function overflowingElements(page: Page): Promise<string[]> {
 
     /** True when an ancestor the user can actually scroll contains it. */
     const insideHorizontalScroller = (el: Element): boolean => {
-      for (let parent = el.parentElement; parent && parent !== document.body; ) {
+      for (let parent = el.parentElement; parent && parent !== document.body;) {
         const overflowX = getComputedStyle(parent).overflowX;
         if (overflowX === 'auto' || overflowX === 'scroll') return true;
         parent = parent.parentElement;
@@ -237,7 +237,9 @@ for (const size of PHONE_SIZES) {
         // `.main-content`, so a full-page capture would be one screen plus a
         // stretch of empty document, which is not a thing anyone ever sees. This
         // is the first screen — the one the user actually lands on.
-        await page.screenshot({ path: `playwright-report/mobile/${nameOf(route.path)}-${size.width}.png` });
+        await page.screenshot({
+          path: `playwright-report/mobile/${nameOf(route.path)}-${size.width}.png`,
+        });
       }
     });
 

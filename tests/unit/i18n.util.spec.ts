@@ -1,6 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
-  LOCALE_CATALOGS,
   flattenCatalog,
   getBaselineKeys,
   getFlatCatalog,
@@ -8,6 +7,7 @@ import {
   lookupMessage,
   translate,
 } from '../../src/app/core/i18n/catalogs';
+import { registerAllLocalePacksForTests } from './i18n-packs.helper';
 import { formatIcuMessage, parseIcuBranches } from '../../src/app/core/utils/icu.util';
 import {
   detectOsLocale,
@@ -40,9 +40,12 @@ function placeholdersOf(message: string): string[] {
 }
 
 describe('bundled locale catalogues', () => {
+  beforeAll(() => registerAllLocalePacksForTests());
+
   it('ship the three supported locales with full key parity', () => {
     expect(SUPPORTED_LOCALES).toEqual(['en-US', 'de-DE', 'fr-FR']);
-    const baseline = flattenCatalog(LOCALE_CATALOGS['en-US']);
+    const baseline = getFlatCatalog('en-US');
+    expect(Object.keys(flattenCatalog({ probe: { key: 'value' } }))).toEqual(['probe.key']);
     const baselineKeys = Object.keys(baseline).toSorted();
     expect(baselineKeys.length).toBeGreaterThan(80);
     expect(getBaselineKeys()).toEqual(baselineKeys);
@@ -75,6 +78,121 @@ describe('bundled locale catalogues', () => {
       expect(translate(locale, 'native.tray.settings').length).toBeGreaterThan(3);
       expect(translate(locale, 'native.windowTitle')).toContain('DeepWork');
     }
+  });
+
+  it('ships the extracted Today and Habits page copy with ICU plurals in every bundle', () => {
+    expect(translate('de-DE', 'pages.today.title')).toBe('Heute');
+    expect(translate('fr-FR', 'pages.habits.title')).toBe('Habitudes');
+    expect(
+      translate('de-DE', 'pages.habits.reading.base', {
+        count: 1,
+        average: 50,
+        days: 30,
+        checkIns: 10,
+      }),
+    ).toContain('1 Gewohnheit');
+    expect(
+      translate('fr-FR', 'pages.habits.reading.base', {
+        count: 2,
+        average: 50,
+        days: 30,
+        checkIns: 10,
+      }),
+    ).toContain('2 habitudes');
+    expect(translate('en-US', 'pages.habits.card.allTime', { count: 1 })).toBe(
+      '1 check-in all-time',
+    );
+    expect(translate('en-US', 'pages.habits.card.allTime', { count: 3 })).toBe(
+      '3 check-ins all-time',
+    );
+    expect(translate('de-DE', 'pages.contact.title')).toBe('Kontakt');
+    expect(translate('fr-FR', 'pages.contact.sent.body')).toContain('propriétaire');
+    expect(translate('en-US', 'pages.contact.validation.nameMax', { max: 120 })).toBe(
+      'Name must be 120 characters or fewer',
+    );
+    expect(translate('de-DE', 'pages.reminders.title')).toBe('Erinnerungen');
+    expect(translate('fr-FR', 'pages.reminders.title')).toBe('Rappels');
+    expect(translate('en-US', 'pages.reminders.row.askCount', { count: 2 })).toBe('2 asks');
+    expect(translate('de-DE', 'pages.reminders.countdown.minutes', { count: 15 })).toBe(
+      'in 15 Min.',
+    );
+  });
+
+  it('ships the extracted About page copy in every bundle', () => {
+    expect(translate('de-DE', 'pages.about.title')).toBe('Über');
+    expect(translate('fr-FR', 'pages.about.tabs.developer')).toBe('À propos du développeur');
+    expect(translate('de-DE', 'pages.about.app.devices.downloadSize', { size: '2 MB' })).toBe(
+      'Herunterladen · 2 MB',
+    );
+    expect(
+      translate('en-US', 'pages.about.app.updates.status.updateAvailable', { version: 'v1.1.0' }),
+    ).toBe('Version v1.1.0 is available');
+    expect(translate('fr-FR', 'pages.about.developer.summary.intro')).toContain('DeepWork');
+  });
+
+  it('ships the extracted Journal page copy with ICU plurals in every bundle', () => {
+    expect(translate('de-DE', 'pages.journal.title')).toBe('Tagebuch');
+    expect(translate('fr-FR', 'pages.journal.sidebar.today')).toBe('Aujourd’hui');
+    expect(translate('en-US', 'pages.journal.editor.wordsAndTime', { words: 1, minutes: 1 })).toBe(
+      '1 word · 1 min read',
+    );
+    expect(translate('de-DE', 'pages.journal.editor.wordsAndTime', { words: 2, minutes: 1 })).toBe(
+      '2 Wörter · 1 Min. Lesezeit',
+    );
+    expect(translate('en-US', 'pages.journal.sidebar.noMatch', { query: 'river' })).toBe(
+      'No entries match "river"',
+    );
+    expect(translate('en-US', 'pages.journal.reading.consistencyHigh', { percent: 75 })).toContain(
+      '75% of the last 30 days',
+    );
+  });
+
+  it('ships the extracted Legal page chrome in every bundle', () => {
+    expect(translate('de-DE', 'pages.legal.back')).toBe('Zurück zu Über');
+    expect(translate('fr-FR', 'pages.legal.updated', { date: '17 novembre 2026' })).toBe(
+      'Dernière mise à jour le 17 novembre 2026',
+    );
+    expect(translate('en-US', 'pages.legal.questionsBefore')).toBe('Questions? Write to ');
+    expect(translate('de-DE', 'pages.legal.privacy')).toBe('Datenschutzerklärung');
+    expect(translate('fr-FR', 'pages.legal.terms')).toBe("Conditions d'utilisation");
+  });
+
+  it('ships Dashboard, Calendar, Matrix, Analytics and Time copy in every bundle', () => {
+    expect(translate('de-DE', 'pages.dashboard.title')).toBe('Dashboard');
+    expect(translate('fr-FR', 'pages.dashboard.quick.title')).toContain('concentration');
+    expect(translate('de-DE', 'pages.dashboard.shortcuts.items.startPause')).toContain('Timer');
+    expect(translate('fr-FR', 'pages.dashboard.palette.commands.resetLabel')).toContain(
+      'Réinitialiser',
+    );
+    expect(
+      translate('en-US', 'pages.calendar.subtitle', {
+        date: 'Monday',
+        tasks: 1,
+        pomodoros: 2,
+        focusMinutes: 25,
+      }),
+    ).toContain('1 task');
+    expect(translate('de-DE', 'pages.calendar.queue.pomodoros', { count: 2 })).toBe('2× Pomodoro');
+    expect(
+      translate('fr-FR', 'pages.calendar.panel.newTaskHint', { quadrant: 'Q1', max: 120 }),
+    ).toContain('Q1');
+    expect(translate('fr-FR', 'pages.matrix.title')).toBe("Matrice d'Eisenhower");
+    expect(translate('de-DE', 'pages.matrix.ts.foldedSummary', { count: 1 })).toContain(
+      '1 Aufgabe ist',
+    );
+    expect(translate('de-DE', 'pages.analytics.title')).toBe('Analysen');
+    expect(translate('fr-FR', 'pages.time.title')).toBe('Temps par tâche');
+    expect(
+      translate('en-US', 'pages.time.insights.repeatShare', {
+        percent: 60,
+        duration: '1h',
+        sessions: 2,
+      }),
+    ).toBe('60% of this period went to work that repeats — 1h on 2 sessions.');
+    expect(translate('de-DE', 'pages.analytics.kpis.streak.hint', { count: 1 })).toBe(
+      '1 aktiver Tag bisher',
+    );
+    expect(translate('fr-FR', 'pages.time.cadence.daily')).toBe('Se répète chaque jour');
   });
 
   it('falls back through the locale chain and to the literal fallback/key', () => {

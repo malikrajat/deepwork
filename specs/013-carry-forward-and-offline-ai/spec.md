@@ -1,8 +1,15 @@
 # Feature Specification: Carry unfinished work forward, or close it — and say what the analysis is
 
 **Feature branch**: `version3.0`
-**Status**: Implemented
+**Status**: Partially superseded by `specs/024-task-history-and-carry-forward`
 **Created**: 2026-10-01
+
+> **Updated 2026-12-26:** the carry-forward side of this spec changed. The switch
+> no longer closes unfinished past tasks (which rewrote history); it now carries
+> unfinished To Do / In Progress tasks onto today's list while leaving each task
+> on its own date with its status untouched, and it is **off by default** (opt-in
+> only — migration 019 clears the old default). The Offline AI copy is unchanged.
+> See `specs/024-task-history-and-carry-forward/spec.md`.
 
 ## Summary
 
@@ -68,9 +75,10 @@ because both are product decisions rather than bugs:
 
 ## Acceptance criteria
 
-- **AC-1** `AppSettings.carryForwardTasks` exists, defaults to `true`, is stored
-  as `carry_forward_tasks` (migration 010), round-trips through `DbService`, and
-  is repaired to a boolean on read like the rest of the settings.
+- **AC-1** `AppSettings.carryForwardTasks` exists, defaults to `false` (explicit
+  opt-in), is stored as `carry_forward_tasks` (migration 010; migration 019
+  clears the old default once), round-trips through `DbService`, and is repaired
+  to a boolean on read like the rest of the settings.
 - **AC-2** With it **on**, `TaskService.closeExpiredTasks()` writes nothing and
   returns `0` — no task is closed by the calendar.
 - **AC-3** With it **off**, every task that is not Done and whose _own day_ is

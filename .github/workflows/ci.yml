@@ -1,25 +1,17 @@
 name: CI
 
 # Everything a change has to survive before it is worth building: it must lint,
-# be formatted, pass the unit tests, and compile.
+# type-check, be formatted, pass the unit and end-to-end tests, compile the
+# frontend and Rust shell, and pass dependency audits.
 #
-# This pipeline runs for `main` and nothing else. There is no `pull_request`
-# trigger and no manual trigger, so pushing a feature branch starts no run at
-# all and a pull request shows no checks.
+# Runs on pushes to `main`, pull requests targeting `main`, `v*` tags, and
+# manual dispatch. Feature-branch pushes are covered by their pull request, so
+# they do not start duplicate runs.
 #
-# A `v`-tag is the one other entry point. A tag is not a branch, and it is not
-# optional: without it nothing would ever publish the installers as a release
-# anyone can install from.
-#
-# Every run leaves its logs and its pass/fail behind; the installer job goes
-# further and uploads what it built, so a run can be downloaded from instead of
-# only being read.
-#
-# The jobs are independent of one another: each one checks or builds something
-# of its own, none of them waits on another to start, and a failure is reported
-# against the job it happened in. A red end-to-end suite means the browser suite
-# is red — it does not hold back the unit tests, the build, or the installers,
-# and it does not stop a `v`-tag from publishing what the installer jobs built.
+# Every check job is independent of the others, so each failure is reported
+# against the job it happened in. Installers are built and uploaded on `main`
+# and tags; only a `v`-tag publishes a release, and that release job waits for
+# every check plus the installer matrix before attaching files.
 on:
   push:
     branches:
@@ -28,6 +20,10 @@ on:
     # run at all, and the installers it is meant to publish would never be built.
     tags:
       - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -42,10 +38,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -55,6 +51,16 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      # Tests run through Vite/Oxc, which strips types without checking them;
+      # this type-checks the app and every unit/E2E spec under strict settings.
+      - name: Type-check the app and the test suite
+        run: npm run typecheck
+
+      # Fail on high/critical advisories; lower-severity transitive advisories
+      # are still reported in the log for triage.
+      - name: Audit npm dependencies
+        run: npm audit --audit-level=high
 
       # A class the app no longer renders is still bytes in every user's bundle:
       # Angular keeps component styles whether or not a selector matches. This
@@ -69,19 +75,25 @@ jobs:
       - name: Check that every version agrees
         run: npm run version:check
 
+      # README/spec/doc relative links and anchors drift silently; this keeps
+      # the human-facing references honest without any network calls.
+      - name: Check Markdown links and anchors
+        run: npm run check:links
+
+      # Third-party actions are pinned to full commit SHAs; this keeps a later
+      # edit from quietly reintroducing a mutable tag.
+      - name: Check that GitHub Actions are pinned to commit SHAs
+        run: npm run check:actions
+
   format:
     name: Format (Prettier)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          # The commit this push is compared against has to be in the checkout
-          # for the diff below.
-          fetch-depth: 0
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -89,50 +101,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Formatting is checked on the files this change touches, not on the whole
-      # repository: the app predates Prettier, and a gate that fails on code
-      # nobody edited would block every branch. `npm run format` formats
-      # everything when you are ready to pay off the rest.
-      #
-      # Markdown is left out for the same reason it is in `.prettierignore`:
-      # prose is reflowed rather than formatted, so a documentation edit would
-      # fail a gate about code style. Both lists have to say the same thing.
-      - name: Check the formatting of changed files
-        run: |
-          set -euo pipefail
-
-          # Every run of this workflow is a push, so the comparison point is the
-          # commit the push moved away from. A brand-new branch (or a tag) has an
-          # all-zero "before", and there the parent commit is the only sensible
-          # baseline.
-          if [ -n "${{ github.event.before }}" ] && ! grep -qE '^0+$' <<< "${{ github.event.before }}"; then
-            BASE="${{ github.event.before }}"
-          else
-            BASE="HEAD~1"
-          fi
-
-          CHANGED=$(git diff --name-only --diff-filter=ACMR "$BASE" HEAD -- . \
-            ':(exclude)src-tauri' ':(exclude)package-lock.json' \
-            ':(exclude)*.md' ':(exclude)*.markdown' ':(exclude)*.mdx' || true)
-
-          if [ -z "$CHANGED" ]; then
-            echo "No changed files to check."
-            exit 0
-          fi
-
-          echo "Checking:"
-          echo "$CHANGED"
-          echo "$CHANGED" | xargs npx prettier --check --ignore-unknown
+      # The whole repository is Prettier-clean, so there is no reason to check
+      # only the files a change touched. Markdown is excluded by
+      # `.prettierignore` because prose is reflowed rather than formatted.
+      - name: Check formatting
+        run: npm run format:check
 
   test:
     name: Unit tests (Vitest)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -155,10 +138,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -205,10 +188,10 @@ jobs:
     # accepted an empty name.
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -243,6 +226,10 @@ jobs:
 
   installers:
     name: Installer — ${{ matrix.label }}
+    # Installer builds take 15–25 minutes per platform; pull requests use the
+    # build and Rust jobs for compile coverage, while pushes to `main`, tags and
+    # manual runs produce downloadable installers.
+    if: github.event_name != 'pull_request'
     # No `needs`: this job consumes nothing the other jobs produce, so it waits
     # on none of them. Lint, the unit tests and the browser suite report their
     # own result, and one of them going red cannot leave a commit that builds
@@ -330,7 +317,7 @@ jobs:
     continue-on-error: ${{ matrix.continue-on-error || false }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # The Linux build needs the webview and the tray libraries Tauri links
       # against; Windows and macOS ship what they need.
@@ -354,20 +341,20 @@ jobs:
       # against cannot be satisfied there). One architecture, one package list.
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           # A runner can be asked for a triple it does not have by default; the
           # host triple is already installed and this is a no-op for it.
           targets: ${{ matrix.target }}
 
       - name: Cache the Rust build
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src-tauri
           # One cache per platform and architecture: a bundle built for Intel is
@@ -376,6 +363,19 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # The ~181 MB speech model is not committed to git. Cache the verified
+      # copy across runs and let the fetch script enforce the pinned SHA-256;
+      # `tauri build` also runs the same check, so a missing model can never
+      # silently produce an installer without offline dictation.
+      - name: Cache the bundled voice model
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: src-tauri/resources/voice/models/ggml-small-q5_1.bin
+          key: voice-model-ggml-small-q5_1-ae85e4a935d7a567
+
+      - name: Fetch and verify the bundled voice model
+        run: npm run voice:model
 
       # `tauri build` runs `npm run build` first (see `beforeBuildCommand`), then
       # produces this target's bundles: the NSIS installer on Windows, the
@@ -536,7 +536,7 @@ jobs:
       # the runner. The artifact keeps each platform's installers together under
       # a name that says which machine they are for.
       - name: Upload the installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.installers }}
@@ -556,25 +556,41 @@ jobs:
   release:
     name: Publish the installers
     if: startsWith(github.ref, 'refs/tags/v')
-    # The one dependency left in this workflow, and a data one rather than a
-    # gate: this job attaches the files the installer jobs upload, so it has to
-    # wait for those files to exist. It is not waiting on the checks — a tag
-    # publishes whatever the installers built, and GitHub reports the checks
-    # beside the release rather than holding it back.
+    # A release is only published when every check passed and every platform
+    # produced its installers. The release job itself attaches the files the
+    # installer matrix uploaded.
     needs:
+      - lint
+      - format
+      - test
+      - build
+      - e2e
+      - rust
       - installers
     runs-on: ubuntu-latest
     permissions:
       # The only job that writes anything: attaching files to a release.
       contents: write
     steps:
+      - name: Checkout (for the SBOM generator and lockfiles)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
       - name: Collect every installer
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: installers
           # One flat folder, so the release gets `DeepWork_2.0.17_x64.dmg` rather
           # than a directory per platform.
           merge-multiple: true
+
+      # The SBOM is attached beside the installers and named in SHA256SUMS.txt.
+      - name: Generate the software bill of materials
+        run: node scripts/generate-sbom.mjs --output installers/sbom.cdx.json
 
       # Two architectures writing one file name would mean one of them silently
       # replacing the other, and the release would look complete while missing a
@@ -608,27 +624,92 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 \
             || gh release create "$TAG" --title "$TAG" --generate-notes
 
+          # Say plainly that the installers are unsigned without replacing the
+          # generated notes. This is the repository-side half of the signing
+          # owner action: Windows/macOS warnings are expected until signing
+          # secrets are supplied (docs/code-signing.md).
+          body="$(gh release view "$TAG" --json body --jq .body)"
+          if ! printf '%s\n' "$body" | grep -Fq 'Installers are unsigned'; then
+            notes="$(mktemp)"
+            {
+              printf '%s\n\n' '## Installers are unsigned'
+              printf '%s\n\n' 'Windows SmartScreen/UAC and macOS Gatekeeper warnings are expected: no Authenticode certificate or Developer ID/notarization is attached yet. Verify the download against `SHA256SUMS.txt` below and see `docs/code-signing.md`.'
+              printf '%s\n' "$body"
+            } > "$notes"
+            gh release edit "$TAG" --notes-file "$notes"
+            rm -f "$notes"
+          fi
+
           # `--clobber` so re-running a tagged build replaces the files it
           # already published instead of failing on the name collision.
           gh release upload "$TAG" installers/* --clobber
 
+          # Publish a checksum next to the installers so an unsigned download can
+          # still be verified. It is uploaded after the glob so it never hashes
+          # itself.
+          (cd installers && sha256sum -- * | sort -k2 > SHA256SUMS.txt)
+          gh release upload "$TAG" installers/SHA256SUMS.txt --clobber
+
           echo "Attached to $TAG:"
           ls -lh installers
 
-  desktop-format:
-    name: Desktop format (cargo fmt)
+  rust:
+    name: Desktop checks (Rust)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Compiling the Tauri shell (and its tests) needs the Linux webview and
+      # tray libraries, plus Node for the frontend assets the build script
+      # expects beside the Rust project.
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libgtk-3-dev \
+            libxdo-dev \
+            libssl-dev \
+            build-essential \
+            cmake
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
-          components: rustfmt
+          components: rustfmt, clippy
 
-      # The Rust side is formatted by cargo, not Prettier. Only formatting is
-      # checked here: compiling the desktop app needs the platform's webview
-      # libraries, which belongs on the machine that builds the installer.
+      - name: Cache the Rust build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the frontend assets Tauri embeds
+        run: npm run build
+
       - name: Check the Rust formatting
         run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+
+      - name: Lint the Rust code
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+
+      - name: Test the Rust code
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      - name: Audit Rust dependencies
+        run: cargo audit --file src-tauri/Cargo.lock

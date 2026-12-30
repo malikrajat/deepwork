@@ -16,7 +16,7 @@ export function windowBounds(
   rowHeight: number,
   scrollTop: number,
   viewportHeight: number,
-  overscanRows = 4
+  overscanRows = 4,
 ): WindowBounds {
   if (total <= 0) return { first: 0, last: 0 };
 

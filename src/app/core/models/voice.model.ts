@@ -181,6 +181,10 @@ export interface VoiceDictionaryPack {
 
 export type VoiceEngineId = 'whisper-cpp' | 'vosk' | 'native-neural';
 export type VoiceEnginePreference = VoiceEngineId | 'auto';
+/** Whether a catalogued engine is actually wired or only announced as planned. */
+export type VoiceEngineAvailability = 'available' | 'planned';
+/** Whether a catalogued model is shipped, a reference footprint, or only planned. */
+export type VoiceModelAvailability = 'bundled' | 'reference' | 'planned';
 export type VoiceQuantization = 'int8' | 'fp16' | 'fp32';
 export type VoiceAccelerator = 'coreml' | 'nnapi' | 'vulkan' | 'cpu';
 export type VoiceAcceleratorPreference = VoiceAccelerator | 'auto';
@@ -195,41 +199,45 @@ export interface VoiceEngineInfo {
   quantization: ReadonlyArray<VoiceQuantization>;
   streaming: boolean;
   offline: true;
+  availability: VoiceEngineAvailability;
 }
 
 export const VOICE_ENGINES: ReadonlyArray<VoiceEngineInfo> = [
   {
     id: 'whisper-cpp',
     name: 'Whisper.cpp',
-    runtime: 'GGML / ggml-backend · embedded Whisper.cpp',
+    runtime: 'GGML / ggml-backend embedded Whisper.cpp (CPU)',
     description:
-      'Quantized Whisper acoustic models executed inside the app on this machine, with rolling-window previews and no external sidecar process.',
-    accelerators: ['coreml', 'vulkan', 'cpu'],
+      'Runs the bundled quantized Whisper model inside the desktop app on the portable CPU backend, with no external sidecar process.',
+    accelerators: ['cpu'],
     quantization: ['int8', 'fp16', 'fp32'],
-    streaming: true,
+    streaming: false,
     offline: true,
+    availability: 'available',
   },
   {
     id: 'vosk',
     name: 'Vosk',
     runtime: 'Kaldi / Vosk local model',
     description:
-      'Streaming keyword and dictation models designed for low-memory devices and battery-sensitive sessions.',
+      'Planned local engine. Vosk is listed for the roadmap only; this build does not run it.',
     accelerators: ['cpu', 'nnapi'],
     quantization: ['int8', 'fp16'],
     streaming: true,
     offline: true,
+    availability: 'planned',
   },
   {
     id: 'native-neural',
     name: 'Native neural accelerator',
-    runtime: 'CoreML · NNAPI · Vulkan',
+    runtime: 'CoreML / NNAPI / Vulkan',
     description:
-      'Small INT8 acoustic graphs dispatched to the platform neural runtime, with a CPU fallback when no accelerator is present.',
+      'Planned accelerated runtime for CoreML, NNAPI and Vulkan. This build runs Whisper.cpp on CPU instead.',
     accelerators: ['coreml', 'nnapi', 'vulkan', 'cpu'],
     quantization: ['int8', 'fp16'],
     streaming: true,
     offline: true,
+    availability: 'planned',
   },
 ];
 
@@ -249,10 +257,38 @@ export interface VoiceModelInfo {
   battery: VoiceBatteryProfile;
   languages: ReadonlyArray<VoiceLanguageCode>;
   description: string;
+  availability: VoiceModelAvailability;
 }
 
-/** Local model catalog. Sizes are model-pack footprints, never downloads. */
+/** The exact model id Rust reports for the model shipped with the installer. */
+export const VOICE_BUNDLED_MODEL_ID = 'local:ggml-small-q5_1.bin';
+
+/** The one model present on a fresh desktop install, used for estimates and display. */
+export const VOICE_BUNDLED_MODEL: VoiceModelInfo = {
+  id: VOICE_BUNDLED_MODEL_ID,
+  name: 'Whisper Small Q5_1 (bundled)',
+  engineId: 'whisper-cpp',
+  quantization: 'int8',
+  sizeMb: 190,
+  ramMb: 512,
+  latencyMs: 210,
+  tier: 'accurate',
+  battery: 'high',
+  languages: VOICE_LANGUAGE_CODES,
+  description:
+    'The multilingual GGML model shipped inside the desktop installer (ggml-small-q5_1.bin), run locally on CPU. A model placed in the local voice/models folder overrides it.',
+  availability: 'bundled',
+};
+
+/**
+ * Local model catalog. Sizes are footprints, never downloads.
+ *
+ * Only the bundled entry is installed and selectable today. The other entries
+ * are reference or planned footprints kept for comparison and for future
+ * runtimes; selecting them would not change the running engine.
+ */
 export const VOICE_MODELS: ReadonlyArray<VoiceModelInfo> = [
+  VOICE_BUNDLED_MODEL,
   {
     id: 'dw-neural-int8',
     name: 'DeepWork Neural Tiny INT8',
@@ -264,7 +300,8 @@ export const VOICE_MODELS: ReadonlyArray<VoiceModelInfo> = [
     tier: 'compact',
     battery: 'low',
     languages: VOICE_LANGUAGE_CODES,
-    description: 'Smallest footprint: INT8 graph for CoreML, NNAPI or Vulkan with CPU fallback.',
+    description: 'Planned native-runtime model; not available in this build.',
+    availability: 'planned',
   },
   {
     id: 'whisper-tiny-int8',
@@ -277,7 +314,8 @@ export const VOICE_MODELS: ReadonlyArray<VoiceModelInfo> = [
     tier: 'compact',
     battery: 'low',
     languages: VOICE_LANGUAGE_CODES,
-    description: 'Multilingual tiny model quantized to INT8 for sub-150 ms local dictation.',
+    description: 'Reference Whisper footprint; not bundled. Override with a custom GGML file.',
+    availability: 'reference',
   },
   {
     id: 'vosk-small-int8',
@@ -290,7 +328,8 @@ export const VOICE_MODELS: ReadonlyArray<VoiceModelInfo> = [
     tier: 'compact',
     battery: 'low',
     languages: ['en', 'hi', 'es', 'fr', 'de', 'pt'],
-    description: 'Streaming Kaldi model with a tiny runtime and steady low-power decoding.',
+    description: 'Planned Vosk-runtime model; not available in this build.',
+    availability: 'planned',
   },
   {
     id: 'whisper-base-fp16',
@@ -303,7 +342,8 @@ export const VOICE_MODELS: ReadonlyArray<VoiceModelInfo> = [
     tier: 'accurate',
     battery: 'medium',
     languages: VOICE_LANGUAGE_CODES,
-    description: 'Higher-accuracy multilingual model with FP16 weights for desktop accelerators.',
+    description: 'Reference FP16 Whisper footprint; not bundled. Override with a custom GGML file.',
+    availability: 'reference',
   },
   {
     id: 'native-neural-fp16',
@@ -316,7 +356,8 @@ export const VOICE_MODELS: ReadonlyArray<VoiceModelInfo> = [
     tier: 'balanced',
     battery: 'medium',
     languages: VOICE_LANGUAGE_CODES,
-    description: 'Balanced FP16 graph for native accelerators and long dictation sessions.',
+    description: 'Planned native-runtime model; not available in this build.',
+    availability: 'planned',
   },
   {
     id: 'whisper-tiny-fp32',
@@ -329,7 +370,8 @@ export const VOICE_MODELS: ReadonlyArray<VoiceModelInfo> = [
     tier: 'balanced',
     battery: 'high',
     languages: VOICE_LANGUAGE_CODES,
-    description: 'Unquantized reference model for validation and machines without INT8 kernels.',
+    description: 'Reference FP32 Whisper footprint; not bundled. Override with a custom GGML file.',
+    availability: 'reference',
   },
 ];
 
@@ -650,6 +692,8 @@ export interface NativeVoiceTranscribeRequest {
   sampleRate: number;
   language: string;
   partial?: boolean;
+  /** Optional vocabulary bias prompt passed to Whisper's initial decoder context. */
+  prompt?: string;
 }
 
 export interface NativeVoiceTranscriptResult {
@@ -663,10 +707,8 @@ export interface NativeVoiceTranscriptResult {
 
 export type NativeVoiceEvent =
   | { kind: 'state'; state: string }
-  | { kind: 'partial'; text: string }
-  | { kind: 'final'; text: string; latencyMs?: number }
-  | { kind: 'error'; message: string }
-  | { kind: 'stopped' };
+  | { kind: 'speechStart'; atMs: number }
+  | { kind: 'speechEnd'; atMs: number };
 
 export interface VoiceCacheStats {
   files: number;

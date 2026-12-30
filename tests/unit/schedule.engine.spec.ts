@@ -40,7 +40,6 @@ function taskOf(id: string, quadrant: TaskQuadrant | null): Task {
     todayOrder: null,
     createdAt: '2026-09-21T00:00:00.000Z',
     completedAt: null,
-    updatedAt: null,
   };
 }
 

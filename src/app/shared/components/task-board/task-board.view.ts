@@ -16,11 +16,11 @@ export interface BoardColumn {
  * the Tasks page has a sort control and Today follows its own daily sequence.
  */
 export function boardColumns(tasks: readonly Task[]): BoardColumn[] {
-  const buckets = new Map<TaskStatus, Task[]>(STATUS_CYCLE.map(status => [status, []]));
+  const buckets = new Map<TaskStatus, Task[]>(STATUS_CYCLE.map((status) => [status, []]));
   for (const task of tasks) {
     buckets.get(task.status)?.push(task);
   }
-  return STATUS_CYCLE.map(status => ({
+  return STATUS_CYCLE.map((status) => ({
     status,
     label: STATUS_CONFIG[status].label,
     cardClass: STATUS_CONFIG[status].cardClass,
@@ -54,16 +54,16 @@ export function adjacentStatus(status: TaskStatus, step: number): TaskStatus | n
  */
 export function sequenceAfterMove(
   tasks: readonly Task[],
-  moved: { task: Task; status: TaskStatus; index: number }
+  moved: { task: Task; status: TaskStatus; index: number },
 ): string[] {
-  const columns: Record<TaskStatus, Task[]> = { 'todo': [], 'in-progress': [], 'done': [] };
+  const columns: Record<TaskStatus, Task[]> = { todo: [], 'in-progress': [], done: [] };
   for (const task of tasks) {
     columns[task.status].push(task);
   }
 
-  columns[moved.task.status] = columns[moved.task.status].filter(t => t.id !== moved.task.id);
+  columns[moved.task.status] = columns[moved.task.status].filter((t) => t.id !== moved.task.id);
   const target = columns[moved.status];
   target.splice(Math.max(0, Math.min(moved.index, target.length)), 0, moved.task);
 
-  return [...columns['todo'], ...columns['in-progress'], ...columns['done']].map(t => t.id);
+  return [...columns['todo'], ...columns['in-progress'], ...columns['done']].map((t) => t.id);
 }

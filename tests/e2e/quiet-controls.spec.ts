@@ -45,12 +45,19 @@ test.describe('the quiet controls on a desktop', () => {
     await expect(page.locator('.page-title').first()).toHaveText('Dashboard');
 
     // Start a session so the pause has a running timer to stop.
-    await page.getByRole('button', { name: /start focus/i }).first().click();
+    await page
+      .getByRole('button', { name: /start focus/i })
+      .first()
+      .click();
     await page.waitForTimeout(300);
 
     await openQuietFromSidebar(page);
     // The second block is "Pause reminders"; the first is focus mode.
-    await page.locator('app-quiet-dialog .quiet-block').nth(1).getByRole('button', { name: '30 min' }).click();
+    await page
+      .locator('app-quiet-dialog .quiet-block')
+      .nth(1)
+      .getByRole('button', { name: '30 min' })
+      .click();
 
     await expect(page.locator('app-quiet-dialog .quiet-state')).toContainText('Paused');
     await expect(page.locator('app-attention-banner .banner-text')).toContainText('paused');
@@ -99,7 +106,11 @@ test.describe('the quiet controls on a desktop', () => {
   test('the settings page carries the same controls and the same state', async ({ page }) => {
     await page.goto('/dashboard');
     await openQuietFromSidebar(page);
-    await page.locator('app-quiet-dialog .quiet-block').nth(1).getByRole('button', { name: '1 hour' }).click();
+    await page
+      .locator('app-quiet-dialog .quiet-block')
+      .nth(1)
+      .getByRole('button', { name: '1 hour' })
+      .click();
     await page.keyboard.press('Escape');
 
     await page.goto('/settings');

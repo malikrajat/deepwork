@@ -1,0 +1,57 @@
+{
+  "pages": {
+    "habits": {
+      "eyebrow": "Rituels",
+      "title": "Habitudes",
+      "subtitle": "Construisez une régularité, jour après jour",
+      "subtitleWithProgress": "{done} sur {total} validées aujourd’hui · {average}% sur 30 jours",
+      "stats": {
+        "avgTooltip": "Taux de réussite moyen de toutes les habitudes sur les 30 derniers jours",
+        "avgLabel": "Régularité sur 30 jours",
+        "streakTooltip": "Votre série de validations en cours la plus longue",
+        "streakLabel": "meilleure série active",
+        "checkInsTooltip": "Validations enregistrées ces 30 derniers jours pour toutes les habitudes",
+        "checkInsLabel": "validations · 30 j",
+        "checkInAll": "Tout valider",
+        "checkInAllTooltip": "Valider toutes les habitudes non cochées aujourd’hui"
+      },
+      "filters": {
+        "aria": "Filtrer les habitudes",
+        "all": "Toutes {count}",
+        "open": "À faire {count}",
+        "risk": "À risque {count}"
+      },
+      "form": {
+        "namePlaceholder": "Nouvelle habitude...",
+        "nameRequired": "Une habitude doit avoir un nom",
+        "iconPlaceholder": "✓",
+        "add": "Ajouter"
+      },
+      "reading": {
+        "base": "Vous suivez {count, plural, one {# habitude} other {# habitudes}} à {average}% sur les {days} derniers jours ({checkIns} validations).",
+        "anchor": "{name} est votre habitude ancre à {percent}%.",
+        "weakest": "{name} est à {percent}% — réduisez l’objectif avant de perdre la série.",
+        "streak": "Plus longue série active : {count, plural, one {# jour} other {# jours}}."
+      },
+      "card": {
+        "delete": "Supprimer l’habitude",
+        "dayStreak": "jours de série",
+        "best": "record {count} j",
+        "bestTooltip": "Votre plus longue série pour cette habitude",
+        "doneToday": "✓ Fait aujourd’hui",
+        "checkIn": "Valider",
+        "stripTooltip": "{days} derniers jours · {completed} validées",
+        "stripStart": "Il y a 30 jours",
+        "stripToday": "aujourd'hui",
+        "allTime": "{count, plural, one {# validation} other {# validations}} au total"
+      },
+      "empty": {
+        "title": "Aucune habitude",
+        "description": "Ajoutez votre première habitude ci-dessus pour suivre vos séries.",
+        "filterTitle": "Rien dans ce filtre",
+        "filterDescription": "Toutes les habitudes sont hors de la vue choisie.",
+        "showAll": "Afficher toutes les habitudes"
+      }
+    }
+  }
+}

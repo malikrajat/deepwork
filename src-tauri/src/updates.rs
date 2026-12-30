@@ -63,7 +63,7 @@ pub fn download(
     url: &str,
     file_name: &str,
     total: u64,
-    expected_sha256: Option<&str>,
+    expected_sha256: &str,
 ) -> Result<String, String> {
     if !is_allowed_url(url) {
         return Err(format!("Refusing to download an update from {url}"));
@@ -74,22 +74,49 @@ pub fn download(
     // A retry must not be mistaken for progress: the count starts at zero.
     let _ = std::fs::remove_file(&path);
 
-    let mut child = downloader(url, &path)
-        .spawn()
-        .map_err(|err| format!("Cannot start the download: {err}"))?;
+    // `curl` is present on Windows 10+, macOS and most Linux desktops; `wget`
+    // is the fallback for minimal Linux installs where curl is absent.
+    let mut spawned: Option<(std::process::Child, &'static str)> = None;
+    let mut start_errors = Vec::new();
+    for (mut command, tool) in download_commands(url, &path) {
+        match command.spawn() {
+            Ok(child) => {
+                spawned = Some((child, tool));
+                break;
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                start_errors.push(format!("{tool} was not found"));
+            }
+            Err(err) => {
+                return Err(format!("Cannot start the download with {tool}: {err}"));
+            }
+        }
+    }
+    let Some((mut child, tool)) = spawned else {
+        return Err(format!(
+            "Cannot start the download: {}. Install curl or wget and try again.",
+            start_errors.join("; ")
+        ));
+    };
 
     loop {
         match child.try_wait() {
             Ok(Some(status)) if status.success() => break,
             Ok(Some(status)) => {
                 let _ = std::fs::remove_file(&path);
-                return Err(format!("The download failed ({}).", describe_exit(&status)));
+                return Err(format!(
+                    "The download failed ({}).",
+                    describe_exit(&status, tool)
+                ));
             }
             Ok(None) => {
                 report(app, &path, total);
                 std::thread::sleep(PROGRESS_STEP);
             }
-            Err(err) => return Err(format!("The download stopped unexpectedly: {err}")),
+            Err(err) => {
+                let _ = std::fs::remove_file(&path);
+                return Err(format!("The download stopped unexpectedly: {err}"));
+            }
         }
     }
 
@@ -123,12 +150,13 @@ fn parse_sha256_digest(value: &str) -> Result<[u8; 32], String> {
 }
 
 /// Ensures the bytes on disk are the bytes the release advertised before any
-/// installer is allowed to run. Size is always checked when GitHub reported it;
-/// the SHA-256 digest is checked whenever the release API supplied one.
+/// installer is allowed to run. Both the expected size and a well-formed
+/// SHA-256 digest are required: without them there is no integrity check, and
+/// the updater fails closed instead of running an unverified installer.
 fn verify_downloaded(
     path: &Path,
     expected_bytes: u64,
-    expected_sha256: Option<&str>,
+    expected_sha256: &str,
 ) -> Result<u64, String> {
     let written = std::fs::metadata(path)
         .map(|meta| meta.len())
@@ -136,34 +164,38 @@ fn verify_downloaded(
     if written == 0 {
         return Err("The download was empty.".to_string());
     }
-    if expected_bytes > 0 && written != expected_bytes {
+    if expected_bytes == 0 {
+        return Err(
+            "The release did not report the installer size; refusing an unverified update."
+                .to_string(),
+        );
+    }
+    if written != expected_bytes {
         return Err(format!(
             "The downloaded update was {written} bytes, but the release lists {expected_bytes}; it was refused."
         ));
     }
 
-    if let Some(expected) = expected_sha256 {
-        let expected = parse_sha256_digest(expected)?;
-        let mut file = File::open(path)
+    let expected = parse_sha256_digest(expected_sha256)?;
+    let mut file = File::open(path)
+        .map_err(|err| format!("The downloaded update could not be verified: {err}"))?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file
+            .read(&mut buffer)
             .map_err(|err| format!("The downloaded update could not be verified: {err}"))?;
-        let mut hasher = Sha256::new();
-        let mut buffer = [0u8; 64 * 1024];
-        loop {
-            let read = file
-                .read(&mut buffer)
-                .map_err(|err| format!("The downloaded update could not be verified: {err}"))?;
-            if read == 0 {
-                break;
-            }
-            hasher.update(&buffer[..read]);
+        if read == 0 {
+            break;
         }
-        let actual = hasher.finalize();
-        if actual.as_slice() != expected {
-            return Err(
-                "The downloaded update did not match the release's SHA-256 digest; it was refused."
-                    .to_string(),
-            );
-        }
+        hasher.update(&buffer[..read]);
+    }
+    let actual = hasher.finalize();
+    if actual.as_slice() != expected {
+        return Err(
+            "The downloaded update did not match the release's SHA-256 digest; it was refused."
+                .to_string(),
+        );
     }
     Ok(written)
 }
@@ -323,11 +355,10 @@ const RUNNABLE_EXTENSIONS: [&str; 2] = ["dmg", "pkg"];
 #[cfg(all(unix, not(target_os = "macos")))]
 const RUNNABLE_EXTENSIONS: [&str; 3] = ["deb", "rpm", "appimage"];
 
-/// The command that fetches `url` into `path`.
-fn downloader(url: &str, path: &Path) -> Command {
-    let mut command = Command::new("curl");
-    command
-        .arg("--location")
+/// The commands that can fetch `url` into `path`, in preference order.
+fn download_commands(url: &str, path: &Path) -> Vec<(Command, &'static str)> {
+    let mut curl = Command::new("curl");
+    curl.arg("--location")
         .arg("--fail")
         .arg("--silent")
         .arg("--show-error")
@@ -335,8 +366,15 @@ fn downloader(url: &str, path: &Path) -> Command {
         .arg("--output")
         .arg(path)
         .arg(url);
-    quiet(&mut command);
-    command
+    quiet(&mut curl);
+
+    let mut wget = Command::new("wget");
+    wget.args(["--quiet", "--timeout=20", "--tries=1", "--output-document"])
+        .arg(path)
+        .arg(url);
+    quiet(&mut wget);
+
+    vec![(curl, "curl"), (wget, "wget")]
 }
 
 /// Reports how much of the file has been written, if there is anything to say.
@@ -348,11 +386,13 @@ fn report(app: &AppHandle, path: &Path, total: u64) {
 }
 
 /// One word for how a downloader exited, for a message the user can act on.
-fn describe_exit(status: &std::process::ExitStatus) -> String {
+fn describe_exit(status: &std::process::ExitStatus, tool: &str) -> String {
     match status.code() {
-        Some(6) => "the release file could not be found".to_string(),
-        Some(22) => "the server refused the download".to_string(),
-        Some(28) => "it took too long".to_string(),
+        Some(6) if tool == "curl" => "the release file could not be found".to_string(),
+        Some(22) if tool == "curl" => "the server refused the download".to_string(),
+        Some(28) if tool == "curl" => "it took too long".to_string(),
+        Some(4) if tool == "wget" => "the network is unreachable".to_string(),
+        Some(8) if tool == "wget" => "the server refused the download".to_string(),
         Some(code) => format!("exit code {code}"),
         None => "it was stopped".to_string(),
     }
@@ -458,16 +498,10 @@ pub async fn update_download(
     url: String,
     file_name: String,
     expected_bytes: u64,
-    expected_sha256: Option<String>,
+    expected_sha256: String,
 ) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        download(
-            &app,
-            &url,
-            &file_name,
-            expected_bytes,
-            expected_sha256.as_deref(),
-        )
+        download(&app, &url, &file_name, expected_bytes, &expected_sha256)
     })
     .await
     .map_err(|err| format!("The update download stopped unexpectedly: {err}"))?
@@ -526,19 +560,48 @@ mod tests {
         let expected = format!("sha256:{hex}");
 
         assert_eq!(
-            verify_downloaded(&path, 23, Some(&expected)).expect("matching digest"),
+            verify_downloaded(&path, 23, &expected).expect("matching digest"),
             23
         );
-        assert!(verify_downloaded(&path, 22, Some(&expected))
+        assert!(verify_downloaded(&path, 22, &expected)
             .expect_err("wrong size")
             .contains("refused"));
 
         let wrong = format!("sha256:{}", "0".repeat(64));
-        assert!(verify_downloaded(&path, 23, Some(&wrong))
+        assert!(verify_downloaded(&path, 23, &wrong)
             .expect_err("wrong digest")
             .contains("SHA-256"));
-        assert!(verify_downloaded(&path, 23, None).is_ok());
+        assert!(verify_downloaded(&path, 0, &expected)
+            .expect_err("missing size")
+            .contains("size"));
+        assert!(verify_downloaded(&path, 23, "")
+            .expect_err("missing digest")
+            .contains("SHA-256"));
+        assert!(verify_downloaded(&path, 23, "md5:abc").is_err());
         assert!(parse_sha256_digest("md5:abc").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn download_commands_try_curl_then_wget() {
+        let dir = scratch_dir("commands");
+        let path = dir.join("update.exe");
+        let url = "https://github.com/malikrajat/deepwork/releases/download/v2.0.0/DeepWork_2.0.0_x64-setup.exe";
+
+        let commands = download_commands(url, &path);
+        assert_eq!(commands.len(), 2);
+        assert_eq!(commands[0].1, "curl");
+        assert_eq!(commands[0].0.get_program(), "curl");
+        assert_eq!(commands[1].1, "wget");
+        assert_eq!(commands[1].0.get_program(), "wget");
+
+        let wget_args: Vec<String> = commands[1]
+            .0
+            .get_args()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+        assert!(wget_args.iter().any(|arg| arg == url));
+        assert!(wget_args.iter().any(|arg| arg == "--output-document"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { NotificationService, type ToastAction } from './notification.service';
 import { VoiceService } from './voice.service';
 import { SoftwareGcService } from './software-gc.service';
@@ -6,6 +6,9 @@ import { VoiceBridgeService } from './voice-bridge.service';
 import { VoiceCaptureService } from './voice-capture.service';
 import { normalizeDictation } from '../utils/dictation.util';
 import { DEFAULT_VOICE_SAMPLE_RATE } from '../utils/voice-dsp.util';
+import { buildVocabularyBiasPrompt } from '../utils/voice-vocabulary.util';
+import { tActive } from '../i18n/i18n-state';
+import '../i18n/packs/shared';
 import {
   VOICE_LANGUAGE_CODES,
   type NativeVoiceEvent,
@@ -16,28 +19,14 @@ import {
 } from '../models/voice.model';
 
 /**
- * Browser-only voice typing.
+ * Shared dictation session service.
  *
- * The feature is deliberately absent from the packaged desktop app. The desktop
- * build is a Tauri webview, and every native code path that used to exist for
- * speech has been removed from the repository; what is left here is the Web
- * Speech API a real browser exposes. {@link available} is therefore the gate the
- * UI reads, and it is false in Tauri even when the webview happens to expose the
- * API, so a native user never sees a microphone they cannot use.
- *
- * The service owns the session, not the field. It raises small final chunks —
- * one per phrase the recognizer finished — and whoever has a microphone on
- * screen decides where that phrase belongs. The chunk carries an id because
- * Angular effects may run more than once for the same signal value; a consumer
- * that remembers the last id inserts each phrase exactly once.
- *
- * Permission is asked for explicitly with `getUserMedia` before the recognizer
- * starts. That is what lets a refusal become a real message instead of a silent
- * wait: the browser reports `NotAllowedError`, the service keeps the permission
- * state, shows a card that names the site-settings fix, and leaves the mic
- * button in place for when the user comes back. Once a browser has a denial, it
- * will not ask again, so "press the mic again" is only useful after the setting
- * has been changed — the card says that too.
+ * Browser: the Web Speech API is the recognizer (field microphones only; no
+ * local model is loaded). Desktop (Tauri): local microphone capture feeds the
+ * JS DSP/ring buffer, mirrors frames into the Rust DSP/ring buffer through
+ * `voice_audio_chunk`, streams periodic partial previews through the Rust
+ * Whisper.cpp bridge while speaking, and finalises each phrase on VAD end.
+ * Both paths raise numbered final chunks for the active field to insert.
  */
 
 export type SpeechPermission = 'unknown' | 'granted' | 'denied' | 'unsupported';
@@ -155,21 +144,23 @@ function recognitionConstructor(): SpeechRecognitionConstructor | null {
   return scope.SpeechRecognition ?? scope.webkitSpeechRecognition ?? null;
 }
 
+function failureText(key: string, params: Record<string, string | number> = {}): string {
+  return tActive(`components.speech.errors.${key}`, params);
+}
+
 function unsupportedFailure(): SpeechFailure {
   return {
     code: 'unsupported',
-    title: 'Voice typing is not available here',
-    message:
-      'This browser does not provide a speech engine, so the microphone cannot turn words into text. Chrome, Edge and Safari do; Firefox and some private browsing modes do not. Typing works as always.',
+    title: failureText('unsupported.title'),
+    message: failureText('unsupported.message'),
   };
 }
 
 function permissionDeniedFailure(): SpeechFailure {
   return {
     code: 'permission-denied',
-    title: 'Microphone permission is blocked',
-    message:
-      'Microphone access is blocked, so voice typing will not work. If you declined the permission by mistake, open this site’s permissions (the padlock or site controls beside the address), set Microphone to Allow, then press the mic again. The browser will not ask a second time by itself.',
+    title: failureText('permissionDenied.title'),
+    message: failureText('permissionDenied.message'),
     permissionBlocked: true,
   };
 }
@@ -177,65 +168,59 @@ function permissionDeniedFailure(): SpeechFailure {
 function noMicrophoneFailure(): SpeechFailure {
   return {
     code: 'no-microphone',
-    title: 'No microphone found',
-    message:
-      'The browser could not open a microphone. Plug one in, choose an input device in your system settings, then press the mic again.',
+    title: failureText('noMicrophone.title'),
+    message: failureText('noMicrophone.message'),
   };
 }
 
 function microphoneBusyFailure(): SpeechFailure {
   return {
     code: 'microphone-busy',
-    title: 'The microphone is busy',
-    message:
-      'Another app or tab is using the microphone. Close it, or choose a different input device, then press the mic again.',
+    title: failureText('microphoneBusy.title'),
+    message: failureText('microphoneBusy.message'),
   };
 }
 
 function noSpeechFailure(): SpeechFailure {
   return {
     code: 'no-speech',
-    title: 'Nothing was heard',
-    message:
-      'The microphone opened, but no words were recognised. Check that the right microphone is selected, then press the mic and speak a little closer.',
+    title: failureText('noSpeech.title'),
+    message: failureText('noSpeech.message'),
   };
 }
 
 function networkFailure(): SpeechFailure {
   return {
     code: 'network',
-    title: 'The speech service could not be reached',
-    message:
-      'Your browser’s speech recognition service needs a connection on this browser. Check your connection, or keep typing — what you already wrote is safe.',
+    title: failureText('network.title'),
+    message: failureText('network.message'),
   };
 }
 
 function languageFailure(): SpeechFailure {
   return {
     code: 'language-not-supported',
-    title: 'This language is not supported',
-    message:
-      'The browser could not recognise the language it was asked to use. Change the browser’s language or type instead.',
+    title: failureText('languageUnsupported.title'),
+    message: failureText('languageUnsupported.message'),
   };
 }
 
 function serviceNotAllowedFailure(): SpeechFailure {
   return {
     code: 'service-not-allowed',
-    title: 'Voice typing was refused',
-    message:
-      'The browser’s speech service refused this session. Check that this site is allowed to use the microphone, then press the mic again. If it still refuses, Chrome or Edge may have the service available where this browser does not.',
+    title: failureText('serviceNotAllowed.title'),
+    message: failureText('serviceNotAllowed.message'),
     permissionBlocked: true,
   };
 }
 
 function unknownFailure(detail: string): SpeechFailure {
   const detailText = (detail ?? '').trim();
-  const suffix = detailText ? ` The browser said: ${detailText}` : '';
+  const suffix = detailText ? failureText('unknown.browserSaid', { detail: detailText }) : '';
   return {
     code: 'unknown',
-    title: 'Voice typing stopped',
-    message: `The recognizer ended before it could finish. Press the mic to try again.${suffix}`,
+    title: failureText('unknown.title'),
+    message: `${failureText('unknown.message')}${suffix}`,
   };
 }
 
@@ -268,8 +253,8 @@ function modelMissingFailure(reason: string | null, installSteps: string[] = [])
   const steps = installSteps.length > 0 ? ` ${installSteps.join(' ')}` : '';
   return {
     code: 'model-missing',
-    title: 'Offline speech model not installed',
-    message: `${reason ?? 'DeepWork could not find a local speech model on this machine.'}${steps} Open Voice & language → Local runtime status for the speech engine details. Nothing was sent to a cloud service.`,
+    title: failureText('modelMissing.title'),
+    message: `${reason ?? failureText('modelMissing.fallbackReason')}${steps} ${failureText('modelMissing.tail')}`,
     remedyRoute: '/voice',
   };
 }
@@ -284,9 +269,8 @@ function nativeCaptureFailure(error: unknown): SpeechFailure {
     case 'SecurityError':
       return {
         ...permissionDeniedFailure(),
-        title: 'Microphone permission is blocked',
-        message:
-          'Microphone access was refused, so offline dictation cannot start. Allow microphone access for DeepWork in your system privacy settings, then press the microphone again. Audio only ever reaches the local engine.',
+        title: failureText('nativePermissionDenied.title'),
+        message: failureText('nativePermissionDenied.message'),
       };
     case 'NotFoundError':
     case 'DevicesNotFoundError':
@@ -299,10 +283,8 @@ function nativeCaptureFailure(error: unknown): SpeechFailure {
     case 'NotSupportedError':
       return {
         code: 'unsupported',
-        title: 'Microphone capture is not available here',
-        message:
-          detail ||
-          'This system WebView did not expose a local audio input. Check that microphone access is enabled for DeepWork, or type instead — nothing was recorded.',
+        title: failureText('nativeUnsupported.title'),
+        message: detail || failureText('nativeUnsupported.message'),
       };
     default:
       return unknownFailure(detail || name);
@@ -319,8 +301,7 @@ function microphoneFailure(error: unknown): SpeechFailure {
     case 'SecurityError':
       return {
         ...permissionDeniedFailure(),
-        message:
-          'The browser blocked the microphone on this page. Voice typing needs microphone permission and a secure page (HTTPS or localhost). Allow the microphone in this site’s settings, then press the mic again.',
+        message: failureText('browserBlocked.message'),
       };
     case 'NotFoundError':
     case 'DevicesNotFoundError':
@@ -336,6 +317,9 @@ function microphoneFailure(error: unknown): SpeechFailure {
       return unknownFailure((error as { message?: string } | null)?.message ?? '');
   }
 }
+
+const NATIVE_PARTIAL_INTERVAL_MS = 700;
+const NATIVE_RUST_CHUNK_SAMPLES = 4096;
 
 @Injectable({ providedIn: 'root' })
 export class SpeechService implements OnDestroy {
@@ -373,13 +357,18 @@ export class SpeechService implements OnDestroy {
   readonly error = signal<SpeechFailure | null>(null);
   /** Which engine is driving the current/last session. */
   readonly mode = signal<'browser' | 'native' | null>(null);
-  readonly engineLabel = computed(() => {
+  engineLabel(): string {
     if (this.mode() === 'native') {
       const runtime = this.voice.runtime();
-      return `Offline · ${runtime.engineName} · ${runtime.quantization.toUpperCase()}`;
+      return tActive('components.speech.engine.offline', {
+        engine: runtime.engineName,
+        quantization: runtime.quantization.toUpperCase(),
+      });
     }
-    return this.mode() === 'browser' ? 'Browser speech engine' : 'Offline voice ready';
-  });
+    return this.mode() === 'browser'
+      ? tActive('components.speech.engine.browser')
+      : tActive('components.speech.engine.ready');
+  }
 
   private recognition: SpeechRecognitionLike | null = null;
   private restartTimer: ReturnType<typeof setTimeout> | null = null;
@@ -394,6 +383,10 @@ export class SpeechService implements OnDestroy {
   private utteranceInFlight = false;
   private pendingStopAfterUtterance = false;
   private nativeSpeechDetected = false;
+  private nativeChunkBuffer: number[] = [];
+  private partialInFlight = false;
+  private partialSeq = 0;
+  private lastPartialAt = 0;
   private permissionStatus: PermissionStatus | null = null;
   private permissionListener: (() => void) | null = null;
   private resourcesReleased = false;
@@ -436,6 +429,7 @@ export class SpeechService implements OnDestroy {
     this.nativeActive = false;
     this.utteranceInFlight = false;
     this.pendingStopAfterUtterance = false;
+    this.resetNativeStreaming();
     this.detachNativeListener();
     this.capture.stop();
     if (hadNative) void this.voiceBridge.stop().catch(() => undefined);
@@ -585,9 +579,8 @@ export class SpeechService implements OnDestroy {
       this.report(
         {
           code: 'unsupported',
-          title: 'Offline voice is turned off',
-          message:
-            'Voice input is disabled in Voice & language settings. Turn it on to dictate offline, or type instead.',
+          title: failureText('disabled.title'),
+          message: failureText('disabled.message'),
           remedyRoute: '/voice',
         },
         owner,
@@ -673,9 +666,14 @@ export class SpeechService implements OnDestroy {
   private handleCapturedFrame(samples: Float32Array, sampleRate: number, epoch: number): void {
     if (epoch !== this.epoch || !this.shouldListen) return;
     const report = this.voice.feedAudio(samples, sampleRate);
+    this.queueNativeChunk(samples, sampleRate);
     if (report.speechDetected || report.vadActive) this.nativeSpeechDetected = true;
-    if (report.speechStart) this.voice.haptic('speech');
+    if (report.speechStart) {
+      this.lastPartialAt = Date.now();
+      this.voice.haptic('speech');
+    }
     if (report.speechEnd) {
+      this.flushNativeChunkBuffer(sampleRate);
       this.voice.clearInterim();
       if (this.voice.preferences().cacheAudioEnabled) {
         const pcm = this.voice.captureUtteranceBase64(10);
@@ -686,10 +684,79 @@ export class SpeechService implements OnDestroy {
       this.flushNativeUtterance(epoch, false);
       return;
     }
-    // Native interim previews intentionally do not call Whisper while the
-    // microphone is recording: a second inference alongside capture steals CPU
-    // from the WebView audio callback and garbles the very utterance it is
-    // previewing. The phrase is transcribed once, when speech ends or on Stop.
+    if (report.vadActive) this.maybeStartNativePartial(epoch);
+  }
+
+  /** Mirrors capture frames into Rust's DSP/ring buffer in small batches. */
+  private queueNativeChunk(samples: Float32Array, sampleRate: number): void {
+    if (typeof this.voiceBridge.audioChunk !== 'function') return;
+    for (const sample of samples) this.nativeChunkBuffer.push(sample);
+    if (this.nativeChunkBuffer.length < NATIVE_RUST_CHUNK_SAMPLES) return;
+    this.flushNativeChunkBuffer(sampleRate);
+  }
+
+  private flushNativeChunkBuffer(sampleRate: number): void {
+    if (typeof this.voiceBridge.audioChunk !== 'function' || this.nativeChunkBuffer.length === 0) {
+      return;
+    }
+    const chunk = this.nativeChunkBuffer;
+    this.nativeChunkBuffer = [];
+    void this.voiceBridge.audioChunk(chunk, sampleRate).catch(() => undefined);
+  }
+
+  /** Starts a throttled partial Whisper preview when streaming previews are on. */
+  private maybeStartNativePartial(epoch: number): void {
+    const prefs = this.voice.preferences();
+    if (!prefs.streamingPreview || !this.nativeActive || !this.shouldListen) return;
+    if (this.utteranceInFlight || this.partialInFlight) return;
+    const now = Date.now();
+    if (now - this.lastPartialAt < NATIVE_PARTIAL_INTERVAL_MS) return;
+    const pcmBase64 = this.voice.captureUtteranceBase64(10);
+    if (!pcmBase64) return;
+    const seq = ++this.partialSeq;
+    this.partialInFlight = true;
+    this.lastPartialAt = now;
+    const prompt = this.nativeVocabularyPrompt();
+    void this.voiceBridge
+      .transcribe({
+        pcmBase64,
+        sampleRate: DEFAULT_VOICE_SAMPLE_RATE,
+        language: this.activeVoiceLanguage,
+        partial: true,
+        ...(prompt ? { prompt } : {}),
+      })
+      .then((result) => {
+        if (
+          seq !== this.partialSeq ||
+          epoch !== this.epoch ||
+          !this.nativeActive ||
+          !this.shouldListen ||
+          this.utteranceInFlight
+        ) {
+          return;
+        }
+        const text = normalizeDictation(result.text);
+        if (!text) return;
+        this.interim.set(text);
+        this.voice.setInterim(text);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (seq === this.partialSeq) this.partialInFlight = false;
+      });
+  }
+
+  private nativeVocabularyPrompt(): string | undefined {
+    if (!this.voice.preferences().customVocabularyEnabled) return undefined;
+    const prompt = buildVocabularyBiasPrompt(this.voice.vocabulary());
+    return prompt || undefined;
+  }
+
+  private resetNativeStreaming(): void {
+    this.nativeChunkBuffer = [];
+    this.partialInFlight = false;
+    this.partialSeq++;
+    this.lastPartialAt = 0;
   }
 
   private flushNativeUtterance(epoch: number, fromStop: boolean): void {
@@ -704,15 +771,20 @@ export class SpeechService implements OnDestroy {
       return;
     }
     this.utteranceInFlight = true;
+    this.partialSeq++;
+    this.partialInFlight = false;
+    this.lastPartialAt = 0;
     this.voice.clearInterim();
     this.voice.setSessionState('processing');
     const started = Date.now();
+    const prompt = this.nativeVocabularyPrompt();
     void this.voiceBridge
       .transcribe({
         pcmBase64,
         sampleRate: DEFAULT_VOICE_SAMPLE_RATE,
         language: this.activeVoiceLanguage,
         partial: false,
+        ...(prompt ? { prompt } : {}),
       })
       .then((result) => {
         this.utteranceInFlight = false;
@@ -730,15 +802,16 @@ export class SpeechService implements OnDestroy {
         if (epoch !== this.epoch) return;
         const message =
           (error instanceof Error ? error.message : String(error)) ||
-          'The local engine could not transcribe this phrase.';
+          failureText('localStopped.fallbackMessage');
+        const title = failureText('localStopped.title');
         this.voice.failSession(message);
         this.error.set({
           code: 'unknown',
-          title: 'Local transcription stopped',
+          title,
           message,
           remedyRoute: '/voice',
         });
-        this.notifications.showToastMessage('Local transcription stopped', message, 'work');
+        this.notifications.showToastMessage(title, message, 'work');
         // Keep the Error state visible in the overlay until the user stops or
         // speaks again; do not silently flip back to Listening after a failure.
         if (fromStop) this.finishNativeSession();
@@ -764,46 +837,11 @@ export class SpeechService implements OnDestroy {
   private handleNativeEvent(event: NativeVoiceEvent, epoch: number): void {
     if (epoch !== this.epoch) return;
     switch (event.kind) {
-      case 'partial': {
-        const text = normalizeDictation(event.text);
-        if (text && this.listening()) this.voice.setInterim(text);
+      case 'speechStart':
+        this.nativeSpeechDetected = true;
         break;
-      }
-      case 'final': {
-        const runtime = this.voice.runtime();
-        this.handleNativeFinal(
-          {
-            text: event.text,
-            latencyMs: event.latencyMs ?? 0,
-            engine: 'whisper-cpp',
-            model: runtime.modelName,
-            language: this.activeVoiceLanguage,
-            audioMs: 0,
-          },
-          event.latencyMs ?? 0,
-        );
-        if (this.nativeActive && this.shouldListen && epoch === this.epoch) {
-          this.voice.setSessionState('listening');
-        }
-        break;
-      }
-      case 'error': {
-        const failure: SpeechFailure = {
-          code: 'unknown',
-          title: 'Local voice engine stopped',
-          message: event.message,
-          remedyRoute: '/voice',
-        };
-        this.error.set(failure);
-        this.voice.failSession(event.message);
-        this.notifications.showToastMessage(failure.title, failure.message, 'work');
-        break;
-      }
-      case 'stopped': {
-        if (!this.shouldListen && this.nativeActive) this.finishNativeSession();
-        break;
-      }
-      default:
+      case 'speechEnd':
+      case 'state':
         break;
     }
   }
@@ -844,6 +882,7 @@ export class SpeechService implements OnDestroy {
     this.nativeSpeechDetected = false;
     this.pendingStopAfterUtterance = false;
     this.utteranceInFlight = false;
+    this.resetNativeStreaming();
     this.detachNativeListener();
     this.capture.stop();
     void this.voiceBridge.stop().catch(() => undefined);
@@ -872,6 +911,7 @@ export class SpeechService implements OnDestroy {
     this.nativeSpeechDetected = false;
     this.utteranceInFlight = false;
     this.pendingStopAfterUtterance = false;
+    this.resetNativeStreaming();
     this.mode.set(null);
   }
 
@@ -1130,7 +1170,7 @@ export class SpeechService implements OnDestroy {
     if (failure.code === 'unsupported' || failure.code === 'model-missing') return [];
     return [
       {
-        label: 'Try again',
+        label: failureText('tryAgain'),
         primary: true,
         run: () => this.start(owner),
       },

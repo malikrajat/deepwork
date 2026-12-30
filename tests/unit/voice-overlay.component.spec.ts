@@ -79,7 +79,7 @@ describe('VoiceOverlayComponent', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
-    delete (navigator as unknown as Record<string, unknown>).clipboard;
+    delete (navigator as unknown as Record<string, unknown>)['clipboard'];
     vi.restoreAllMocks();
   });
 

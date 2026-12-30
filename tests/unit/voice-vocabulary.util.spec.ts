@@ -3,6 +3,7 @@ import {
   BUILT_IN_VOCABULARY_TERMS,
   allVocabularyEntries,
   applyVocabularyCorrections,
+  buildVocabularyBiasPrompt,
   buildVocabularyBiasTokens,
   builtInVocabularyEntries,
   extractVocabularySuggestions,
@@ -175,6 +176,20 @@ describe('custom vocabulary', () => {
       { token: 'Aurora', weight: 5, kind: 'technical' },
     ]);
     expect(buildVocabularyBiasTokens([])).toEqual([]);
+  });
+
+  it('builds a deterministic, length-capped vocabulary bias prompt', () => {
+    const entries = [
+      makeEntry({ term: 'Kubernetes', weight: 9 }),
+      makeEntry({ id: '2', term: 'Aurora', weight: 5 }),
+      makeEntry({ id: '3', term: 'DeepWork', weight: 10 }),
+    ];
+    expect(buildVocabularyBiasPrompt(entries)).toBe('DeepWork, Kubernetes, Aurora');
+    expect(buildVocabularyBiasPrompt(entries, 20)).toBe('DeepWork, Kubernetes');
+    expect(buildVocabularyBiasPrompt(entries, 8)).toBe('DeepWork');
+    expect(buildVocabularyBiasPrompt(entries, 0)).toBe('');
+    expect(buildVocabularyBiasPrompt(entries, Number.NaN)).toBe('');
+    expect(buildVocabularyBiasPrompt([])).toBe('');
   });
 
   it('suggests project and technical vocabulary from tasks and goals', () => {

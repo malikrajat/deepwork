@@ -31,7 +31,7 @@ describe('I18nService', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
-    delete (globalThis as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
+    delete (globalThis as unknown as Record<string, unknown>)['__TAURI_INTERNALS__'];
   });
 
   it('starts with reactive signals and translates through the bundled catalogue', () => {

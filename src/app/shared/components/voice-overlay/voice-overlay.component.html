@@ -1,0 +1,152 @@
+@if (voice.overlayVisible()) {
+  <aside
+    class="voice-overlay"
+    [class]="'voice-overlay state-' + state()"
+    role="status"
+    aria-live="polite"
+    [attr.aria-label]="i18n.t('components.voice.overlay.aria')"
+  >
+    <div class="overlay-head">
+      <span class="overlay-state-mark" aria-hidden="true">
+        @switch (state()) {
+          @case ('listening') {
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <rect x="9" y="2" width="6" height="11" rx="3" />
+              <path d="M5 10a7 7 0 0 0 14 0" />
+              <path d="M12 19v3M8 22h8" />
+            </svg>
+          }
+          @case ('processing') {
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M12 3a9 9 0 1 0 9 9" />
+            </svg>
+          }
+          @case ('completed') {
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          }
+          @case ('error') {
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 8v5M12 16h.01" />
+            </svg>
+          }
+          @default {
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <circle cx="12" cy="12" r="9" />
+            </svg>
+          }
+        }
+      </span>
+      <span class="overlay-state-copy">
+        <span class="overlay-state-label">{{ stateLabel() }}</span>
+        <span class="overlay-meta">{{
+          i18n.t('components.voice.overlay.meta', { engine: engineLabel() })
+        }}</span>
+      </span>
+      <span class="overlay-lang">{{ languageLabel() }}</span>
+      <button
+        class="overlay-close"
+        type="button"
+        (click)="voice.dismissOverlay()"
+        [attr.aria-label]="i18n.t('components.voice.overlay.dismissAria')"
+        [title]="i18n.t('components.voice.overlay.dismissTitle')"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="overlay-wave" aria-hidden="true">
+      @for (bar of bars(); track $index) {
+        <span
+          class="wave-bar"
+          [style.height.%]="barHeight(bar)"
+          [style.animation-delay.ms]="$index * 45"
+        ></span>
+      }
+    </div>
+
+    <p class="overlay-preview" [class.is-interim]="!!voice.interim()">{{ preview() }}</p>
+    @if (voice.translated()) {
+      <p class="overlay-translation">{{ voice.translated() }}</p>
+    }
+    @if (intentLabel()) {
+      <p class="overlay-intent">{{ intentLabel() }}</p>
+    }
+    @if (state() === 'error') {
+      <p class="overlay-error">{{ errorText() }}</p>
+    }
+
+    <div class="overlay-actions">
+      @if (listening()) {
+        <button class="overlay-btn is-primary" type="button" (click)="speech.stop()">
+          {{ i18n.t('components.voice.overlay.stop') }}
+        </button>
+      }
+      @if (state() === 'completed' && voice.transcript()) {
+        <button class="overlay-btn" type="button" (click)="copy()">
+          {{ i18n.t('components.voice.overlay.copy') }}
+        </button>
+      }
+      <a class="overlay-btn" routerLink="/voice" (click)="voice.dismissOverlay()">
+        {{ i18n.t('components.voice.overlay.studio') }}
+      </a>
+      @if (voice.latencyMs() !== null) {
+        <span class="overlay-latency">{{ voice.latencyMs() }} ms</span>
+      }
+    </div>
+  </aside>
+}

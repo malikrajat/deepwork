@@ -98,9 +98,9 @@ is not forgotten at the start of the day.
 
 | ID | Requirement |
 |----|-------------|
-| FR-1 | Rust forwards a minimise (`WindowEvent::Resized` 0x0) as the `deepwork:minimize` event instead of hiding the window. |
+| FR-1 | Rust leaves the operating system's minimise alone: a minimised window stays minimised and is never converted into the mini widget automatically. |
 | FR-2 | Rust keeps the `--autostart` flag so a login launch is identifiable, and opens it with `restore_in_background`. |
-| FR-3 | `UiService.init()` subscribes to `deepwork:minimize`; startup is not its business. |
+| FR-3 | `UiService.init()` does not subscribe to minimise events; the mini widget is entered only from the app's explicit control. |
 | FR-4 | `UiService.enterMiniMode()` un-minimises, relaxes the minimum size, disables resizing, removes decorations, shrinks the window, pins it if asked, and forces always-on-top. |
 | FR-5 | `UiService.exitMiniMode()` restores decorations, resizability, size, position, minimum size, the user's always-on-top preference and focus. |
 | FR-9 | `fitInsideWorkArea()` (`src/app/core/utils/window.util.ts`) caps a restored geometry to its monitor's work area and slides it in from whichever edge it overhangs, and `UiService.exitMiniMode()` fits the wanted geometry through it before moving the window. |

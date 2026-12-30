@@ -11,8 +11,8 @@ the app leaves no record, and the report is a sentence like "the timer vanished"
 This feature gives the app a memory — **five small log files**, one per kind of
 trouble, rotating on their own — and gives the user a button that opens the folder
 they live in. It also adds the pipeline that stops a broken change before it
-becomes a build: lint, format, unit tests and a compile, on every push and pull
-request.
+becomes a build: lint, format, unit tests and a compile, on every push to `main`
+and every `v*` tag.
 
 ## User Scenarios & Testing
 
@@ -29,9 +29,10 @@ request.
    do not know where to start.
 4. **Leave it running.** Nobody has to prune anything: each file rolls over at
    512 KB and keeps five archived generations.
-5. **Trust the pipeline.** A push or pull request runs lint, format-check, unit
-   tests and the production build. The run stores nothing: no step uploads an
-   artifact, so a green check and the run log are the whole record.
+5. **Trust the pipeline.** A push to `main` or a `v*` tag runs lint, format-check,
+   unit tests, the production build, the browser E2E suite, `cargo fmt --check`
+   and per-platform installer jobs. Installer artifacts are uploaded per run, and
+   tagged runs attach them to the GitHub release.
 
 ### Acceptance criteria
 
@@ -58,17 +59,18 @@ request.
   write never breaks the feature that was being logged.
 - **AC-9** The browser build keeps the same log in memory and `localStorage`,
   reports that there is no folder to open, and still supports _Copy diagnostics_.
-- **AC-10** `.github/workflows/ci.yml` runs ESLint, Prettier (changed files),
-  Vitest with coverage, the Angular production build and `cargo fmt --check`, on
-  pull requests, pushes to `main`, and on demand.
-- **AC-11** The same workflow runs the Playwright suite against a server it starts
-  itself; the failures are listed in the run log and no report is uploaded. The
-  job is advisory until the expectations that still describe the pre-refactor
-  pages are updated.
-- **AC-12** On pushes to `main`, tags and manual runs, a Windows/Linux/macOS
-  matrix builds the real installers (`.msi`/`.exe`, `.deb`/`.rpm`/`.AppImage`,
-  `.dmg`/`.app`) with the Rust build cached. Nothing is uploaded: the job proves
-  the bundles still build and keeps no copies.
+- **AC-10** `.github/workflows/ci.yml` runs ESLint, `css:audit`, `version:check`,
+  Prettier (changed files), Vitest with coverage, the Angular production build,
+  `check:headers`, `check:seo`, `cargo fmt --check` and the Playwright E2E suite on
+  pushes to `main` and `v*` tags (there is no `pull_request` or manual trigger).
+- **AC-11** The same workflow runs the blocking Playwright suite against a dev
+  server it starts itself; failures are listed in the run log and no Playwright
+  HTML report is uploaded.
+- **AC-12** On pushes to `main` and `v*` tags, a Windows/Linux/macOS matrix builds
+  the real installers (`.msi`/`.exe`, `.deb`/`.rpm`/`.AppImage`, `.dmg`) with the
+  Rust build cached, uploads each platform artifact for the run, and on a `v*` tag
+  attaches all installers to the GitHub release. The 32-bit Windows job is
+  `continue-on-error`; 32-bit macOS/Linux are not built.
 - **AC-13** Coverage counts every file in `src/app`, and the run fails if it drops
   below the recorded floor or if `src/app/core/utils/**` falls below 90%.
 - **AC-14** Every run reports the distance to the 90% goal for the whole app.
@@ -78,7 +80,8 @@ request.
 - Uploading logs anywhere: they stay on the machine they were written on.
 - A log viewer inside the app (the folder and the clipboard are the interface).
 - Log levels or retention being user-configurable.
-- Building the Windows/macOS/Linux installers in CI (each still needs its own OS).
+- Building installers locally for a platform other than the host OS (each CI matrix
+  entry runs on its own OS; there is no cross-compilation).
 
 ## Where it lives
 

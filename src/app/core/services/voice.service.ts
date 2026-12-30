@@ -6,6 +6,7 @@ import { GoalService } from './goal.service';
 import {
   DEFAULT_VOICE_PREFERENCES,
   EMPTY_VOICE_CACHE_STATS,
+  VOICE_BUNDLED_MODEL,
   VOICE_CACHE_RETENTION_OPTIONS,
   VOICE_ENGINES,
   VOICE_HISTORY_LIMIT,
@@ -26,6 +27,7 @@ import {
   type VoiceHistoryEntry,
   type VoiceIntent,
   type VoiceLanguageCode,
+  type VoiceModelInfo,
   type VoicePipelineResult,
   type VoicePreferences,
   type VoicePrivacyReport,
@@ -68,11 +70,16 @@ import { runVoicePipeline } from '../utils/voice-pipeline.util';
 import { describeVoiceIntent } from '../utils/voice-command.util';
 import { BoundedCache } from '../utils/bounded-cache.util';
 import { SoftwareGcService, type GcCleanupResult } from './software-gc.service';
+import { tActive } from '../i18n/i18n-state';
+import '../i18n/packs/shared';
 
 const ENGINE_PREFERENCES = new Set<VoiceEnginePreference>([
   'auto',
-  ...VOICE_ENGINES.map((e) => e.id),
+  ...VOICE_ENGINES.filter((e) => e.availability === 'available').map((e) => e.id),
 ]);
+const MODEL_PREFERENCES = new Set(
+  VOICE_MODELS.filter((model) => model.availability === 'bundled').map((model) => model.id),
+);
 const QUANTIZATIONS = new Set<VoiceQuantization>(['int8', 'fp16', 'fp32']);
 const ACCELERATORS = new Set<VoiceAccelerator>(['coreml', 'nnapi', 'vulkan', 'cpu']);
 const VAD_SENSITIVITIES = new Set<VoiceVadSensitivity>(['low', 'balanced', 'high']);
@@ -108,7 +115,7 @@ export function sanitizeVoicePreferences(raw: unknown): VoicePreferences {
     : defaults.translationTarget;
   const modelId =
     typeof candidate.modelId === 'string' &&
-    (candidate.modelId === 'auto' || VOICE_MODELS.some((model) => model.id === candidate.modelId))
+    (candidate.modelId === 'auto' || MODEL_PREFERENCES.has(candidate.modelId))
       ? candidate.modelId
       : 'auto';
   return {
@@ -322,12 +329,21 @@ export class VoiceService {
     const status = this.nativeStatus();
     if (!status?.available || !status.engineId) return catalog;
     const engine = VOICE_ENGINES.find((item) => item.id === status.engineId) ?? catalog.engine;
-    const model =
-      VOICE_MODELS.find((item) => item.id === status.modelId) ??
-      VOICE_MODELS.find(
-        (item) => item.engineId === status.engineId && item.quantization === status.quantization,
-      ) ??
-      catalog.model;
+    const direct = VOICE_MODELS.find((item) => item.id === status.modelId);
+    const reported = `${status.model ?? ''} ${status.modelId ?? ''}`.toLowerCase();
+    const isBundled = direct?.availability === 'bundled' || reported.includes('ggml-small-q5_1');
+    const model: VoiceModelInfo =
+      direct ??
+      (isBundled
+        ? VOICE_BUNDLED_MODEL
+        : {
+            ...VOICE_BUNDLED_MODEL,
+            id: status.modelId ?? 'local:custom-model',
+            name: status.model ?? tActive('components.voice.runtime.customModel'),
+            engineId: status.engineId,
+            quantization: status.quantization,
+            availability: 'reference',
+          });
     const accelerator = ACCELERATORS.has(status.accelerator)
       ? status.accelerator
       : catalog.accelerator;
@@ -335,9 +351,9 @@ export class VoiceService {
     return {
       engineId: engine.id,
       engineName: status.engine || engine.name,
-      modelId: status.modelId ?? model.id,
+      modelId: model.id,
       modelName: status.model ?? model.name,
-      quantization: model.quantization,
+      quantization: status.quantization,
       accelerator,
       estimatedLatencyMs,
       meetsLatencyTarget: estimatedLatencyMs <= VOICE_LATENCY_TARGET_MS,
@@ -386,7 +402,7 @@ export class VoiceService {
   constructor() {
     this.gc?.registerTask({
       id: 'voice.browser-audio-cache',
-      label: 'Browser voice audio cache',
+      label: tActive('components.voice.cache.gcLabel'),
       run: () => this.pruneBrowserAudioCache(),
     });
   }
@@ -462,7 +478,7 @@ export class VoiceService {
         await this.db.replaceVoiceVocabulary(payload.vocabulary);
       }
     } catch {
-      this.notice.set('Voice settings could not be saved to local storage.');
+      this.notice.set(tActive('components.voice.notices.saveFailed'));
     }
     if (this.bridge.isNative && typeof this.bridge.cacheVocabulary === 'function') {
       void this.bridge.cacheVocabulary(JSON.stringify(payload.vocabulary)).catch(() => undefined);
@@ -508,9 +524,9 @@ export class VoiceService {
         model: null,
         quantization: prefs.quantization,
         accelerator: 'cpu',
-        reason: `The local voice bridge could not be reached: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        reason: tActive('components.voice.notices.bridgeUnreachable', {
+          message: error instanceof Error ? error.message : String(error),
+        }),
         languages: [...VOICE_LANGUAGE_CODES],
         runtimeDir: '',
         modelsDir: '',
@@ -551,7 +567,7 @@ export class VoiceService {
       files: this.browserCache.size,
       bytes: this.browserCache.weight,
       encrypted: false,
-      algorithm: 'Memory-only (browser fallback; desktop uses XChaCha20)',
+      algorithm: tActive('components.voice.cache.memoryAlgorithm'),
       ttlSecs: this.ttlSecs(),
     };
   }
@@ -581,14 +597,14 @@ export class VoiceService {
         const stats = await this.bridge.cacheClear();
         this.cacheStats.set(stats);
       } catch {
-        this.notice.set('The encrypted cache could not be cleared right now.');
+        this.notice.set(tActive('components.voice.notices.cacheClearFailed'));
         return;
       }
     } else {
       this.browserCache.clear();
       this.cacheStats.set(this.browserCacheStats());
     }
-    this.notice.set('Temporary audio cache cleared.');
+    this.notice.set(tActive('components.voice.notices.cacheCleared'));
   }
 
   // ── Offline dictionary cache ──────────────────────────────────────────────
@@ -638,13 +654,11 @@ export class VoiceService {
         const count = await this.db.seedVoiceDictionaryCache(rows);
         this.dictionaryCacheCount.set(count);
         this.dictionaryCached.set(true);
-        this.notice.set(
-          `Offline dictionaries cached locally (${count} entries, zero network lookups).`,
-        );
+        this.notice.set(tActive('components.voice.notices.dictionariesCached', { count }));
         return count;
       }
     } catch {
-      this.notice.set('The dictionary cache could not be updated.');
+      this.notice.set(tActive('components.voice.notices.dictionaryCacheFailed'));
     }
     return this.dictionaryCacheCount();
   }
@@ -658,7 +672,7 @@ export class VoiceService {
       /* ignore */
     }
     this.dictionaryCacheCount.set(0);
-    this.notice.set('Local dictionary cache cleared. Embedded dictionaries remain available.');
+    this.notice.set(tActive('components.voice.notices.dictionaryCacheCleared'));
   }
 
   // ── Translation ───────────────────────────────────────────────────────────
@@ -719,7 +733,7 @@ export class VoiceService {
       : [...existing, saved];
     this.userVocabulary.set(next);
     await this.persist();
-    this.notice.set(`Vocabulary updated: ${saved.term}`);
+    this.notice.set(tActive('components.voice.notices.vocabularyUpdated', { term: saved.term }));
     return saved;
   }
 
@@ -745,7 +759,7 @@ export class VoiceService {
   async clearUserVocabulary(): Promise<void> {
     this.userVocabulary.set([]);
     await this.persist();
-    this.notice.set('Custom vocabulary cleared. Built-in DeepWork terms stay active.');
+    this.notice.set(tActive('components.voice.notices.vocabularyCleared'));
   }
 
   /** Suggest and add project/technical terms found in tasks and goals. */
@@ -766,13 +780,13 @@ export class VoiceService {
       12,
     );
     if (suggestions.length === 0) {
-      this.notice.set('No new vocabulary terms found in your tasks and goals yet.');
+      this.notice.set(tActive('components.voice.notices.noVocabularyFound'));
       return [];
     }
     this.userVocabulary.update((entries) => [...entries, ...suggestions]);
     await this.persist();
     this.notice.set(
-      `Learned ${suggestions.length} term${suggestions.length === 1 ? '' : 's'} from your workspace.`,
+      tActive('components.voice.notices.vocabularyLearned', { count: suggestions.length }),
     );
     return suggestions;
   }
@@ -948,23 +962,29 @@ export class VoiceService {
           translationEnabled: true,
           translationTarget: intent.targetLanguage,
         });
-        const label = `Translation target: ${intent.targetLanguage}`;
+        const label = tActive('components.voice.notices.translationTarget', {
+          language: intent.targetLanguage,
+        });
         this.notice.set(label);
         return label;
       }
       case 'set-language': {
         await this.updatePreferences({ language: intent.language });
-        const label = `Dictation language: ${intent.language}`;
+        const label = tActive('components.voice.notices.dictationLanguage', {
+          language: intent.language,
+        });
         this.notice.set(label);
         return label;
       }
       case 'start-focus': {
-        const label = intent.title ? `Focus on: ${intent.title}` : 'Focus session ready';
+        const label = intent.title
+          ? tActive('components.voice.notices.focusOn', { title: intent.title })
+          : tActive('components.voice.notices.focusReady');
         this.notice.set(label);
         return label;
       }
       case 'stop': {
-        return 'Stop listening';
+        return tActive('components.voice.notices.stopListening');
       }
       default:
         return describeVoiceIntent(intent);
@@ -983,12 +1003,14 @@ export class VoiceService {
       if (draft.deadline && draft.deadline === localTodayKey()) {
         await this.tasks.addToToday(created.id).catch(() => undefined);
       }
-      const label = `Task created: ${created.title}`;
+      const label = tActive('components.voice.notices.taskCreated', { title: created.title });
       this.notice.set(label);
       this.haptic('completed');
       return label;
     } catch (error) {
-      const label = `Task was not created: ${error instanceof Error ? error.message : String(error)}`;
+      const label = tActive('components.voice.notices.taskFailed', {
+        message: error instanceof Error ? error.message : String(error),
+      });
       this.notice.set(label);
       return label;
     }
@@ -1005,7 +1027,7 @@ export class VoiceService {
       const goal: Goal = {
         id: crypto.randomUUID(),
         name: draft.name,
-        why: 'Captured with an offline voice command.',
+        why: tActive('components.voice.goalDefaults.why'),
         domain: draft.domain,
         startDate: draft.startDate,
         endDate: draft.endDate,
@@ -1014,7 +1036,7 @@ export class VoiceService {
           interval: 1,
           days: [1, 3, 5],
           sessionsPerWeek: 3,
-          note: 'Created by voice — adjust the cadence any time.',
+          note: tActive('components.voice.goalDefaults.note'),
         },
         breakdownMethod: 'milestones',
         breakdownNote: '',
@@ -1028,12 +1050,14 @@ export class VoiceService {
         completedAt: null,
       };
       const created = await this.goals.createGoal(goal);
-      const label = `Goal created: ${created.name}`;
+      const label = tActive('components.voice.notices.goalCreated', { name: created.name });
       this.notice.set(label);
       this.haptic('completed');
       return label;
     } catch (error) {
-      const label = `Goal was not created: ${error instanceof Error ? error.message : String(error)}`;
+      const label = tActive('components.voice.notices.goalFailed', {
+        message: error instanceof Error ? error.message : String(error),
+      });
       this.notice.set(label);
       return label;
     }
@@ -1049,7 +1073,7 @@ export class VoiceService {
   async clearHistory(): Promise<void> {
     this.history.set([]);
     await this.persist();
-    this.notice.set('Voice history cleared from this device.');
+    this.notice.set(tActive('components.voice.notices.historyCleared'));
   }
 
   /** Optional haptic cue; silently ignored where the platform has no vibrator. */
@@ -1076,7 +1100,7 @@ export class VoiceService {
     if (!clipboard?.writeText) return false;
     try {
       await clipboard.writeText(text);
-      this.notice.set('Copied to clipboard.');
+      this.notice.set(tActive('components.voice.notices.copied'));
       return true;
     } catch {
       return false;

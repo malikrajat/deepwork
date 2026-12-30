@@ -1,0 +1,352 @@
+{
+  "components": {
+    "desktopPrefs": {
+      "startWithSystem": "Start with system",
+      "alwaysOnTop": "Always on top",
+      "waylandNote": "This desktop does not let an app stay above other windows — Wayland leaves the stacking order to the compositor. The mini widget asks for it and the desktop decides; running DeepWork through X11 ({env}) makes it work.",
+      "keepRunningTray": "Keep running in the tray",
+      "pinToTaskbar": "Pin to taskbar",
+      "pinned": "Pinned",
+      "waiting": "Waiting…",
+      "pin": "Pin",
+      "showMe": "Show me",
+      "miniWidgetNote": "Minimising the window turns DeepWork into a mini widget.",
+      "openFromHomeScreen": "Open from the home screen",
+      "startWith": "Start with {target}",
+      "targets": {
+        "windows": "Windows",
+        "macos": "macOS",
+        "computer": "your computer"
+      },
+      "how": "How",
+      "webStartupMobile": "Phones do not start apps when you unlock them. DeepWork opens from its home-screen icon, full screen, and your timer keeps its place while you use other apps.",
+      "webStartupDesktop": "{os} keeps login items in a system setting, not in the app. The dialog shows the exact steps — it takes one minute and is done once.",
+      "alwaysOnTopHintWeb": "A browser will not raise a page above other applications; a separate floating window is the one exception.",
+      "closeFloatingTimer": "Close floating timer",
+      "floatTimer": "Float timer",
+      "notInBrowser": "Not in this browser",
+      "floatNote": "The floating timer is a small window that stays above other applications, with the countdown and a pause button. The rest of DeepWork stays in its normal window.",
+      "cannotFloatNote": "This browser cannot keep a window above other applications. The DeepWork desktop app can, with its Always on top switch; here, the mini widget stays on top of this tab.",
+      "browserControlsNote": "The browser's own window controls and menus still apply; nothing is hidden from them.",
+      "installation": "Installation",
+      "installDeepWork": "Install DeepWork",
+      "howToInstall": "How to install",
+      "installNote": "Installing gives DeepWork a window and an icon of its own, offline use, and the two settings below. Until then the browser owns them — it will not let this page start with the computer or stay above other windows.",
+      "listStartWith": "Start with system",
+      "listAfterInstallation": "after installation",
+      "listAlwaysOnTop": "Always on top",
+      "listAlwaysOnTopDetail": "in the desktop app, or as a floating timer here",
+      "showInstallPromptAgain": "Show the install prompt again",
+      "help": {
+        "start": {
+          "heading": "Start with system",
+          "body": "DeepWork opens by itself when you sign in to your computer and waits out of the way — in the system tray next to the clock, where your desktop has one. It will not cover your desktop, and you can start a session straight from the widget.",
+          "hint": "You can switch this off any time — here, from the tray menu, or in Settings."
+        },
+        "onTop": {
+          "heading": "Always on top",
+          "body": "Keeps the DeepWork window above every other window, so your timer and current task stay visible while you work in other apps. Other windows cannot cover it.",
+          "hint": "Turn it off when you want normal windows to be able to cover DeepWork again."
+        },
+        "close": {
+          "heading": "Keep running in the tray",
+          "body": "Closing the window — with the X in its corner — puts DeepWork next to the clock in the system tray instead of ending it. The timer keeps counting, the water reminder keeps reminding, and the tray icon is always there to bring the window back with a click.",
+          "hint": "To quit DeepWork completely, right-click the tray icon and choose Exit. Turning this off makes the X quit straight away again."
+        },
+        "pin": {
+          "heading": "Pin to taskbar",
+          "body": "Keeps DeepWork next to your other apps, one click away. Where Windows allows an app to ask, the button posts a notification whose Yes raises the shell's own pin confirmation. Where Windows reserves pinning for apps it has packaged — the usual case on Windows 11 — the same button opens the installed-app list, and Pin to taskbar is on DeepWork's right-click menu.",
+          "hint": "You can always do it yourself: right-click DeepWork in the Start menu, then choose Pin to taskbar."
+        },
+        "mini": {
+          "heading": "Mini widget",
+          "body": "Minimising the window — with the minimise button or from the clock card — shrinks DeepWork into a small floating widget. It has no title bar of its own, stays above your other windows, and can be dragged anywhere on your desktop so it is always within reach. The ring around the timer is full when a session starts and empties as the time runs out.",
+          "hint": "Click the play button to run the timer, and the expand arrow (or press Esc) to bring the full window back."
+        }
+      },
+      "startHintWeb": "Installed web apps cannot add their own login item, so the app explains where the setting is."
+    },
+    "quiet": {
+      "focusMode": "Focus mode",
+      "focusNote": "Hides the navigation and puts the timer on its own. Timer alerts still arrive.",
+      "exitFocus": "Exit focus",
+      "enterFocus": "Enter focus",
+      "pauseReminders": "Pause reminders",
+      "pauseNotePaused": "Paused {until}. The timer and every reminder are waiting.",
+      "pauseNote": "Stops the timer, the cards and the system notifications together.",
+      "resume": "Resume",
+      "pauseForAria": "Pause for how long",
+      "min30": "30 min",
+      "hour1": "1 hour",
+      "hours4": "4 hours",
+      "untilResume": "Until I resume",
+      "reminderSound": "Reminder sound",
+      "soundMutedNote": "Muted until {until}. Cards still arrive; only the tone is off.",
+      "soundNote": "The tone only. A mute always ends by itself — nothing is left switched off.",
+      "soundOn": "Sound on",
+      "muteForAria": "Mute the sound for how long",
+      "restOfToday": "Rest of today",
+      "footnote": "These controls are the same on Windows, macOS, Linux, the installed web app and this browser. A reminder the app could not deliver is counted, not lost — the page says how many are waiting."
+    },
+    "quietDialog": {
+      "title": "Focus & reminders",
+      "close": "Close"
+    },
+    "logs": {
+      "header": "Logs & Diagnostics",
+      "folder": "Log folder",
+      "opening": "Opening…",
+      "openFolder": "Open log folder",
+      "copyDiagnostics": "Copy diagnostics",
+      "memoryLabel": "Memory maintenance",
+      "memoryNoPass": "No maintenance pass yet",
+      "memoryLastPass": "Last {reason} pass{at}: released {count} {count, plural, one {cached item} other {cached items}} ({bytes})",
+      "memoryAt": " at {time}",
+      "memoryCounters": "{tasks, plural, one {# cleanup task} other {# cleanup tasks}} · {scopes, plural, one {# active scope} other {# active scopes}}",
+      "memoryHeap": " · JS heap {used} of {limit}",
+      "reasons": {
+        "hidden": "hidden",
+        "interval": "interval",
+        "maintenance": "maintenance"
+      },
+      "hint": "Every warning, error and crash is written here — from the window, the network, the app and Angular alike. Each file rolls over on its own, so none of them can grow without limit, and older copies are deleted once there are enough of them.",
+      "browserHint": "This browser build keeps the same log in memory only: the desktop app is what writes the files.",
+      "supportBefore": "Still stuck? Email",
+      "supportAfter": "with the copied diagnostics. It already names the build, the environment, the page and the last 300 log lines, which is what a support reply starts from.",
+      "folderLooking": "Looking…",
+      "folderDesktopOnly": "Desktop app only",
+      "files": {
+        "deepwork": "Everything, in order — the first file to read",
+        "system": "App, window, tray and OS events, plus stray warnings",
+        "flow": "What you were doing: pages, timer, imports, exports",
+        "crash": "Crashes, unhandled errors and Angular errors",
+        "network": "Failed requests, going offline and back online"
+      }
+    },
+    "visitorCounter": {
+      "header": "Visitor Counter",
+      "visitors": "Visitors",
+      "details": "Details",
+      "webOnly": "Web app only",
+      "desktopNote": "The packaged desktop app is not counted: it is served from your own disk, has no web address to report, and how many people opened your laptop is nobody's business. The counter runs in the browser build, at app.deepwork.rajatmalik.dev",
+      "ranges": {
+        "1d": "Last 24 hours",
+        "7d": "Last 7 days",
+        "30d": "Last 30 days",
+        "90d": "Last 90 days",
+        "365d": "Last 12 months"
+      },
+      "rangeNote": "{range} · this web app, from the GoatCounter API",
+      "headlineLoading": "Reading the GoatCounter API…",
+      "publicNote": "All visits to the DeepWork GoatCounter site. Add an API token in Details for the full breakdown",
+      "tokenNote": "This web app only, from the GoatCounter site it owns"
+    },
+    "voice": {
+      "states": {
+        "idle": {
+          "label": "Idle",
+          "description": "Microphone is closed; no audio is buffered."
+        },
+        "listening": {
+          "label": "Listening",
+          "description": "Audio is streaming into the local ring buffer and voice activity detection."
+        },
+        "processing": {
+          "label": "Processing",
+          "description": "Local speech inference, vocabulary and translation are finishing."
+        },
+        "completed": {
+          "label": "Completed",
+          "description": "The local transcript is ready and nothing left the device."
+        },
+        "error": {
+          "label": "Error",
+          "description": "A local engine or microphone step needs attention."
+        }
+      },
+      "languages": {
+        "en": "English",
+        "hi": "Hindi",
+        "es": "Spanish",
+        "fr": "French",
+        "de": "German",
+        "pt": "Portuguese",
+        "ja": "Japanese",
+        "zh": "Chinese (Simplified)",
+        "ar": "Arabic"
+      },
+      "overlay": {
+        "aria": "Offline voice dictation overlay",
+        "meta": "On-device only · {engine}",
+        "dismissAria": "Dismiss dictation overlay",
+        "dismissTitle": "Dismiss",
+        "stop": "Stop",
+        "copy": "Copy",
+        "studio": "Voice studio",
+        "previewListening": "Listening locally - speak naturally. Audio stays in the in-memory ring buffer.",
+        "previewTranscribing": "Transcribing on this device.",
+        "previewStopped": "Dictation stopped.",
+        "engineLine": "Offline · {engine} · {quantization}",
+        "ready": "Offline dictation is ready.",
+        "errorFallback": "Something went wrong."
+      },
+      "intents": {
+        "createTask": "Create task: {title}",
+        "createGoal": "Create goal: {name} ({domain}, {start} → {end})",
+        "startFocus": "Start focus: {title}",
+        "startSession": "Start a focus session",
+        "translateTo": "Translate to {language}",
+        "switchLanguage": "Switch dictation language to {language}",
+        "stop": "Stop listening",
+        "dictate": "Dictate"
+      },
+      "cheatsheet": {
+        "punctuation": {
+          "category": "Punctuation",
+          "examples": "“comma”, “period”, “question mark”, “exclamation mark”, “colon”, “open quote”",
+          "detail": "Supported command words in all nine bundled languages; punctuation attaches to the preceding word."
+        },
+        "formatting": {
+          "category": "Formatting",
+          "examples": "“new line”, “new paragraph”, “capitalize next”, “delete that”",
+          "detail": "Hands-free editing without lifting the keyboard; “delete that / scratch that / undo” removes the last word."
+        },
+        "tasks": {
+          "category": "Tasks",
+          "examples": "“new task finish the report by tomorrow high priority #work”",
+          "detail": "Parses priority P1–P4, Eisenhower quadrant, tags, today/tomorrow/weekdays/ISO dates and “in N days”."
+        },
+        "goals": {
+          "category": "Goals",
+          "examples": "“new goal ship the DeepWork release by 2027-01-15”",
+          "detail": "Creates a structured goal with start and end dates; say “new personal goal” for the personal domain."
+        },
+        "language": {
+          "category": "Language",
+          "examples": "“translate to Spanish”, “switch language to Hindi”, “speak in French”",
+          "detail": "Changes the active dictation language or translation target locally."
+        },
+        "control": {
+          "category": "Focus & control",
+          "examples": "“start focus on writing the report”, “stop listening”",
+          "detail": "Starts a focus intent or closes the microphone; the global shortcut Ctrl/Cmd+Shift+V starts dictation from any page."
+        }
+      },
+      "notices": {
+        "saveFailed": "Voice settings could not be saved to local storage.",
+        "cacheClearFailed": "The encrypted cache could not be cleared right now.",
+        "cacheCleared": "Temporary audio cache cleared.",
+        "dictionariesCached": "Offline dictionaries cached locally ({count} entries, zero network lookups).",
+        "dictionaryCacheFailed": "The dictionary cache could not be updated.",
+        "dictionaryCacheCleared": "Local dictionary cache cleared. Embedded dictionaries remain available.",
+        "vocabularyUpdated": "Vocabulary updated: {term}",
+        "vocabularyCleared": "Custom vocabulary cleared. Built-in DeepWork terms stay active.",
+        "noVocabularyFound": "No new vocabulary terms found in your tasks and goals yet.",
+        "vocabularyLearned": "{count, plural, one {Learned # term from your workspace.} other {Learned # terms from your workspace.}}",
+        "translationTarget": "Translation target: {language}",
+        "dictationLanguage": "Dictation language: {language}",
+        "focusOn": "Focus on: {title}",
+        "focusReady": "Focus session ready",
+        "stopListening": "Stop listening",
+        "taskCreated": "Task created: {title}",
+        "taskFailed": "Task was not created: {message}",
+        "goalCreated": "Goal created: {name}",
+        "goalFailed": "Goal was not created: {message}",
+        "historyCleared": "Voice history cleared from this device.",
+        "copied": "Copied to clipboard.",
+        "bridgeUnreachable": "The local voice bridge could not be reached: {message}"
+      },
+      "mic": {
+        "start": "Start voice typing",
+        "startWith": "Start voice typing: {label}",
+        "stop": "Stop voice typing",
+        "waiting": "Waiting for microphone permission",
+        "blocked": "Voice typing is blocked — open microphone permission",
+        "panelStop": "Stop listening",
+        "panelWaiting": "Waiting for permission…"
+      },
+      "cache": {
+        "gcLabel": "Browser voice audio cache",
+        "memoryAlgorithm": "Memory-only (browser fallback; desktop uses XChaCha20)"
+      },
+      "runtime": {
+        "customModel": "Local custom model"
+      },
+      "goalDefaults": {
+        "why": "Captured with an offline voice command.",
+        "note": "Created by voice — adjust the cadence any time."
+      }
+    },
+    "speech": {
+      "engine": {
+        "offline": "Offline · {engine} · {quantization}",
+        "browser": "Browser speech engine",
+        "ready": "Offline voice ready"
+      },
+      "errors": {
+        "unsupported": {
+          "title": "Voice typing is not available here",
+          "message": "This browser does not provide a speech engine, so the microphone cannot turn words into text. Chrome, Edge and Safari do; Firefox and some private browsing modes do not. Typing works as always."
+        },
+        "permissionDenied": {
+          "title": "Microphone permission is blocked",
+          "message": "Microphone access is blocked, so voice typing will not work. If you declined the permission by mistake, open this site’s permissions (the padlock or site controls beside the address), set Microphone to Allow, then press the mic again. The browser will not ask a second time by itself."
+        },
+        "nativePermissionDenied": {
+          "title": "Microphone permission is blocked",
+          "message": "Microphone access was refused, so offline dictation cannot start. Allow microphone access for DeepWork in your system privacy settings, then press the microphone again. Audio only ever reaches the local engine."
+        },
+        "browserBlocked": {
+          "message": "The browser blocked the microphone on this page. Voice typing needs microphone permission and a secure page (HTTPS or localhost). Allow the microphone in this site’s settings, then press the mic again."
+        },
+        "noMicrophone": {
+          "title": "No microphone found",
+          "message": "The browser could not open a microphone. Plug one in, choose an input device in your system settings, then press the mic again."
+        },
+        "microphoneBusy": {
+          "title": "The microphone is busy",
+          "message": "Another app or tab is using the microphone. Close it, or choose a different input device, then press the mic again."
+        },
+        "noSpeech": {
+          "title": "Nothing was heard",
+          "message": "The microphone opened, but no words were recognised. Check that the right microphone is selected, then press the mic and speak a little closer."
+        },
+        "network": {
+          "title": "The speech service could not be reached",
+          "message": "Your browser’s speech recognition service needs a connection on this browser. Check your connection, or keep typing — what you already wrote is safe."
+        },
+        "languageUnsupported": {
+          "title": "This language is not supported",
+          "message": "The browser could not recognise the language it was asked to use. Change the browser’s language or type instead."
+        },
+        "serviceNotAllowed": {
+          "title": "Voice typing was refused",
+          "message": "The browser’s speech service refused this session. Check that this site is allowed to use the microphone, then press the mic again. If it still refuses, Chrome or Edge may have the service available where this browser does not."
+        },
+        "unknown": {
+          "title": "Voice typing stopped",
+          "message": "The recognizer ended before it could finish. Press the mic to try again.",
+          "browserSaid": " The browser said: {detail}"
+        },
+        "modelMissing": {
+          "title": "Offline speech model not installed",
+          "fallbackReason": "DeepWork could not find a local speech model on this machine.",
+          "tail": "Open Voice & language → Local runtime status for the speech engine details. Nothing was sent to a cloud service."
+        },
+        "nativeUnsupported": {
+          "title": "Microphone capture is not available here",
+          "message": "This system WebView did not expose a local audio input. Check that microphone access is enabled for DeepWork, or type instead — nothing was recorded."
+        },
+        "disabled": {
+          "title": "Offline voice is turned off",
+          "message": "Voice input is disabled in Voice & language settings. Turn it on to dictate offline, or type instead."
+        },
+        "localStopped": {
+          "title": "Local transcription stopped",
+          "fallbackMessage": "The local engine could not transcribe this phrase."
+        },
+        "tryAgain": "Try again"
+      }
+    }
+  }
+}

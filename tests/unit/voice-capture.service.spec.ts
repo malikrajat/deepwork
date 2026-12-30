@@ -32,7 +32,7 @@ describe('VoiceCaptureService', () => {
       getTracks: () => [{ stop: trackStop }],
     });
     installMedia(getUserMedia);
-    originalAudioContext = (globalThis as unknown as Record<string, unknown>).AudioContext;
+    originalAudioContext = (globalThis as unknown as Record<string, unknown>)['AudioContext'];
     processor = { onaudioprocess: null, connect: vi.fn(), disconnect: vi.fn() };
     contextClose = vi.fn().mockResolvedValue(undefined);
     contextResume = vi.fn().mockResolvedValue(undefined);
@@ -50,15 +50,15 @@ describe('VoiceCaptureService', () => {
       resume = contextResume;
       close = contextClose;
     }
-    (globalThis as unknown as Record<string, unknown>).AudioContext = FakeAudioContext;
+    (globalThis as unknown as Record<string, unknown>)['AudioContext'] = FakeAudioContext;
     service = TestBed.inject(VoiceCaptureService);
   });
 
   afterEach(() => {
     service.stop();
     TestBed.resetTestingModule();
-    (globalThis as unknown as Record<string, unknown>).AudioContext = originalAudioContext;
-    delete (navigator as unknown as Record<string, unknown>).mediaDevices;
+    (globalThis as unknown as Record<string, unknown>)['AudioContext'] = originalAudioContext;
+    delete (navigator as unknown as Record<string, unknown>)['mediaDevices'];
     vi.restoreAllMocks();
   });
 
@@ -110,7 +110,7 @@ describe('VoiceCaptureService', () => {
       resume = vi.fn().mockResolvedValue(undefined);
       close = vi.fn().mockResolvedValue(undefined);
     }
-    (globalThis as unknown as Record<string, unknown>).AudioContext = SameRateAudioContext;
+    (globalThis as unknown as Record<string, unknown>)['AudioContext'] = SameRateAudioContext;
     const frames: Float32Array[] = [];
     await service.start({
       echoCancellation: false,
@@ -180,7 +180,7 @@ describe('VoiceCaptureService', () => {
   });
 
   it('reports a missing microphone API', async () => {
-    delete (navigator as unknown as Record<string, unknown>).mediaDevices;
+    delete (navigator as unknown as Record<string, unknown>)['mediaDevices'];
     await expect(
       service.start({ echoCancellation: true, noiseSuppression: true, onFrame: vi.fn() }),
     ).rejects.toMatchObject({ name: 'NotSupportedError' });
@@ -188,8 +188,8 @@ describe('VoiceCaptureService', () => {
   });
 
   it('stops the opened tracks when local audio processing is missing', async () => {
-    delete (globalThis as unknown as Record<string, unknown>).AudioContext;
-    delete (globalThis as unknown as Record<string, unknown>).webkitAudioContext;
+    delete (globalThis as unknown as Record<string, unknown>)['AudioContext'];
+    delete (globalThis as unknown as Record<string, unknown>)['webkitAudioContext'];
     await expect(
       service.start({ echoCancellation: true, noiseSuppression: true, onFrame: vi.fn() }),
     ).rejects.toMatchObject({ name: 'NotSupportedError' });
@@ -218,7 +218,7 @@ describe('VoiceCaptureService', () => {
       resume = vi.fn().mockResolvedValue(undefined);
       close = close;
     }
-    (globalThis as unknown as Record<string, unknown>).AudioContext = BrokenAudioContext;
+    (globalThis as unknown as Record<string, unknown>)['AudioContext'] = BrokenAudioContext;
     await expect(
       service.start({ echoCancellation: true, noiseSuppression: true, onFrame: vi.fn() }),
     ).rejects.toThrow('audio graph failed');

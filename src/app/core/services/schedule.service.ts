@@ -19,7 +19,8 @@ import {
   ScheduleItem,
   SchedulePrefs,
 } from '../models/schedule.model';
-import { QUADRANT_ORDER, addDays, clampMinute, dayKey, weekStart } from './schedule.util';
+import { QUADRANT_ORDER, addDays, clampMinute, weekStart } from './schedule.util';
+import { localDayKey, taskDayKey } from '../utils/task-day.util';
 
 export {
   QUADRANT_ORDER,
@@ -54,7 +55,7 @@ export class ScheduleService {
   private readonly taskService = inject(TaskService);
   private readonly settingsService = inject(SettingsService);
 
-  readonly selectedDate = signal<string>(dayKey());
+  readonly selectedDate = signal<string>(localDayKey());
   readonly prefs = signal<SchedulePrefs>({ ...SCHEDULE_DEFAULTS });
 
   private readonly plans = signal<Record<string, DayPlan>>({});
@@ -120,25 +121,29 @@ export class ScheduleService {
   });
 
   // ── Loading ───────────────────────────────────────────────────────────────
-  async load(): Promise<void> {
-    if (this.loaded) return;
+  async load(force = false): Promise<void> {
+    if (this.loaded && !force) return;
     this.loaded = true;
     const [days, prefs] = await Promise.all([
       this.db.getAppState<Record<string, DayPlan>>(DAYS_KEY, {}),
       this.db.getAppState<SchedulePrefs | null>(PREFS_KEY, null),
     ]);
     this.plans.set(days && typeof days === 'object' ? days : {});
-    if (prefs) {
-      this.prefs.set({
-        dayStart: clampMinute(prefs.dayStart ?? SCHEDULE_DEFAULTS.dayStart),
-        dayEnd: clampMinute(prefs.dayEnd ?? SCHEDULE_DEFAULTS.dayEnd),
-      });
-    }
+    // On a forced reload (backup restore) a missing prefs record must reset to
+    // the defaults rather than keep the pre-import schedule window in memory.
+    this.prefs.set(
+      prefs
+        ? {
+            dayStart: clampMinute(prefs.dayStart ?? SCHEDULE_DEFAULTS.dayStart),
+            dayEnd: clampMinute(prefs.dayEnd ?? SCHEDULE_DEFAULTS.dayEnd),
+          }
+        : { ...SCHEDULE_DEFAULTS },
+    );
   }
 
   // ── Queries used by the matrix page ───────────────────────────────────────
   /** Tasks of a quadrant in plan order (today's plan). */
-  tasksInQuadrant(quadrant: TaskQuadrant, date: string = dayKey()): Task[] {
+  tasksInQuadrant(quadrant: TaskQuadrant, date: string = localDayKey()): Task[] {
     return this.buildQueue(date, this.plans())
       .filter((item) => item.quadrant === quadrant)
       .map((item) => item.task);
@@ -393,11 +398,13 @@ export class ScheduleService {
   }
 
   private dayTasks(date: string, entries: Map<string, ScheduleEntry>): Task[] {
+    const today = localDayKey();
+    const carryForward = this.settingsService.settings().carryForwardTasks;
     return this.taskService.tasks().filter((task) => {
       if (task.status === 'done') return false;
       if (entries.has(task.id)) return true;
-      if (task.deadline === date) return true;
-      return task.createdAt.startsWith(date);
+      if (date === today) return TaskService.isOnToday(task, today, carryForward);
+      return taskDayKey(task) === date;
     });
   }
 

@@ -6,7 +6,12 @@ import {
   latencyBudget,
   resolveVoiceRuntime,
 } from '../../src/app/core/utils/voice-engine.util';
-import { VOICE_MODELS } from '../../src/app/core/models/voice.model';
+import {
+  VOICE_BUNDLED_MODEL,
+  VOICE_BUNDLED_MODEL_ID,
+  VOICE_ENGINES,
+  VOICE_MODELS,
+} from '../../src/app/core/models/voice.model';
 
 const MAC_HARDWARE = {
   platform: 'macos' as const,
@@ -83,7 +88,7 @@ describe('offline voice engine resolution', () => {
 
     Object.defineProperty(navigator, 'deviceMemory', { configurable: true, value: 16 });
     expect(detectVoiceHardware().memoryMb).toBe(16_384);
-    delete (navigator as unknown as Record<string, unknown>).deviceMemory;
+    delete (navigator as unknown as Record<string, unknown>)['deviceMemory'];
   });
 
   it('estimates latency with accelerator, quantization and battery multipliers', () => {
@@ -96,107 +101,95 @@ describe('offline voice engine resolution', () => {
     expect(estimateLatencyMs(fp32, 'cpu')).toBeGreaterThan(model.latencyMs);
   });
 
-  it('auto-selects the fastest compatible local runtime under the 150 ms budget', () => {
-    const mac = resolveVoiceRuntime(BASE_PREFS, MAC_HARDWARE);
-    expect(mac.modelId).toBe('whisper-tiny-int8');
-    expect(mac.engineId).toBe('whisper-cpp');
-    expect(mac.accelerator).toBe('coreml');
-    expect(mac.meetsLatencyTarget).toBe(true);
-    expect(mac.offline).toBe(true);
-    expect(mac.targetMs).toBe(150);
-
-    const windows = resolveVoiceRuntime(BASE_PREFS, WINDOWS_HARDWARE);
-    expect(windows.modelId).toBe('whisper-tiny-int8');
-    expect(windows.accelerator).toBe('vulkan');
-
-    const web = resolveVoiceRuntime(BASE_PREFS, WEB_HARDWARE);
-    expect(web.accelerator).toBe('cpu');
-    expect(web.estimatedLatencyMs).toBeLessThanOrEqual(150);
-
-    // On Android both Vulkan and NNAPI are present; the faster runtime wins.
-    const androidAuto = resolveVoiceRuntime(BASE_PREFS, ANDROID_HARDWARE);
-    expect(androidAuto.modelId).toBe('whisper-tiny-int8');
-    expect(androidAuto.accelerator).toBe('vulkan');
-
-    const androidNative = resolveVoiceRuntime(
-      { ...BASE_PREFS, engineId: 'native-neural' },
-      ANDROID_HARDWARE,
+  it('catalogues only Whisper.cpp and the bundled model as available', () => {
+    expect(VOICE_ENGINES.find((entry) => entry.id === 'whisper-cpp')?.availability).toBe(
+      'available',
     );
-    expect(androidNative.modelId).toBe('dw-neural-int8');
-    expect(androidNative.accelerator).toBe('nnapi');
+    expect(VOICE_ENGINES.find((entry) => entry.id === 'whisper-cpp')?.accelerators).toEqual([
+      'cpu',
+    ]);
+    expect(VOICE_ENGINES.find((entry) => entry.id === 'vosk')?.availability).toBe('planned');
+    expect(VOICE_ENGINES.find((entry) => entry.id === 'native-neural')?.availability).toBe(
+      'planned',
+    );
+    expect(VOICE_MODELS.filter((entry) => entry.availability === 'bundled')).toEqual([
+      VOICE_BUNDLED_MODEL,
+    ]);
+    expect(VOICE_BUNDLED_MODEL.id).toBe('local:ggml-small-q5_1.bin');
+    expect(VOICE_BUNDLED_MODEL.sizeMb).toBeGreaterThan(150);
+    expect(VOICE_MODELS.find((entry) => entry.id === 'whisper-tiny-int8')?.availability).toBe(
+      'reference',
+    );
+    expect(VOICE_MODELS.find((entry) => entry.id === 'vosk-small-int8')?.availability).toBe(
+      'planned',
+    );
   });
 
-  it('honours explicit models, engines, quantization and accelerator preferences', () => {
-    const explicit = resolveVoiceRuntime(
+  it('always resolves to the bundled CPU runtime across platforms', () => {
+    for (const hardware of [MAC_HARDWARE, WINDOWS_HARDWARE, ANDROID_HARDWARE, WEB_HARDWARE]) {
+      const runtime = resolveVoiceRuntime(BASE_PREFS, hardware);
+      expect(runtime.engineId).toBe('whisper-cpp');
+      expect(runtime.modelId).toBe(VOICE_BUNDLED_MODEL_ID);
+      expect(runtime.accelerator).toBe('cpu');
+      expect(runtime.offline).toBe(true);
+      expect(runtime.targetMs).toBe(150);
+      expect(runtime.model.availability).toBe('bundled');
+    }
+  });
+
+  it('ignores planned engines and reference models instead of pretending they run', () => {
+    for (const engineId of ['vosk', 'native-neural'] as const) {
+      const runtime = resolveVoiceRuntime({ ...BASE_PREFS, engineId }, WINDOWS_HARDWARE);
+      expect(runtime.engineId).toBe('whisper-cpp');
+      expect(runtime.modelId).toBe(VOICE_BUNDLED_MODEL_ID);
+    }
+
+    const reference = resolveVoiceRuntime(
       { ...BASE_PREFS, modelId: 'whisper-base-fp16' },
       WINDOWS_HARDWARE,
     );
-    expect(explicit.modelId).toBe('whisper-base-fp16');
-    expect(explicit.quantization).toBe('fp16');
+    expect(reference.modelId).toBe(VOICE_BUNDLED_MODEL_ID);
+    expect(reference.quantization).toBe('int8');
 
-    const cpuPreferred = resolveVoiceRuntime({ ...BASE_PREFS, accelerator: 'cpu' }, MAC_HARDWARE);
-    expect(cpuPreferred.modelId).toBe('whisper-tiny-int8');
-    expect(cpuPreferred.accelerator).toBe('cpu');
-    expect(cpuPreferred.estimatedLatencyMs).toBe(83);
-
-    const unsupportedAccelerator = resolveVoiceRuntime(
-      { ...BASE_PREFS, accelerator: 'nnapi' },
-      MAC_HARDWARE,
-    );
-    expect(unsupportedAccelerator.accelerator).toBe('coreml');
-
-    const vosk = resolveVoiceRuntime({ ...BASE_PREFS, engineId: 'vosk' }, WINDOWS_HARDWARE);
-    expect(vosk.engineId).toBe('vosk');
-    expect(vosk.modelId).toBe('vosk-small-int8');
-
-    const voskFp32 = resolveVoiceRuntime(
-      { ...BASE_PREFS, engineId: 'vosk', quantization: 'fp32', accelerator: 'auto' },
+    const bundled = resolveVoiceRuntime(
+      { ...BASE_PREFS, modelId: VOICE_BUNDLED_MODEL_ID },
       WINDOWS_HARDWARE,
     );
-    expect(voskFp32.engineId).toBe('vosk');
-    expect(voskFp32.quantization).toBe('int8');
-    expect(voskFp32.accelerator).toBe('cpu');
+    expect(bundled.modelId).toBe(VOICE_BUNDLED_MODEL_ID);
 
-    const unknownModel = resolveVoiceRuntime(
-      { ...BASE_PREFS, modelId: 'missing-model' },
-      WEB_HARDWARE,
-    );
-    expect(unknownModel.modelId).toBe('whisper-tiny-int8');
-  });
+    const quantization = resolveVoiceRuntime({ ...BASE_PREFS, quantization: 'fp16' }, WEB_HARDWARE);
+    expect(quantization.quantization).toBe('int8');
+    expect(quantization.accelerator).toBe('cpu');
 
-  it('falls back to a language-capable engine when the requested engine lacks the language', () => {
-    const arabicVosk = resolveVoiceRuntime(
-      { ...BASE_PREFS, engineId: 'vosk', language: 'ar' },
-      WINDOWS_HARDWARE,
-    );
-    expect(arabicVosk.engineId).toBe('whisper-cpp');
-    expect(arabicVosk.model.languages).toContain('ar');
+    const arabic = resolveVoiceRuntime({ ...BASE_PREFS, language: 'ar' }, WINDOWS_HARDWARE);
+    expect(arabic.model.languages).toContain('ar');
   });
 
   it('reports latency budget levels and format', () => {
-    const excellent = resolveVoiceRuntime(BASE_PREFS, MAC_HARDWARE);
-    expect(latencyBudget(excellent).level).toBe('excellent');
-    expect(latencyBudget(excellent).meetsTarget).toBe(true);
-    expect(latencyBudget(excellent).marginMs).toBeGreaterThan(0);
-    expect(latencyBudget(excellent).realTimeFactor).toBeLessThan(0.15);
+    const bundled = resolveVoiceRuntime(BASE_PREFS, WEB_HARDWARE);
+    const over = latencyBudget(bundled);
+    expect(over.level).toBe('over');
+    expect(over.meetsTarget).toBe(false);
+    expect(over.marginMs).toBeLessThan(0);
+    expect(over.estimatedMs).toBeGreaterThan(150);
 
-    const good = resolveVoiceRuntime({ ...BASE_PREFS, modelId: 'whisper-base-fp16' }, WEB_HARDWARE);
-    expect(latencyBudget(good).level).toBe('good');
-    expect(latencyBudget(good).meetsTarget).toBe(true);
+    expect(latencyBudget({ ...bundled, estimatedLatencyMs: 80 }).level).toBe('excellent');
+    const good = latencyBudget({
+      ...bundled,
+      estimatedLatencyMs: 120,
+      meetsLatencyTarget: true,
+    });
+    expect(good.level).toBe('good');
+    expect(good.meetsTarget).toBe(true);
+    expect(good.marginMs).toBeGreaterThan(0);
+    expect(good.realTimeFactor).toBe(0.12);
 
-    const over = resolveVoiceRuntime(
-      { ...BASE_PREFS, modelId: 'whisper-base-fp16' },
-      { ...WEB_HARDWARE, batterySaver: true },
-    );
-    expect(over.estimatedLatencyMs).toBeGreaterThan(150);
-    expect(over.meetsLatencyTarget).toBe(false);
-    const budget = latencyBudget(over);
-    expect(budget.level).toBe('over');
-    expect(budget.marginMs).toBeLessThan(0);
+    const batterySaver = resolveVoiceRuntime(BASE_PREFS, { ...WEB_HARDWARE, batterySaver: true });
+    expect(batterySaver.estimatedLatencyMs).toBeGreaterThan(bundled.estimatedLatencyMs);
 
     expect(formatLatency(92.4)).toBe('92 ms');
     expect(formatLatency(0)).toBe('0 ms');
-    expect(formatLatency(Number.NaN)).toBe('—');
-    expect(formatLatency(-1)).toBe('—');
+    expect(formatLatency(Number.NaN)).toBe('\u2014');
+    expect(formatLatency(-1)).toBe('\u2014');
   });
 });

@@ -1,13 +1,12 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
 import { signal } from '@angular/core';
 import { WelcomePrefsDialogComponent } from '../../src/app/shared/components/welcome-prefs-dialog/welcome-prefs-dialog.component';
 import { DesktopPrefsService } from '../../src/app/core/services/desktop-prefs.service';
+import { readComponent } from './component-source.helper';
 
 const makeMockPrefs = (
-  options: { ready?: boolean; desktop?: boolean; prompted?: boolean } = {}
+  options: { ready?: boolean; desktop?: boolean; prompted?: boolean } = {},
 ) => ({
   isDesktopApp: options.desktop ?? true,
   ready: signal(options.ready ?? true),
@@ -21,10 +20,8 @@ const makeMockPrefs = (
   markPrompted: vi.fn().mockResolvedValue(undefined),
 });
 
-const SOURCE = resolve(
-  __dirname,
-  '../../src/app/shared/components/welcome-prefs-dialog/welcome-prefs-dialog.component.ts'
-);
+const SOURCE = () =>
+  readComponent('src/app/shared/components/welcome-prefs-dialog/welcome-prefs-dialog.component.ts');
 
 /**
  * The first-run dialog is the only place a macOS or Linux user is offered the
@@ -88,23 +85,23 @@ describe('WelcomePrefsDialogComponent', () => {
   // ── Template contract ─────────────────────────────────────────────────────
 
   it('hosts the shared preference switches', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('<app-desktop-prefs-panel');
   });
 
   it('offers the body reminders in the same first-run setup', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('<app-reminder-prefs-panel');
   });
 
   it('explains the mini widget before the user finds it by accident', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('miniHelp');
     expect(src).toContain('widget-tip');
   });
 
   it('offers both a neutral and a confirming way out', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('Not now');
     expect(src).toContain('Done');
     expect(src).toContain('document:keydown.escape');
@@ -114,7 +111,7 @@ describe('WelcomePrefsDialogComponent', () => {
     // The dialog grew past a 600px window and its two answers fell off screen.
     // The card is now a column, only the middle scrolls, and the actions are
     // outside that scrolling region so they are always visible.
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('flex-direction: column');
     expect(src).toContain('overflow-y: auto');
     expect(src).toContain('flex: 0 0 auto');
@@ -126,7 +123,7 @@ describe('WelcomePrefsDialogComponent', () => {
   });
 
   it('is announced as a modal dialog', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('role="dialog"');
     expect(src).toContain('aria-modal="true"');
     expect(src).toContain('aria-labelledby');

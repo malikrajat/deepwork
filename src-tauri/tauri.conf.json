@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "DeepWork",
-  "version": "4.0.0",
+  "version": "5.1.0",
   "identifier": "com.deepwork.app",
   "build": {
     "frontendDist": "../dist/deepwork/browser",
@@ -30,7 +30,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self' https://api.web3forms.com; script-src 'self' https://js.hcaptcha.com https://*.hcaptcha.com; style-src 'self' 'unsafe-inline' https://*.hcaptcha.com; img-src 'self' data: blob: https://*.hcaptcha.com; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://api.github.com https://api.web3forms.com https://*.hcaptcha.com; frame-src 'self' https://*.hcaptcha.com; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'",
+      "csp": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://api.github.com; frame-src 'self'; worker-src 'self' blob:; media-src 'self' blob:; manifest-src 'self'",
       "devCsp": null,
       "freezePrototype": true
     }

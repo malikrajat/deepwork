@@ -9,7 +9,7 @@ import { TIMER_TYPE_CONFIG } from '../../src/app/core/constants/theme.constants'
 const r = 88;
 const circumference = 2 * Math.PI * r;
 const elapsedOffset = (p: number) => circumference * (1 - p);
-const needleAngle   = (p: number) => p * 360;
+const needleAngle = (p: number) => p * 360;
 
 describe('AnimatedClockComponent', () => {
   it('component class is exported', () => {
@@ -77,7 +77,8 @@ describe('AnimatedClockComponent', () => {
 
   it('source file contains the AnimatedClockComponent export', () => {
     const src = readFileSync(
-      'src/app/shared/components/animated-clock/animated-clock.component.ts', 'utf-8'
+      'src/app/shared/components/animated-clock/animated-clock.component.ts',
+      'utf-8',
     );
     expect(src).toContain('export class AnimatedClockComponent');
   });

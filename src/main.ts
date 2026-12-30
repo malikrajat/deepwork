@@ -4,7 +4,7 @@ import { App } from './app/app';
 import { reportBootstrapFailure } from './app/core/services/log.service';
 import { installWebAnalytics } from './analytics';
 
-// Website-only GTM bootstrap; the function is a no-op inside the Tauri desktop
+// Website-only GA4 bootstrap; the function is a no-op inside the Tauri desktop
 // runtime, which never loads third-party analytics.
 installWebAnalytics();
 

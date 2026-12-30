@@ -1,0 +1,47 @@
+<section class="water-card" aria-label="Water intake">
+  <div class="water-main">
+    <div class="water-header">
+      <div>
+        <span class="eyebrow">Water intake</span>
+        <h2>{{ totalLabel() }} of {{ goalLabel() }} today</h2>
+      </div>
+      <span class="water-percent">{{ water.percent() }}%</span>
+    </div>
+
+    <div
+      class="water-track"
+      role="progressbar"
+      [attr.aria-valuenow]="water.percent()"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-label]="'Water intake: ' + totalLabel() + ' of ' + goalLabel()"
+    >
+      <span class="water-fill" [style.width.%]="water.percent()"></span>
+    </div>
+
+    <div class="water-stats">
+      <span
+        ><strong>{{ water.drinkCount() }}</strong> {{ drinkWord() }}</span
+      >
+      <span
+        ><strong>{{ lastDrinkLabel() }}</strong> last drink</span
+      >
+      <span>{{ reminder.status() }}</span>
+    </div>
+  </div>
+
+  <div class="water-actions">
+    <button type="button" class="water-btn primary" (click)="addGlass()">
+      + {{ glassLabel() }}
+    </button>
+    <button
+      type="button"
+      class="water-btn"
+      (click)="water.undoLast()"
+      [disabled]="water.drinkCount() === 0"
+    >
+      Undo
+    </button>
+    <a class="water-link" routerLink="/settings">Reminder settings</a>
+  </div>
+</section>

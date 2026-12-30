@@ -1,0 +1,359 @@
+{
+  "pages": {
+    "voice": {
+      "eyebrow": "Uniquement sur l'appareil",
+      "title": "Dictée vocale hors ligne et multilingue",
+      "subtitle": "Reconnaissance vocale locale, dictée en temps réel, vocabulaire DeepWork personnalisé et traduction hors ligne — chaque trame audio, modèle et transcription reste sur cet appareil.",
+      "subtitleShort": "Dictez, traduisez et personnalisez votre voix — le tout sur cet appareil.",
+      "header": {
+        "networkCalls": "requêtes réseau",
+        "localEngine": "moteur local",
+        "latencyBudget": "budget de latence",
+        "languages": "langues",
+        "browserSpeech": "Parole du navigateur",
+        "browserManaged": "Géré par le navigateur"
+      },
+      "nav": {
+        "aria": "Aller à une section vocale",
+        "status": "État de l’exécution",
+        "dictation": "Bloc de dictée",
+        "pipeline": "Testeur de pipeline",
+        "translation": "Traduction",
+        "vocabulary": "Vocabulaire",
+        "engine": "Moteur et DSP",
+        "privacy": "Confidentialité et cache",
+        "accessibility": "Accessibilité"
+      },
+      "status": {
+        "title": "État local de l’exécution",
+        "note": "L’application bureau empaquetée utilise le modèle Whisper.cpp fourni sur CPU. Vosk et les accélérateurs neuronaux natifs sont prévus et ne sont pas disponibles dans cette version. Le studio vocal, le pipeline, les dictionnaires et la traduction fonctionnent hors ligne dans les deux versions.",
+        "refresh": "Actualiser l’état",
+        "legendAria": "Indicateurs d’état de dictée",
+        "activeTitle": "Exécution active",
+        "mode": "Mode",
+        "modeDesktop": "Bureau Tauri",
+        "modeBrowser": "Version navigateur",
+        "engine": "Moteur",
+        "model": "Modèle",
+        "quantization": "Quantification",
+        "accelerator": "Accélérateur",
+        "latency": "Budget de latence",
+        "latencyValue": "{ms} ms / cible {target} ms",
+        "withinTarget": "dans la cible",
+        "overTarget": "au-dessus de la cible",
+        "engineBrowser": "Reconnaissance vocale du navigateur (Web Speech API)",
+        "modelBrowser": "Géré par le navigateur ; aucun modèle vocal local chargé",
+        "offlinePipeline": "Pipeline hors ligne",
+        "offlinePipelineBrowser": "DSP, dictionnaires, traduction et commandes s’exécutent localement dans cet onglet",
+        "telemetry": "Télémétrie",
+        "telemetryDisabled": "Désactivée (local uniquement)",
+        "network": "Réseau",
+        "networkDisabled": "Désactivé pour la voix"
+      },
+      "modelPack": {
+        "title": "Pack de modèle local et dossiers",
+        "browserNote": "Version navigateur : les micros utilisent le moteur vocal du navigateur, tandis que le testeur de pipeline, la traduction, le vocabulaire, les commandes et le cache sensible aux guillemets fonctionnent entièrement hors ligne. L’application Tauri empaquetée exécute le moteur local Whisper.cpp intégré.",
+        "ready": "Moteur vocal local prêt — {engine} avec {model} ({quantization}).",
+        "checking": "Vérification de l’exécution locale…",
+        "runtimePath": "Exécution",
+        "modelsPath": "Dossier de modèles actif",
+        "cachePath": "Dossier de cache"
+      },
+      "dictation": {
+        "title": "Bloc de dictée en direct",
+        "note": "Appuyez sur Dicter ou utilisez Ctrl/Cmd+Maj+V depuis n’importe quelle page. La superposition affiche la forme d’onde, l’aperçu intermédiaire, la traduction et l’état. L’audio afflue dans le tampon circulaire en mémoire et ne quitte jamais l’appareil.",
+        "quickNote": "Parlez ou tapez, puis copiez le résultat. L'audio n'est jamais téléversé.",
+        "openTasks": "Ouvrir les tâches",
+        "language": "Langue de dictée",
+        "languageAria": "Langue de dictée",
+        "microphone": "Microphone",
+        "microphoneAria": "Microphone",
+        "microphoneAuto": "Automatique (intégré préféré)",
+        "translateWhile": "Traduire pendant la dictée",
+        "translateTo": "Traduire vers",
+        "translateTargetAria": "Cible de traduction de la dictée",
+        "dictate": "Dicter",
+        "microphoneInUse": "Microphone utilisé : {label}",
+        "padLabel": "Cible de dictée",
+        "padPlaceholder": "Appuyez sur Dicter et parlez, ou tapez ici. Essayez « nouvelle tâche relire le rapport trimestriel pour demain priorité haute ».",
+        "process": "Traiter avec le pipeline hors ligne",
+        "translatePad": "Traduire le bloc",
+        "copyPad": "Copier le bloc",
+        "clearPad": "Effacer le bloc",
+        "stop": "Arrêter la dictée",
+        "stateLabel": "État",
+        "interimLabel": "Intermédiaire",
+        "transcriptLabel": "Transcription",
+        "translationLabel": "Traduction",
+        "intentLabel": "Intention",
+        "commandsLabel": "Commandes"
+      },
+      "pipeline": {
+        "title": "Testeur de pipeline hors ligne",
+        "note": "Passez une transcription brute du moteur dans le même pipeline local déterministe que la dictée : vocabulaire personnalisé → ponctuation et mise en forme parlées → détection de langue → traduction hors ligne → analyse d’intention mains libres.",
+        "rawLabel": "Transcription brute du moteur",
+        "process": "Traiter hors ligne",
+        "clear": "Effacer le résultat",
+        "stages": {
+          "vocab": "1 · Vocabulaire personnalisé",
+          "punctuation": "2 · Ponctuation et mise en forme",
+          "text": "3 · Texte traité",
+          "language": "4 · Détection de langue",
+          "translation": "5 · Traduction hors ligne",
+          "intent": "6 · Intention mains libres"
+        },
+        "noCorrections": "Aucune erreur de reconnaissance à corriger",
+        "noCommands": "Aucune commande parlée",
+        "translationOff": "La traduction est désactivée pour cette passe",
+        "createTask": "Créer la tâche",
+        "createGoal": "Créer l’objectif",
+        "applyIntent": "Appliquer l’intention"
+      },
+      "translation": {
+        "title": "Traduction locale multilingue",
+        "note": "Un moteur de phrases hors ligne léger de type NMT basé sur un dictionnaire intégré, avec correspondance par phrases d’abord, détection selon l’écriture, gestion RTL et espacement CJK. Les paires principales sont mises en cache localement dans SQLite (ou un tampon binaire DWF1 compact) — zéro requête réseau.",
+        "quickNote": "Traduisez entre les langues sans quitter cet appareil.",
+        "onDevice": "Sur cet appareil",
+        "emptyShort": "La traduction apparaît ici.",
+        "from": "De",
+        "fromAria": "Langue source",
+        "autoDetect": "Détection automatique",
+        "swap": "⇄ Inverser",
+        "to": "Vers",
+        "toAria": "Langue cible",
+        "inputLabel": "Texte à traduire",
+        "translate": "Traduire hors ligne",
+        "copy": "Copier le résultat",
+        "emptyNote": "Tapez ou collez du texte, puis traduisez avec le dictionnaire hors ligne intégré. Essayez « Review the report tomorrow and buy groceries » ou « नया कार्य कल ».",
+        "matchedPhrases": "Phrases correspondantes :",
+        "keptVerbatim": "Conservé tel quel :",
+        "engineLine": "Moteur : {engine} · requêtes réseau : {requests}",
+        "packLabel": "Pack binaire DWF1 ({entries} concepts)",
+        "entriesFor": "entrées pour {language}",
+        "cacheRows": "lignes dans le cache de dictionnaire local",
+        "rowsFor": "lignes pour en → {language}",
+        "cacheAll": "Mettre en cache tous les packs principaux",
+        "clearCache": "Vider le cache de dictionnaire",
+        "languageMeta": "{entries} entrées de dictionnaire · STT {stt}",
+        "sttOn": "sur l’appareil",
+        "sttOff": "—"
+      },
+      "vocabulary": {
+        "title": "Vocabulaire personnalisé et adaptation de domaine",
+        "note": "Orientez le modèle linguistique local vers les termes DeepWork, noms de projets, jargon technique et personnes. Les phrases correspondant à une variante sont corrigées après transcription ; les poids 1–10 alimentent l’invite de biais LM locale. Rien n’est téléversé.",
+        "quickNote": "Ajoutez les noms et termes que DeepWork doit reconnaître.",
+        "wordOptions": "Options du mot",
+        "term": "Terme",
+        "termPlaceholder": "p. ex. Kubernetes, Feuille de route T3",
+        "weight": "Poids (1–10)",
+        "kind": "Type",
+        "language": "Langue",
+        "variants": "Variantes mal reconnues (séparées par des virgules)",
+        "variantsPlaceholder": "cube renetis, cooper netties",
+        "add": "Ajouter le terme",
+        "learn": "Apprendre depuis les tâches et objectifs",
+        "clear": "Effacer les termes personnalisés",
+        "biasTokens": "{count, plural, one {# jeton de biais pondéré prêt pour le modèle linguistique local.} other {# jetons de biais pondérés prêts pour le modèle linguistique local.}}",
+        "builtInTitle": "Vocabulaire DeepWork intégré ({count})",
+        "yourTitle": "Votre vocabulaire ({count})",
+        "metaWeight": "{kind} · poids {weight} · {variants}",
+        "remove": "Retirer",
+        "removeAria": "Retirer {term}",
+        "noVariants": "aucune variante",
+        "empty": "Aucun terme personnalisé pour l’instant. Ajoutez-en un ci-dessus ou laissez DeepWork en suggérer depuis vos tâches et noms d’objectifs."
+      },
+      "engine": {
+        "title": "Moteurs vocaux locaux, quantification et DSP",
+        "note": "L’exécution bureau utilise le modèle Whisper.cpp fourni sur CPU. Vosk et les accélérateurs neuronaux natifs (CoreML, NNAPI, Vulkan) sont prévus, indisponibles dans cette version et non sélectionnables. Les trames audio passent d’abord par la suppression locale du bruit, le filtrage d’écho, l’AGC et la détection d’activité vocale.",
+        "autoSelect": "Sélection automatique",
+        "autoRuntimeDesktop": "Exécution locale installée",
+        "autoRuntimeBrowser": "Moteur vocal du navigateur",
+        "autoDescDesktop": "Utilise l’exécution fournie disponible dans cette version ; les moteurs prévus ne sont jamais sélectionnés.",
+        "autoDescBrowser": "Les micros utilisent l’API Web Speech du navigateur ; aucun modèle vocal local chargé.",
+        "offline": "hors ligne",
+        "auto": "auto",
+        "plannedUnavailable": "Prévu · indisponible",
+        "available": "Disponible",
+        "desktopOnly": "Bureau uniquement",
+        "quantLabel": "Quantification (fixée par l’exécution)",
+        "quantAria": "Quantification du modèle",
+        "quantInt8": "INT8 · modèle fourni",
+        "quantFp16": "FP16 · référence",
+        "quantFp32": "FP32 · référence",
+        "accelLabel": "Accélérateur (fixé par l’exécution)",
+        "accelAria": "Préférence d’accélérateur neuronal",
+        "accelAuto": "Automatique",
+        "accelCoreml": "CoreML · macOS / iOS (prévu)",
+        "accelNnapi": "NNAPI · Android (prévu)",
+        "accelVulkan": "Vulkan · Windows / Linux (prévu)",
+        "accelCpu": "CPU · backend fourni actif",
+        "vadLabel": "Sensibilité VAD",
+        "vadAria": "Sensibilité de la détection d’activité vocale",
+        "vadLow": "Basse · pièces bruyantes",
+        "vadBalanced": "Équilibrée",
+        "vadHigh": "Haute · parole douce",
+        "latencyTitle": "Budget de latence de transcription",
+        "latencyMeta": "{estimated} ms estimés · cible < {target} ms",
+        "latencyAria": "Latence estimée {estimated} millisecondes sur une cible de {target} millisecondes",
+        "latencyNoteDesktop": "Estimé depuis {model} ({quantization}, {accelerator}). Marge : {margin} ms. Ceci est une estimation du catalogue ; l’exécution CPU fournie est le seul moteur vocal local installé.",
+        "latencyNoteBrowser": "Estimation bureau affichée pour le modèle fourni uniquement. La dictée navigateur utilise l’API Web Speech et n’a aucun pack de modèle local à choisir.",
+        "modelStatus": {
+          "planned": "Prévu · indisponible",
+          "reference": "Référence uniquement · aucun pack de modèle",
+          "desktopOnly": "Application bureau uniquement",
+          "bundled": "Fourni avec l’installateur",
+          "notInstalled": "Non installé"
+        },
+        "modelTags": {
+          "base": "{ms} ms de base"
+        },
+        "tiers": {
+          "compact": "compact",
+          "balanced": "équilibré",
+          "accurate": "précis"
+        },
+        "battery": {
+          "low": "batterie faible consommation",
+          "medium": "batterie consommation moyenne",
+          "high": "batterie forte consommation"
+        },
+        "toggles": {
+          "noise": "Suppression du bruit",
+          "echo": "Porte d’annulation d’écho",
+          "vad": "Détection d’activité vocale (VAD)",
+          "streaming": "Aperçu intermédiaire en continu",
+          "cache": "Mettre en cache l’audio temporaire (chiffré)",
+          "customVocab": "Appliquer les corrections du vocabulaire personnalisé"
+        },
+        "dspNote": "Le DSP local suit le plancher de bruit, filtre l’écho par rapport à une référence de lecture, applique un contrôle automatique de gain doux et ne déclare la parole qu’après hystérésis. Les trames vivent dans un tampon circulaire en mémoire de 12 secondes ; le tampon brut n’est jamais journalisé ni envoyé où que ce soit."
+      },
+      "privacy": {
+        "title": "Confidentialité sans cloud, cache et historique",
+        "note": "La pile vocale de DeepWork est isolée par conception : aucun service distant de parole ou de traduction n’existe dans le chemin de code, aucune télémétrie n’est attachée, et les fichiers de cache audio temporaires sont chiffrés avec XChaCha20 avant d’atteindre le disque.",
+        "quickSummary": "La voix reste sur cet appareil. Effacez l'historique ou l'audio temporaire quand vous le souhaitez.",
+        "reverify": "Revérifier l’état local",
+        "networkRequests": "requêtes réseau",
+        "telemetryLogging": "télémétrie et journalisation vocale",
+        "audioLeaves": "l’audio quitte l’appareil",
+        "cloudFallback": "repli cloud",
+        "cacheFiles": "fichiers de cache chiffrés",
+        "cacheOnDisk": "audio en cache sur le disque",
+        "values": {
+          "off": "Désactivé",
+          "never": "Jamais",
+          "none": "Aucun"
+        },
+        "guarantees": {
+          "0": {
+            "title": "Fonctionnement entièrement isolé",
+            "detail": "Aucun point de terminaison cloud de parole, de traduction ou de modèle n’est contacté — la dictée fonctionne sans réseau."
+          },
+          "1": {
+            "title": "Souveraineté des données",
+            "detail": "Les fonctions audio, tampons circulaires et transcriptions restent en mémoire locale et en stockage local sur cet appareil."
+          },
+          "2": {
+            "title": "Cache temporaire chiffré",
+            "detail": "Les fichiers de cache audio optionnels et le cache du vocabulaire personnalisé utilisent le chiffrement XChaCha20 avec une clé locale à l’appareil et une TTL courte."
+          },
+          "3": {
+            "title": "Zéro télémétrie",
+            "detail": "Aucune analyse, aucun envoi de plantage, empreinte vocale ou journal tiers n’est attaché aux sessions vocales."
+          },
+          "4": {
+            "title": "Dictionnaires locaux uniquement",
+            "detail": "La traduction et le vocabulaire personnalisé proviennent de packs intégrés et du cache SQLite local."
+          }
+        },
+        "retentionLabel": "Conservation du cache audio temporaire",
+        "retentionAria": "Conservation du cache audio",
+        "retentionOption": "{minutes, plural, one {# minute} other {# minutes}}",
+        "cacheSummary": "Cache : {files, plural, one {# fichier} other {# fichiers}}, {bytes}, {algorithm} · TTL {ttl}s. Les fichiers chiffrés vivent dans le dossier local de cache vocal des données d’application et sont élagués automatiquement.",
+        "refreshStats": "Actualiser les statistiques du cache",
+        "clearAudio": "Vider le cache audio chiffré",
+        "clearHistory": "Effacer l’historique des transcriptions",
+        "saveHistory": "Conserver un historique local des transcriptions (texte seul, jamais l’audio)",
+        "historyRaw": "Original : {text}",
+        "historyMeta": "{source} → {target} · {engine} · {quantization} · {latency} ms · {owner}",
+        "same": "identique",
+        "copy": "Copier",
+        "delete": "Supprimer",
+        "deleteAria": "Supprimer l’entrée d’historique {text}",
+        "empty": "Aucun historique de transcription pour l’instant. Quand l’historique est activé, seul le texte traité est stocké localement — l’audio n’est jamais inclus."
+      },
+      "accessibility": {
+        "title": "Accessibilité, commandes et déclencheurs mains libres",
+        "note": "Raccourcis clavier, indicateurs visuels d’état, retours haptiques et ponctuation, mise en forme et commandes de tâches/objectifs activées par la voix — tout est traité localement.",
+        "quickNote": "Choisissez le comportement de la dictée et ce qui reste sur cet appareil.",
+        "overlay": "Superposition flottante de forme d’onde",
+        "haptics": "Retours haptiques (si pris en charge)",
+        "autoLanguage": "Détection et changement automatiques de langue",
+        "punctuation": "Ponctuation activée par la voix",
+        "formatting": "Commandes de mise en forme (nouvelle ligne, supprimer cela, majuscule)",
+        "handsFree": "Déclencheurs mains libres de tâches et d’objectifs",
+        "smartCasing": "Casse intelligente des phrases",
+        "shortcuts": {
+          "startStop": "Démarrer ou arrêter la dictée hors ligne depuis n’importe quelle page",
+          "dismiss": "Fermer la superposition de dictée (si aucune boîte de dialogue n’est ouverte)",
+          "quickAdd": "Ouvrir l’ajout rapide pour taper ou dicter une tâche",
+          "toggleFocus": "Basculer le mode concentration pendant une session de dictée"
+        },
+        "footnote": "Les neuf langues fournies contiennent des mots de ponctuation et de commande : English, हिन्दी, Español, Français, Deutsch, Português, 日本語, 简体中文 et العربية. Les retours haptiques se déclenchent à l’écoute, à la détection de parole, à la fin et en cas d’erreur quand la plateforme expose un vibreur."
+      },
+      "engines": {
+        "whisper-cpp": {
+          "name": "Whisper.cpp",
+          "runtime": "GGML / ggml-backend Whisper.cpp intégré (CPU)",
+          "description": "Exécute le modèle Whisper quantifié fourni dans l’application bureau sur le backend CPU portable, sans processus sidecar externe."
+        },
+        "vosk": {
+          "name": "Vosk",
+          "runtime": "Modèle local Kaldi / Vosk",
+          "description": "Moteur local prévu. Vosk figure uniquement dans la feuille de route ; cette version ne l’exécute pas."
+        },
+        "native-neural": {
+          "name": "Accélérateur neuronal natif",
+          "runtime": "CoreML / NNAPI / Vulkan",
+          "description": "Exécution accélérée prévue pour CoreML, NNAPI et Vulkan. Cette version exécute Whisper.cpp sur CPU à la place."
+        }
+      },
+      "models": {
+        "bundled": {
+          "name": "Whisper Small Q5_1 (fourni)",
+          "description": "Le modèle GGML multilingue fourni dans l’installateur bureau (ggml-small-q5_1.bin), exécuté localement sur CPU. Un modèle placé dans le dossier local voice/models le remplace."
+        },
+        "dw-neural-int8": {
+          "name": "DeepWork Neural Tiny INT8",
+          "description": "Modèle prévu pour l’exécution native ; indisponible dans cette version."
+        },
+        "whisper-tiny-int8": {
+          "name": "Whisper Tiny INT8",
+          "description": "Empreinte Whisper de référence ; non fournie. Remplacez par un fichier GGML personnalisé."
+        },
+        "vosk-small-int8": {
+          "name": "Vosk Small INT8",
+          "description": "Modèle Vosk prévu ; indisponible dans cette version."
+        },
+        "whisper-base-fp16": {
+          "name": "Whisper Base FP16",
+          "description": "Empreinte Whisper FP16 de référence ; non fournie. Remplacez par un fichier GGML personnalisé."
+        },
+        "native-neural-fp16": {
+          "name": "DeepWork Neural Core FP16",
+          "description": "Modèle prévu pour l’exécution native ; indisponible dans cette version."
+        },
+        "whisper-tiny-fp32": {
+          "name": "Whisper Tiny FP32",
+          "description": "Empreinte Whisper FP32 de référence ; non fournie. Remplacez par un fichier GGML personnalisé."
+        }
+      },
+      "vocabKinds": {
+        "deepwork": "Terme DeepWork",
+        "project": "Projet",
+        "technical": "Jargon technique",
+        "person": "Personne",
+        "custom": "Personnalisé"
+      }
+    }
+  }
+}

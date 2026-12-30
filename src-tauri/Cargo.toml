@@ -1,10 +1,10 @@
 [package]
 name = "deepwork"
-version = "4.0.0"
+version = "5.1.0"
 description = "DeepWork - Pomodoro & Task Management"
-authors = ["you"]
+authors = ["Rajat Malik"]
 license = "MIT"
-repository = ""
+repository = "https://github.com/malikrajat/deepwork"
 edition = "2021"
 rust-version = "1.88.0"
 

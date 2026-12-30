@@ -1,0 +1,274 @@
+{
+  "pages": {
+    "breakdown": {
+      "eyebrow": "DeepWork focus",
+      "title": "Breakdown & schedule",
+      "subtitle": "Decompose goals into scheduled action blocks with clear dependencies, cadence and live timeline validation — short goals skip milestones and become daily or multi-day blocks directly.",
+      "quickSubtitle": "Turn each goal into clear smaller steps and protected focus time.",
+      "header": {
+        "goalPlans": "goal plans",
+        "focusBlocks": "focus blocks",
+        "protectedTime": "protected time",
+        "needAttention": "need attention",
+        "goals": "Goals"
+      },
+      "flow": {
+        "aria": "Goal planning steps",
+        "goals": "Define the goal",
+        "goalsHint": "Name the outcome and its dates",
+        "breakdown": "Break it down",
+        "breakdownHint": "Turn the goal into smaller steps",
+        "schedule": "Protect focus time",
+        "scheduleHint": "Place those steps on your calendar"
+      },
+      "legend": {
+        "aria": "Breakdown status chips",
+        "title": "Status chips",
+        "on-track": {
+          "label": "On Track",
+          "description": "Active inside its dates and free of timeline conflicts."
+        },
+        "at-risk": {
+          "label": "Overlap / At Risk",
+          "description": "A child date sits outside parent bounds or an overlap needs a decision."
+        },
+        "blocked": {
+          "label": "Conflict / Blocked",
+          "description": "A session collision, broken dependency, invalid range or passed target date blocks progress."
+        },
+        "scheduled": {
+          "label": "Scheduled",
+          "description": "Dated and time-blocked, starting today or later."
+        },
+        "done": {
+          "label": "Done",
+          "description": "Completed action block or milestone."
+        }
+      },
+      "guide": {
+        "title": "How breakdown, scheduling & validation work",
+        "meta": "Deterministic · offline · collision-free DeepWork blocks",
+        "shortTitle": "Short goals (15 days or fewer)",
+        "shortBody": "bypass the milestone layer. 1–7 days become daily action blocks; 8–15 days become multi-day blocks of 2–3 days, split evenly across the total timeframe.",
+        "longTitle": "Longer goals",
+        "longBody": "keep top-level milestones as the summary layer, each broken into 1–3 dependency-linked child tasks sized to fit its window.",
+        "scheduleTitle": "Scheduling",
+        "scheduleBody": "reserves one DeepWork session per actionable item inside its own dates, routing around existing planned blocks and every other generated session across all goals.",
+        "validationTitle": "Auto-validation (Timeline Overlaps)",
+        "validationBody": "checks every child against parent Start/End bounds, dependency order and cycles, session overlaps across tasks, collisions with existing DeepWork blocks, and items with no free slot. Each issue carries a plain suggestion."
+      },
+      "daily": {
+        "eyebrow": "Daily planning rhythm · {date}",
+        "title": "Daily task breakdown",
+        "description": "Today’s macro objectives are ordered by the priority matrix, decomposed into 25-minute actionable increments and checked for mandatory 5-minute breaks.",
+        "quickTitle": "Today’s focus steps",
+        "quickDescription": "Today’s tasks, split into short steps you can start now.",
+        "count": "{count} steps · {minutes}",
+        "emptyShort": "No focus steps are planned for today yet.",
+        "estimated": "Estimated",
+        "actual": "Actual",
+        "buffers": "Buffers & breaks",
+        "progress": "Progress",
+        "chipsTitle": "Pomodoro status chips",
+        "chipsAria": "Pomodoro status chips",
+        "window": "Rhythm window {start}–{end}",
+        "empty": "No open macro objectives are scheduled for today. Add a task for today or schedule a goal block on the Breakdown above and it will be split into 25-minute steps here.",
+        "matrixAria": "Daily priority matrix",
+        "matrixMeta": "{count, plural, one {# step} other {# steps}} · {minutes} · {done}/{total} done",
+        "validationTitle": "Daily auto-validation",
+        "severity": {
+          "error": "Blocked",
+          "warning": "Warning"
+        },
+        "suggestion": "Suggestion:",
+        "validationOk": "Auto-validation passed: every step is 25 minutes or less, no continuous focus run exceeds 50 minutes without a 5-minute break, and parent-child dependency IDs resolve.",
+        "microTasks": "{count, plural, one {# micro-task} other {# micro-tasks}}",
+        "estimatedValue": "{minutes} estimated",
+        "actualValue": "{minutes} actual",
+        "buffersValue": "{minutes} buffers",
+        "step": {
+          "index": "Step {number}/{count}",
+          "waitForPrevious": "Finish the previous step before starting this one.",
+          "sessionId": "Session ID",
+          "parentId": "Parent ID",
+          "estimated": "Estimated",
+          "actual": "Actual",
+          "actualAria": "Actual minutes for {title}",
+          "minutes": "min",
+          "startMarker": "Start marker",
+          "endMarker": "End marker",
+          "buffer": "Buffer",
+          "mandatoryBreak": "Mandatory 5-min break",
+          "dependsOn": "Depends on",
+          "ready": "None — ready to start",
+          "startAria": "Start {title}",
+          "start": "Start step",
+          "completeAria": "Complete {title}",
+          "complete": "Complete step",
+          "completedEstimated": "Estimated {minutes} min",
+          "completedActual": "Actual {minutes} min",
+          "completedSession": "Session ID",
+          "completedParent": "Parent ID",
+          "reopenAria": "Reopen {title}",
+          "reopen": "Reopen step"
+        },
+        "chips": {
+          "TODO": {
+            "label": "To do",
+            "description": "Not started — waiting for selection."
+          },
+          "IN_PROGRESS": {
+            "label": "In progress",
+            "description": "Active focus session."
+          },
+          "COMPLETED": {
+            "label": "Done",
+            "description": "Finished; actual duration logged."
+          }
+        }
+      },
+      "picker": {
+        "label": "Choose a goal to break down",
+        "help": "Pick one goal to focus its steps below, or keep All goals for an overview.",
+        "all": "All goals (overview)"
+      },
+      "loading": "Building your breakdown and checking every slot…",
+      "empty": {
+        "title": "No goals to break down yet",
+        "body": "Extract DeepWork goals from your records on the Goals page, or write one by hand. Once a goal has dates, Breakdown turns it into scheduled action blocks and validates every dependency and DeepWork slot.",
+        "bodyShort": "Create a goal on the Goals page, add its smaller steps, then come back here to see the plan.",
+        "action": "Open Goals"
+      },
+      "plan": {
+        "badges": {
+          "suggested": "Suggested",
+          "extracted": "Extracted",
+          "manual": "Manual",
+          "direct": "{days, plural, one {Direct · # day} other {Direct · # days}}",
+          "childGoal": "Child goal"
+        },
+        "meta": {
+          "dates": "Dates",
+          "checkIn": "Check-in rhythm",
+          "partOf": "Part of",
+          "startDate": "Start Date",
+          "endDate": "End Date",
+          "frequency": "Frequency",
+          "breakdown": "Breakdown Method",
+          "parentId": "Relational Parent ID",
+          "topLevel": "Top-level goal"
+        },
+        "progress": "{done}/{total} action blocks done",
+        "progressMeta": "{sessions} focus blocks · {time} · {percent}%",
+        "progressAria": "{name} breakdown progress",
+        "rootsEmpty": "Fix the goal’s Start Date and End Date in Goals to generate its breakdown.",
+        "noSteps": "No smaller steps yet. Add them in Goals, one per line, and this plan will build itself.",
+        "kind": {
+          "milestone": "Milestone",
+          "action": "Action block"
+        },
+        "childTasks": "{count, plural, one {# child task} other {# child tasks}}",
+        "noFreeSlot": "No free slot",
+        "childActions": {
+          "reopenTaskAria": "Reopen task: {name}",
+          "markDoneAria": "Mark task done: {name}",
+          "reopenTask": "Reopen task",
+          "markDone": "Mark done"
+        },
+        "milestoneActions": {
+          "reopenAria": "Reopen milestone: {name}",
+          "markDoneAria": "Mark milestone done: {name}",
+          "reopen": "Reopen milestone",
+          "markDone": "Mark milestone done"
+        },
+        "actionActions": {
+          "reopenAria": "Reopen action block: {name}",
+          "markDoneAria": "Mark action block done: {name}",
+          "reopen": "Reopen action block",
+          "markDone": "Mark done"
+        },
+        "validationLog": {
+          "title": "Validation log",
+          "meta": "{issues} · {sessions} focus blocks · {time}",
+          "ok": "Child dates sit inside parent bounds, dependencies run in order, and no DeepWork session overlaps another task or an existing focus block.",
+          "kind": {
+            "error": "Conflict",
+            "warning": "Overlap"
+          },
+          "suggestion": "Suggestion:"
+        },
+        "footer": {
+          "trackAria": "Track goal: {name}",
+          "track": "Track goal",
+          "previewNote": "Preview built from your extracted goal signals.",
+          "tracked": "Tracked goal",
+          "editInGoals": "Edit goal and steps"
+        }
+      },
+      "fields": {
+        "when": "When:",
+        "scheduled": "Scheduled:",
+        "after": "After:",
+        "name": "Task Name",
+        "start": "Start Date",
+        "end": "End Date",
+        "frequency": "Frequency",
+        "breakdown": "Breakdown Method",
+        "parentId": "Relational Parent ID",
+        "dependsOn": "Depends on:",
+        "firstStep": "None — this is the first step"
+      },
+      "sessions": {
+        "title": "Scheduled deep-focus blocks",
+        "reserved": "{minutes} min reserved",
+        "noSlot": "No free slot was found inside this item’s window. Free a focus block or widen the dates to schedule it."
+      },
+      "issuesBox": {
+        "title": "Auto-Validation Rules (Timeline Overlaps)",
+        "ok": "Inside parent bounds, dependencies finish first, and its session has no collisions.",
+        "kind": {
+          "error": "Conflict",
+          "warning": "Overlap"
+        },
+        "suggestion": "Suggestion:"
+      },
+      "notices": {
+        "tracking": "Tracking goal: {name}",
+        "markedDone": "{count, plural, one {Marked done: # action block.} other {Marked done: # action blocks.}}",
+        "reopened": "{count, plural, one {Reopened # action block.} other {Reopened # action blocks.}}",
+        "cannotStart": "Cannot start “{title}”: {reason} {suggestion}",
+        "started": "Started: {title}",
+        "cannotComplete": "Cannot complete “{title}”: {reason} {suggestion}",
+        "completed": "Completed: {title} · {actual} min actual.",
+        "reopenedStep": "Reopened: {title}",
+        "logged": "Logged {minutes} actual min for {title}.",
+        "dependencyFailed": "parent/dependency check failed."
+      },
+      "issues": {
+        "conflicts": "{count, plural, one {# conflict} other {# conflicts}}",
+        "overlapWarnings": "{count, plural, one {# overlap warning} other {# overlap warnings}}",
+        "none": "No conflicts",
+        "blocking": "{count, plural, one {# blocking issue} other {# blocking issues}}",
+        "warnings": "{count, plural, one {# warning} other {# warnings}}"
+      },
+      "unscheduled": "Unscheduled",
+      "breakdownLabels": {
+        "time-boxed-sprints": "Time-boxed sprints",
+        "milestone-based": "Milestone-based",
+        "dependency-driven": "Dependency-driven",
+        "checklist": "Sequential checklist",
+        "direct-daily-blocks": "Direct daily action blocks",
+        "direct-multiday-blocks": "Direct multi-day action blocks"
+      },
+      "frequency": {
+        "oneTime": "One-time",
+        "daily": "Daily",
+        "dailyEvery": "Daily · every {count} days",
+        "weekly": "Weekly",
+        "everyWeeks": "Every {count} weeks",
+        "custom": "Custom",
+        "customEvery": "Custom · every {count} cycles"
+      }
+    }
+  }
+}

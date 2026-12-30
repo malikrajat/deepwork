@@ -1,0 +1,318 @@
+<app-page-header
+  [eyebrow]="i18n.t('pages.journal.eyebrow')"
+  [title]="i18n.t('pages.journal.title')"
+  [subtitle]="
+    hasContent()
+      ? i18n.t('pages.journal.subtitle.withContent', {
+          words: wordCount(),
+          minutes: readingTime(),
+        })
+      : i18n.t('pages.journal.subtitle.empty')
+  "
+>
+  <div class="header-stats">
+    <div class="stat-pill" [appTooltip]="i18n.t('pages.journal.stats.streakTitle')">
+      <span class="stat-value">{{ streak() }}</span>
+      <span class="stat-label">{{ 'pages.journal.stats.streakLabel' | t }}</span>
+    </div>
+    <div class="stat-pill" [appTooltip]="i18n.t('pages.journal.stats.entriesTitle')">
+      <span class="stat-value">{{ pastEntries().length }}</span>
+      <span class="stat-label">{{ 'pages.journal.stats.entriesLabel' | t }}</span>
+    </div>
+    <button class="page-action primary" type="button" (click)="startToday()">
+      <app-icon name="edit" [size]="14" />
+      {{ 'pages.journal.writeToday' | t }}
+    </button>
+  </div>
+</app-page-header>
+
+@if (stats().entries) {
+  <section
+    class="journal-stats animate-fade-in-delay-1"
+    [attr.aria-label]="i18n.t('pages.journal.numbers.aria')"
+  >
+    <div class="stat">
+      <span class="stat-value">{{ stats().entries }}</span><span class="stat-label">{{
+        'pages.journal.numbers.daysWritten' | t
+      }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{ stats().words | number }}</span><span class="stat-label">{{
+        'pages.journal.numbers.wordsAllTime' | t
+      }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{ stats().averageWords }}</span><span class="stat-label">{{
+        'pages.journal.numbers.avgPerEntry' | t
+      }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{ stats().currentStreak }}</span><span class="stat-label">{{
+        'pages.journal.numbers.dayStreak' | t
+      }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{ stats().longestStreak }}</span><span class="stat-label">{{
+        'pages.journal.numbers.bestStreak' | t
+      }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{ stats().consistencyPercent }}%</span
+      ><span class="stat-label">{{ 'pages.journal.numbers.consistency' | t }}</span>
+    </div>
+    <div class="rhythm" aria-hidden="true">
+      @for (week of stats().weeks; track week.label) {
+        <span
+          class="rhythm-bar"
+          [style.height.%]="weekPercent(week.words)"
+          [appTooltip]="
+            i18n.t('pages.journal.numbers.weekTooltip', {
+              label: week.label,
+              entries: week.entries,
+              words: week.words,
+            })
+          "
+        ></span>
+      }
+    </div>
+  </section>
+  <p class="journal-reading animate-fade-in-delay-1">{{ reading() }}</p>
+}
+
+<div class="journal-layout animate-fade-in-delay-1">
+  <div class="journal-main">
+    <!-- Today's / selected entry -->
+    <div class="editor-card">
+      <div class="editor-header">
+        <div class="date-nav">
+          <button
+            class="nav-btn"
+            type="button"
+            (click)="goToDay(-1)"
+            [appTooltip]="i18n.t('pages.journal.editor.previousDay')"
+          >
+            ‹
+          </button>
+          <div class="date-info">
+            <h3 class="editor-date">{{ selectedDateFormatted() }}</h3>
+            @if (!isToday()) {
+              <button class="today-link" type="button" (click)="goToToday()">
+                {{ 'pages.journal.editor.jumpToday' | t }}
+              </button>
+            }
+          </div>
+          <button
+            class="nav-btn"
+            type="button"
+            (click)="goToDay(1)"
+            [disabled]="isToday()"
+            [appTooltip]="i18n.t('pages.journal.editor.nextDay')"
+          >
+            ›
+          </button>
+        </div>
+        <div class="editor-status">
+          @if (saving()) {
+            <span class="save-indicator">{{ 'pages.journal.editor.saving' | t }}</span>
+          } @else if (lastSaved()) {
+            <span class="save-indicator saved">{{ 'pages.journal.editor.saved' | t }}</span>
+          }
+          <div
+            class="mode-switch"
+            role="group"
+            [attr.aria-label]="i18n.t('pages.journal.editor.modeAria')"
+          >
+            <button
+              class="mode-btn"
+              type="button"
+              [class.active]="mode() === 'write'"
+              [attr.aria-pressed]="mode() === 'write'"
+              (click)="setMode('write')"
+            >
+              {{ 'pages.journal.editor.write' | t }}
+            </button>
+            <button
+              class="mode-btn"
+              type="button"
+              [class.active]="mode() === 'read'"
+              [attr.aria-pressed]="mode() === 'read'"
+              (click)="setMode('read')"
+            >
+              {{ 'pages.journal.editor.preview' | t }}
+            </button>
+          </div>
+          @if (hasContent()) {
+            <button
+              class="delete-btn"
+              type="button"
+              (click)="confirmDelete()"
+              [appTooltip]="i18n.t('pages.journal.editor.deleteTooltip')"
+            >
+              {{ 'pages.journal.editor.delete' | t }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (mode() === 'write') {
+        <div class="journal-editor" #journalEditorHost>
+          <app-form-field [fieldState]="journalForm.content()">
+            <app-rm-ng-editor
+              [value]="journalModel().content"
+              [config]="editorConfig()"
+              (valueChange)="onEditorChange($event)"
+              (blurEvent)="onEditorBlur()"
+            />
+          </app-form-field>
+        </div>
+
+        <div class="editor-footer">
+          <div class="footer-left">
+            <span class="word-count">{{
+              'pages.journal.editor.wordsAndTime'
+                | t: { words: wordCount(), minutes: readingTime() }
+            }}</span>
+            <app-mic-button
+              owner="journal-entry"
+              [label]="i18n.t('pages.journal.editor.voiceTyping')"
+              (dictation)="onJournalDictation($event)"
+            />
+            <span
+              class="highlight-group"
+              role="group"
+              [attr.aria-label]="i18n.t('pages.journal.editor.highlightsAria')"
+            >
+              @for (colour of highlights(); track colour.value) {
+                <button
+                  class="highlight-swatch"
+                  type="button"
+                  [appTooltip]="
+                    i18n.t('pages.journal.editor.highlightTooltip', { colour: colour.label })
+                  "
+                  [attr.aria-label]="
+                    i18n.t('pages.journal.editor.highlightTooltip', { colour: colour.label })
+                  "
+                  (mousedown)="$event.preventDefault()"
+                  (click)="highlight(colour.value)"
+                >
+                  <span
+                    class="highlight-dot"
+                    [style.background]="colour.value"
+                    aria-hidden="true"
+                  ></span>
+                </button>
+              }
+            </span>
+          </div>
+          <span>{{ 'pages.journal.editor.shortcut' | t }}</span>
+        </div>
+      } @else {
+        <div class="read-surface">
+          @if (hasContent()) {
+            <article
+              class="preview-surface"
+              [innerHTML]="previewHtml()"
+              [attr.aria-label]="i18n.t('pages.journal.editor.readAria')"
+            ></article>
+          } @else {
+            <p class="read-empty">{{ placeholder() }}</p>
+          }
+        </div>
+        <div class="editor-footer">
+          <span class="word-count">{{
+            'pages.journal.editor.wordsAndTime' | t: { words: wordCount(), minutes: readingTime() }
+          }}</span>
+          <button class="edit-link" type="button" (click)="setMode('write')">
+            {{ 'pages.journal.editor.backToWriting' | t }}
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- Read-only render of the same entry, under the editor -->
+    <section class="preview-card" aria-labelledby="journal-preview-title">
+      <div class="preview-head">
+        <h2 class="preview-title" id="journal-preview-title">
+          {{ 'pages.journal.previewCard.title' | t }}
+        </h2>
+        <span class="read-badge">{{ 'pages.journal.previewCard.badge' | t }}</span>
+        <span class="preview-date">{{ selectedDateFormatted() }}</span>
+      </div>
+      @if (hasContent()) {
+        <article
+          class="preview-surface"
+          [innerHTML]="previewHtml()"
+          [attr.aria-label]="i18n.t('pages.journal.previewCard.aria')"
+        ></article>
+      } @else {
+        <p class="read-empty">{{ placeholder() }}</p>
+      }
+    </section>
+  </div>
+
+  <!-- Past entries -->
+  <div class="entries-sidebar">
+    <div class="sidebar-head">
+      <h3 class="sidebar-title">{{ 'pages.journal.sidebar.title' | t }}</h3>
+      <span class="sidebar-count">{{ filteredEntries().length }}</span>
+    </div>
+    <div class="search-box">
+      <input
+        class="search-input"
+        type="text"
+        [placeholder]="i18n.t('pages.journal.sidebar.searchPlaceholder')"
+        [value]="searchQuery()"
+        (input)="onSearch($event)"
+      />
+      @if (searchQuery()) {
+        <button
+          class="clear-search"
+          type="button"
+          (click)="clearSearch()"
+          [attr.aria-label]="i18n.t('pages.journal.sidebar.clearSearch')"
+        >
+          ×
+        </button>
+      }
+    </div>
+
+    <!-- Only the rows in view are rendered; the rest are created on scroll. -->
+    <div
+      class="entries-list"
+      [appWindow]="filteredEntries().length"
+      [rowHeight]="entryRowHeight"
+      #entries="appWindow"
+    >
+      <div
+        class="entries-canvas"
+        [style.height.px]="entries.canvasHeight(filteredEntries().length)"
+      >
+        @for (row of entries.visible(filteredEntries()); track row.item.id) {
+          <button
+            class="entry-item"
+            [class.active]="selectedDate() === row.item.date"
+            [style.top.px]="row.top"
+            [style.height.px]="entryRowHeight"
+            (click)="selectEntry(row.item)"
+          >
+            <span class="entry-date">
+              {{ formatEntryDate(row.item.date) }}
+              @if (row.item.date === todayDate) {
+                <span class="today-badge">{{ 'pages.journal.sidebar.today' | t }}</span>
+              }
+            </span>
+            <span class="entry-preview">{{ row.item.snippet }}</span>
+          </button>
+        }
+      </div>
+      @if (filteredEntries().length === 0 && searchQuery()) {
+        <div class="no-entries">
+          {{ 'pages.journal.sidebar.noMatch' | t: { query: searchQuery() } }}
+        </div>
+      }
+      @if (pastEntries().length === 0 && !searchQuery()) {
+        <div class="no-entries">{{ 'pages.journal.sidebar.empty' | t }}</div>
+      }
+    </div>
+  </div>
+</div>

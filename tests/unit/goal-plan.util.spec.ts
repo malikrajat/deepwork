@@ -233,7 +233,7 @@ describe('plan labels, formatting and cadence helpers', () => {
 });
 
 describe('dynamic duration logic and short-goal direct blocks', () => {
-  it('turns a 6-day goal into six daily action blocks and bypasses milestones', () => {
+  it('turns a short goal into action blocks named from the user’s steps', () => {
     const goal = makeGoal({
       startDate: '2026-12-16',
       endDate: '2026-12-21',
@@ -248,42 +248,42 @@ describe('dynamic duration logic and short-goal direct blocks', () => {
 
     expect(plan.direct).toBe(true);
     expect(plan.totalDays).toBe(6);
-    expect(plan.strategy).toBe('direct-daily-blocks');
-    expect(plan.roots).toHaveLength(6);
+    expect(plan.strategy).toBe('direct-multiday-blocks');
+    expect(plan.roots).toHaveLength(3);
     expect(plan.roots.every((item) => item.kind === 'action-block')).toBe(true);
     expect(plan.items.some((item) => item.kind === 'milestone')).toBe(false);
     expect(plan.roots.every((item) => item.children.length === 0)).toBe(true);
     expect(plan.roots.every((item) => item.parentId === goal.id)).toBe(true);
-    expect(plan.roots.every((item) => item.frequency.cadence === 'daily')).toBe(true);
-    expect(plan.roots.every((item) => item.breakdownMethod === 'direct-daily-blocks')).toBe(true);
-    expect(plan.leafCount).toBe(6);
-    expect(plan.sessionCount).toBe(6);
-    expect(plan.scheduledMinutes).toBe(150);
+    expect(plan.roots.every((item) => item.frequency.cadence === 'custom')).toBe(true);
+    expect(plan.roots.every((item) => item.breakdownMethod === 'direct-multiday-blocks')).toBe(
+      true,
+    );
+    expect(plan.leafCount).toBe(3);
+    expect(plan.sessionCount).toBe(3);
+    expect(plan.scheduledMinutes).toBe(75);
     expect(plan.progressPercent).toBe(0);
     expect(plan.validation.issues).toEqual([]);
     expect(plan.chip).toMatchObject({ key: 'scheduled', color: 'blue', label: 'Scheduled' });
     expect(plan.roots[0].chip.key).toBe('scheduled');
 
-    // One block per day, covering the whole window without gaps or overlaps.
+    // Three user steps split the six-day window into three two-day blocks.
     plan.roots.forEach((item, index) => {
-      const day = addDaysToKey('2026-12-16', index);
+      const day = addDaysToKey('2026-12-16', index * 2);
       expect(item.startDate).toBe(day);
-      expect(item.endDate).toBe(day);
+      expect(item.endDate).toBe(addDaysToKey(day, 1));
       expect(item.sessions).toHaveLength(1);
       expect(item.sessions[0]).toMatchObject({ date: day, startMin: 540, endMin: 565 });
       expect(item.dependsOn).toEqual(index === 0 ? [] : [plan.roots[index - 1].id]);
     });
     expect(plan.roots[0].name).toBe('Draft the plan');
     expect(plan.roots[2].name).toBe('Review and ship');
-    expect(plan.roots[3].name).toContain('Deep-work block 4: advance');
-    expect(plan.roots[5].name).toContain('Deep-work block 6: review and close');
-    expect(plan.roots[5].dependencyNames).toEqual([plan.roots[4].name]);
+    expect(plan.roots[2].dependencyNames).toEqual([plan.roots[1].name]);
     expect(plan.roots[0].parentName).toBe(goal.name);
 
     expect(result.errorCount).toBe(0);
     expect(result.warningCount).toBe(0);
-    expect(result.sessionCount).toBe(6);
-    expect(result.scheduledMinutes).toBe(150);
+    expect(result.sessionCount).toBe(3);
+    expect(result.scheduledMinutes).toBe(75);
     expect(result.rows).toHaveLength(1);
     expect(result.rows[0].depth).toBe(0);
   });
@@ -461,7 +461,7 @@ describe('long-goal breakdown, milestone normalisation and strategies', () => {
     }
   });
 
-  it('synthesises milestones when a long goal has none and falls back to Friday sprints', () => {
+  it('does not invent milestones for a long goal with none, and still falls back to Friday sprints', () => {
     const goal = makeGoal({
       id: 'no-milestones',
       milestones: [],
@@ -476,20 +476,11 @@ describe('long-goal breakdown, milestone normalisation and strategies', () => {
     });
     const plan = buildBreakdownPlans([goal], [], { today: TODAY }).planByGoalId.get(goal.id)!;
     expect(plan.strategy).toBe('milestone-based');
-    expect(plan.roots).toHaveLength(3);
-    expect(plan.roots.map((item) => item.name)).toEqual([
-      'Define the finish line and success signal',
-      'Reach the midpoint of “Ship the DeepWork release”',
-      'Verify the outcome and close the loop',
-    ]);
-    expect(plan.roots[0].frequency).toMatchObject({
-      cadence: 'one-time',
-      note: 'Milestone checkpoint',
-    });
+    expect(plan.roots).toHaveLength(0);
 
     const sprint = makeGoal({
       id: 'friday-sprint',
-      milestones: [],
+      milestones: [{ id: 'm1', title: 'Run the sprint', targetDate: '2027-01-14', done: false }],
       breakdownMethod: 'weekly-sprints',
       frequency: frequency({ cadence: 'custom', interval: 2, days: [], note: '' }),
     });

@@ -814,7 +814,14 @@ export function priorityReason(
 ): string {
   const raw = priorityReasonRaw(goal, options);
   const locale = options.locale ?? getActiveLocale();
-  return locale === 'en-US' ? raw : translateText(raw, locale);
+  if (locale === 'en-US') return raw;
+  return raw
+    .split(' · ')
+    .map((part) => {
+      const translated = translateText(part.trim(), locale);
+      return translated ? translated.charAt(0).toUpperCase() + translated.slice(1) : translated;
+    })
+    .join(' · ');
 }
 
 function priorityReasonRaw(goal: Goal, options: GoalPriorityOptions = {}): string {
@@ -855,6 +862,29 @@ function priorityReasonRaw(goal: Goal, options: GoalPriorityOptions = {}): strin
 
 // ── View models and hierarchy ────────────────────────────────────────────────
 
+function localizeGoalValidation(
+  validation: GoalValidation,
+  locale: SupportedLocale,
+): GoalValidation {
+  if (locale === 'en-US') return validation;
+  const localizeIssue = (issue: GoalIssue): GoalIssue => ({
+    ...issue,
+    message: translateText(issue.message, locale),
+    suggestion: translateText(issue.suggestion, locale),
+  });
+  const issues = validation.issues.map(localizeIssue);
+  const errors = validation.errors.map(localizeIssue);
+  const warnings = validation.warnings.map(localizeIssue);
+  return {
+    issues,
+    errors,
+    warnings,
+    hasErrors: errors.length > 0,
+    hasWarnings: warnings.length > 0,
+    valid: errors.length === 0,
+  };
+}
+
 export interface GoalCardView {
   goal: Goal;
   validation: GoalValidation;
@@ -874,10 +904,14 @@ export function buildGoalViews(
   blocks: FocusBlockLike[] = [],
   tasks: GoalTaskRef[] = [],
   today: string = localDateKey(),
+  locale: SupportedLocale = getActiveLocale(),
 ): GoalCardView[] {
   const taskById = new Map(tasks.map((task) => [task.id, task]));
   const validations = new Map(
-    goals.map((goal) => [goal.id, validateGoalTimeline(goal, goals, blocks, today)]),
+    goals.map((goal) => [
+      goal.id,
+      localizeGoalValidation(validateGoalTimeline(goal, goals, blocks, today), locale),
+    ]),
   );
 
   return goals.map((goal) => {
@@ -886,12 +920,17 @@ export function buildGoalViews(
       .map((id) => taskById.get(id))
       .filter((task): task is GoalTaskRef => task !== undefined);
     const linkedOpenTasks = linkedTasks.filter((task) => task.status !== 'done');
-    const options: GoalPriorityOptions = { validation, linkedOpenTasks, today };
+    const options: GoalPriorityOptions & { locale?: SupportedLocale } = {
+      validation,
+      linkedOpenTasks,
+      today,
+      locale,
+    };
     const parent = goal.parentId ? goals.find((item) => item.id === goal.parentId) : undefined;
     return {
       goal,
       validation,
-      chip: goalChip(goal, validation, today),
+      chip: goalChip(goal, validation, today, locale),
       progressPercent: goalProgress(goal),
       expectedPercent: expectedProgress(goal, today),
       priorityScore: priorityScore(goal, options),
@@ -899,7 +938,7 @@ export function buildGoalViews(
       parentName: parent?.name ?? null,
       childCount: goals.filter((item) => item.parentId === goal.id && item.id !== goal.id).length,
       linkedTasks,
-      alignmentGrade: alignmentGrade(goal.focusAlignment),
+      alignmentGrade: alignmentGrade(goal.focusAlignment, locale),
     };
   });
 }

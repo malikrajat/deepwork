@@ -1,0 +1,137 @@
+:host {
+  display: block;
+}
+
+.quiet-state {
+  margin: 0 0 14px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md, 10px);
+  background: var(--glass-bg, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.09));
+  font-size: var(--text-sm, 12px);
+  color: var(--color-text-muted, #aaa6c4);
+}
+.quiet-state.on {
+  border-color: rgba(139, 92, 246, 0.45);
+  background: rgba(139, 92, 246, 0.12);
+  color: var(--color-text-secondary, #cfcbe6);
+}
+
+.quiet-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.09));
+}
+.quiet-block:last-of-type {
+  border-bottom: none;
+}
+.quiet-copy {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.quiet-title {
+  display: block;
+  font-size: var(--text-md, 14px);
+  font-weight: 600;
+  color: var(--color-text-primary, #f7f5ff);
+}
+.quiet-note {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--text-sm, 12px);
+  line-height: 1.45;
+  color: var(--color-text-muted, #aaa6c4);
+}
+
+.quiet-action {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 7px 16px;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  background: rgba(139, 92, 246, 0.08);
+  color: var(--color-text-primary, #f7f5ff);
+  font: inherit;
+  font-size: var(--text-sm, 12px);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.quiet-action:hover {
+  background: rgba(139, 92, 246, 0.18);
+  border-color: rgba(139, 92, 246, 0.6);
+}
+.quiet-action.on {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: rgba(139, 92, 246, 0.65);
+}
+.quiet-action.primary {
+  background: var(--color-action-gradient, linear-gradient(135deg, #7c3aed, #6d28d9));
+  border-color: transparent;
+  color: #fff;
+}
+
+.quiet-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 100%;
+}
+.quiet-chip {
+  flex: 1 1 auto;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.09));
+  background: var(--glass-bg, rgba(255, 255, 255, 0.05));
+  color: var(--color-text-secondary, #cfcbe6);
+  font: inherit;
+  font-size: var(--text-sm, 12px);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+.quiet-chip:hover {
+  background: var(--glass-bg-hover, rgba(255, 255, 255, 0.075));
+  border-color: rgba(139, 92, 246, 0.45);
+  color: var(--color-text-primary, #f7f5ff);
+}
+
+.quiet-footnote {
+  margin: 14px 0 0;
+  font-size: var(--text-xs, 11px);
+  line-height: 1.5;
+  color: var(--color-text-muted, #aaa6c4);
+}
+
+/* ===== Phone layout =====
+   A thumb is not a mouse: every answer here is a full-width 44px row, and
+   the options form a 2x2 block rather than a line of four that would each
+   be narrower than a fingertip. */
+@media (max-width: 640px) {
+  .quiet-block {
+    align-items: stretch;
+  }
+  .quiet-action {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+  .quiet-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .quiet-chip {
+    min-height: 44px;
+    white-space: normal;
+  }
+}

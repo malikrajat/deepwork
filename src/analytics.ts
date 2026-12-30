@@ -1,14 +1,20 @@
 /**
  * Web-only analytics bootstrap.
  *
- * The SPA's Google Tag Manager container belongs to the published website
+ * The SPA's Google Analytics 4 measurement tag belongs to the published website
  * build only. The packaged desktop app is a local-first application whose
  * documentation promises no telemetry, so nothing here runs when the Tauri
  * runtime marker is present. Keeping the decision in one small module (instead
  * of an inline script in `index.html`) also lets the desktop CSP stay free of
  * Google's script and connection origins.
+ *
+ * GA4 is loaded directly with `gtag.js` instead of through a Google Tag Manager
+ * container. The container's optional "automatically detect user-provided data"
+ * feature can scan forms and send contact-form values to GA; loading only the
+ * measurement tag means this app never ships that scanner and no form values
+ * are sent by the analytics bootstrap.
  */
-const GTM_ID = 'GTM-PNJRG4WR';
+const GA4_MEASUREMENT_ID = 'G-L6WB5FHKPQ';
 
 interface AnalyticsWindow extends Window {
   dataLayer?: unknown[];
@@ -19,14 +25,14 @@ export function installWebAnalytics(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   if ('__TAURI_INTERNALS__' in window) return;
 
-  // A second call (for example a hot reload) must not inject the container or
-  // queue a duplicate bootstrap event.
-  if (document.querySelector('script[data-deepwork-gtm]')) return;
+  // A second call (for example a hot reload) must not inject the tag or queue
+  // a duplicate bootstrap event.
+  if (document.querySelector('script[data-deepwork-analytics]')) return;
 
   const target = window as AnalyticsWindow;
   target.dataLayer = target.dataLayer || [];
   target.gtag = function gtag() {
-    // GTM/GA's standard bootstrap pushes the Arguments object, not an array.
+    // GA's standard bootstrap pushes the Arguments object, not an array.
     // eslint-disable-next-line prefer-rest-params
     target.dataLayer!.push(arguments);
   };
@@ -43,10 +49,15 @@ export function installWebAnalytics(): void {
     wait_for_update: 500,
   });
   target.gtag('js', new Date());
+  target.gtag('config', GA4_MEASUREMENT_ID, {
+    send_page_view: true,
+    allow_google_signals: false,
+    allow_ad_personalization_signals: false,
+  });
 
   const script = document.createElement('script');
   script.async = true;
-  script.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`;
-  script.dataset['deepworkGtm'] = GTM_ID;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${GA4_MEASUREMENT_ID}`;
+  script.dataset['deepworkAnalytics'] = GA4_MEASUREMENT_ID;
   document.head.appendChild(script);
 }

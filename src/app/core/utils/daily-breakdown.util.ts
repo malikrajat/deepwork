@@ -865,22 +865,35 @@ const ACTIVATION_BLOCKING_CODES: ReadonlySet<DailyIssueCode> = new Set([
  * from `[TODO]` to `[IN_PROGRESS]`. Missing or unfinished dependencies and
  * missing parents block activation with concrete suggestions.
  */
+function localizeDailyIssues(issues: DailyIssue[], locale: SupportedLocale): DailyIssue[] {
+  if (locale === 'en-US') return issues;
+  return issues.map((issue) => ({
+    ...issue,
+    message: translateText(issue.message, locale),
+    suggestion: translateText(issue.suggestion, locale),
+  }));
+}
+
 export function validateSessionActivation(
   sessions: readonly DailyFocusSession[],
   sessionId: string,
   context: DailyValidationContext = {},
+  locale: SupportedLocale = getActiveLocale(),
 ): DailyActivationResult {
   const list = [...(sessions ?? [])];
   const session = list.find((entry) => entry.sessionId === sessionId) ?? null;
   if (!session) {
-    const issues: DailyIssue[] = [
-      {
-        code: 'session-missing',
-        severity: 'error',
-        message: `Session ${sessionId} does not exist in today’s breakdown.`,
-        suggestion: 'Rebuild the daily breakdown and select an existing step.',
-      },
-    ];
+    const issues: DailyIssue[] = localizeDailyIssues(
+      [
+        {
+          code: 'session-missing',
+          severity: 'error',
+          message: `Session ${sessionId} does not exist in today’s breakdown.`,
+          suggestion: 'Rebuild the daily breakdown and select an existing step.',
+        },
+      ],
+      locale,
+    );
     return { allowed: false, issues, sessionId, session: null, sessions: list };
   }
 
@@ -888,12 +901,12 @@ export function validateSessionActivation(
     ...context,
     requireCompletedDependencies: true,
   });
-  const issues = validation.issues.filter(
+  const rawIssues = validation.issues.filter(
     (issue) => issue.sessionId === sessionId && ACTIVATION_BLOCKING_CODES.has(issue.code),
   );
 
   if (session.status === 'COMPLETED') {
-    issues.push({
+    rawIssues.push({
       code: 'session-completed',
       severity: 'error',
       message: `“${session.title}” is already [COMPLETED].`,
@@ -901,6 +914,7 @@ export function validateSessionActivation(
       sessionId,
     });
   }
+  const issues = localizeDailyIssues(rawIssues, locale);
 
   const allowed = issues.every((issue) => issue.severity !== 'error');
   const nextSessions = allowed
@@ -909,7 +923,7 @@ export function validateSessionActivation(
           ? {
               ...entry,
               status: 'IN_PROGRESS' as DailySessionStatus,
-              statusLabel: dailyStatusLabel('IN_PROGRESS'),
+              statusLabel: dailyStatusLabel('IN_PROGRESS', locale),
             }
           : entry,
       )
@@ -924,8 +938,9 @@ export function activateDailySession(
   sessions: readonly DailyFocusSession[],
   sessionId: string,
   context: DailyValidationContext = {},
+  locale: SupportedLocale = getActiveLocale(),
 ): DailyActivationResult {
-  return validateSessionActivation(sessions, sessionId, context);
+  return validateSessionActivation(sessions, sessionId, context, locale);
 }
 
 // ── Progressive disclosure ───────────────────────────────────────────────────

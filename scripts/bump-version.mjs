@@ -127,7 +127,6 @@ const targets = [
     write: (src, from, to) => src.replace(`Version: \`v${from}\``, `Version: \`v${to}\``),
   },
   doc('README.md'),
-  doc('README - Copy.md'),
   doc('SETUP.md'),
   doc('docs/code-signing.md'),
 ];

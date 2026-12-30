@@ -103,8 +103,8 @@ test.describe('Analytics', () => {
     await page.waitForTimeout(400);
 
     // The header counts it …
-    await expect(page.locator('.pill', { hasText: 'focus sessions' })).toContainText(
-      '1 focus sessions',
+    await expect(page.locator('.pill', { hasText: /focus session/ })).toContainText(
+      /1\s+focus session\b/,
     );
 
     // … and the session itself is listed, marked as the interrupted one it is.

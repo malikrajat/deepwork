@@ -792,7 +792,7 @@ dependencies = [
 
 [[package]]
 name = "deepwork"
-version = "4.0.0"
+version = "5.1.0"
 dependencies = [
  "base64 0.22.1",
  "chacha20",

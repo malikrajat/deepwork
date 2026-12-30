@@ -110,6 +110,28 @@ if (cmake) {
   env[pathKey] = `${path.dirname(cmake)}${path.delimiter}${env[pathKey] ?? ''}`;
 }
 
+// Packaging bundles the ~181 MB speech model, which is not committed to git.
+// Fetch and verify it before a build so a fresh checkout or CI runner cannot
+// produce an installer without offline dictation. `tauri dev` stays offline and
+// only uses the model if it is already present (`npm run voice:model` to add it).
+if (process.argv.slice(2).includes('build')) {
+  const fetchModel = spawnSync(
+    process.execPath,
+    [path.join(ROOT, 'scripts', 'fetch-voice-model.mjs')],
+    { cwd: ROOT, env, stdio: 'inherit' },
+  );
+  if (fetchModel.error) {
+    console.error(`Could not fetch the bundled voice model: ${fetchModel.error.message}`);
+    process.exit(1);
+  }
+  if (fetchModel.status !== 0) {
+    console.error(
+      'The bundled voice model is required for a Tauri build. Run `npm run voice:model` or see SETUP.md.',
+    );
+    process.exit(fetchModel.status ?? 1);
+  }
+}
+
 const cli = path.join(ROOT, 'node_modules', '@tauri-apps', 'cli', 'tauri.js');
 const child = spawn(process.execPath, [cli, ...process.argv.slice(2)], {
   cwd: process.cwd(),

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import { setActiveLocale } from '../../src/app/core/i18n/i18n-state';
 import { signal } from '@angular/core';
 import { SpeechService } from '../../src/app/core/services/speech.service';
 import { VoiceService } from '../../src/app/core/services/voice.service';
@@ -89,6 +90,7 @@ describe('SpeechService (offline native desktop path)', () => {
       stop: vi
         .fn()
         .mockResolvedValue({ active: false, owner: null, language: 'en', startedAtMs: 1 }),
+      audioChunk: vi.fn().mockResolvedValue(null),
       transcribe: vi.fn().mockResolvedValue(transcript('buy milk')),
       listen: vi.fn(async (handler: (event: NativeVoiceEvent) => void) => {
         captureListener = handler;
@@ -137,11 +139,11 @@ describe('SpeechService (offline native desktop path)', () => {
       loadTasks: vi.fn().mockResolvedValue(undefined),
       createTask: vi.fn(async (data: Record<string, unknown>) => ({
         id: 'task-1',
-        title: data.title,
-        priority: data.priority,
-        quadrant: data.quadrant,
-        deadline: data.deadline,
-        tags: data.tags,
+        title: data['title'],
+        priority: data['priority'],
+        quadrant: data['quadrant'],
+        deadline: data['deadline'],
+        tags: data['tags'],
       })),
       addToToday: vi.fn().mockResolvedValue(undefined),
     };
@@ -157,7 +159,7 @@ describe('SpeechService (offline native desktop path)', () => {
 
   beforeEach(() => {
     TestBed.resetTestingModule();
-    (globalThis as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    (globalThis as unknown as Record<string, unknown>)['__TAURI_INTERNALS__'] = {};
     capturedOptions = null;
     captureListener = null;
     unlisten = vi.fn();
@@ -187,8 +189,9 @@ describe('SpeechService (offline native desktop path)', () => {
   afterEach(() => {
     service.stop();
     TestBed.resetTestingModule();
-    delete (globalThis as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
-    delete (navigator as unknown as Record<string, unknown>).vibrate;
+    setActiveLocale('en-US');
+    delete (globalThis as unknown as Record<string, unknown>)['__TAURI_INTERNALS__'];
+    delete (navigator as unknown as Record<string, unknown>)['vibrate'];
     vi.restoreAllMocks();
   });
 
@@ -212,6 +215,18 @@ describe('SpeechService (offline native desktop path)', () => {
     expect(service.isBrowser).toBe(false);
     expect(service.available).toBe(true);
     expect(service.engineLabel()).toBe('Offline voice ready');
+  });
+
+  it('localises the engine label and failure copy in bundled languages', async () => {
+    setActiveLocale('de-DE');
+    expect(service.engineLabel()).toBe('Offline-Sprache bereit');
+    setActiveLocale('fr-FR');
+    expect(service.engineLabel()).toBe('Voix hors ligne prête');
+    setActiveLocale('de-DE');
+    bridge.status.mockResolvedValue(UNAVAILABLE_STATUS);
+    await service.start('task-title');
+    expect(service.error()?.title).toBe('Offline-Sprachmodell nicht installiert');
+    expect(service.error()?.message).toContain('nichts an einen Cloud-Dienst');
   });
 
   it('explains a missing local model pack without opening the microphone or a cloud engine', async () => {
@@ -292,6 +307,50 @@ describe('SpeechService (offline native desktop path)', () => {
     await flushAsync();
     expect(bridge.transcribe).not.toHaveBeenCalled();
     expect(voice.interim()).toBe('');
+  });
+
+  it('streams partial previews with the custom vocabulary prompt after the interval', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    await voice.ensureLoaded();
+    await voice.addVocabularyTerm({ term: 'Kubernetes', weight: 10 });
+    bridge.transcribe.mockImplementation(async (request: { partial?: boolean }) =>
+      request.partial ? transcript('review Kubernetes') : transcript('review Kubernetes now'),
+    );
+    await service.start('task-title');
+    speak(2);
+    now.mockReturnValue(1_000_800);
+    speak(1);
+    await flushAsync();
+
+    expect(bridge.transcribe).toHaveBeenCalledWith(
+      expect.objectContaining({
+        partial: true,
+        language: 'en',
+        prompt: expect.stringContaining('Kubernetes'),
+      }),
+    );
+    expect(voice.interim()).toBe('review Kubernetes');
+    expect(service.interim()).toBe('review Kubernetes');
+
+    now.mockReturnValue(1_001_700);
+    await flushAsync();
+    speak(1);
+    await flushAsync();
+    expect(bridge.transcribe).toHaveBeenCalledTimes(2);
+  });
+
+  it('mirrors captured frames into the Rust DSP ring buffer and handles its events', async () => {
+    await service.start('task-title');
+    for (let index = 0; index < 14; index++) speak(1);
+    expect(bridge.audioChunk).toHaveBeenCalledWith(
+      expect.arrayContaining([expect.any(Number)]),
+      16_000,
+    );
+    expect((bridge.audioChunk.mock.calls[0][0] as number[]).length).toBeGreaterThanOrEqual(4096);
+    captureListener?.({ kind: 'speechStart', atMs: 1 });
+    captureListener?.({ kind: 'speechEnd', atMs: 2 });
+    captureListener?.({ kind: 'state', state: 'listening' });
+    expect(service.listening()).toBe(true);
   });
 
   it('finalises a spoken phrase on VAD end and keeps listening for the next one', async () => {
@@ -447,11 +506,11 @@ describe('SpeechService (offline native desktop path)', () => {
   });
 
   it('queues a stop requested while a transcription is already in flight', async () => {
-    let resolveTranscription: ((value: NativeVoiceTranscriptResult) => void) | null = null;
+    const pending: { resolve?: (value: NativeVoiceTranscriptResult) => void } = {};
     bridge.transcribe.mockImplementation(
       () =>
         new Promise<NativeVoiceTranscriptResult>((resolve) => {
-          resolveTranscription = resolve;
+          pending.resolve = resolve;
         }),
     );
     await service.start('task-title');
@@ -460,7 +519,7 @@ describe('SpeechService (offline native desktop path)', () => {
     expect(service.listening()).toBe(true);
     service.stop();
     expect(bridge.stop).not.toHaveBeenCalled();
-    resolveTranscription?.(transcript('late phrase'));
+    pending.resolve?.(transcript('late phrase'));
     await flushAsync();
     expect(service.finalChunk()?.text).toBe('late phrase');
     expect(service.owner()).toBeNull();
@@ -514,24 +573,11 @@ describe('SpeechService (offline native desktop path)', () => {
   it('answers engine events from the local bridge', async () => {
     await service.start('task-title');
     await flushAsync();
-    captureListener?.({ kind: 'partial', text: '  hello  ' });
-    expect(voice.interim()).toBe('hello');
-
-    captureListener?.({
-      kind: 'final',
-      text: 'hello world',
-      latencyMs: 61,
-    });
-    await flushAsync();
-    expect(voice.transcript()).toBe('hello world');
-    expect(service.finalChunk()?.text).toBe('hello world');
-    expect(voice.sessionState()).toBe('listening');
-
-    captureListener?.({ kind: 'error', message: 'local engine crashed' });
-    expect(service.error()?.message).toBe('local engine crashed');
-    expect(voice.sessionState()).toBe('error');
-    captureListener?.({ kind: 'stopped' });
+    captureListener?.({ kind: 'speechStart', atMs: 1 });
+    captureListener?.({ kind: 'speechEnd', atMs: 2 });
     captureListener?.({ kind: 'state', state: 'listening' });
+    expect(service.listening()).toBe(true);
+    expect(service.error()).toBeNull();
   });
 
   it('refreshes runtime status through refreshStatus', async () => {
@@ -553,18 +599,18 @@ describe('SpeechService (offline native desktop path)', () => {
   });
 
   it('stops cleanly if the session is cancelled while capture is still starting', async () => {
-    let finishCapture: (() => void) | null = null;
+    const pending: { finish?: () => void } = {};
     capture.start.mockImplementationOnce(
       (options: VoiceCaptureOptions) =>
         new Promise<void>((resolve) => {
           capturedOptions = options;
-          finishCapture = resolve;
+          pending.finish = resolve;
         }),
     );
     const starting = service.start('task-title');
     await flushAsync();
     service.stop();
-    finishCapture?.();
+    pending.finish?.();
     await starting;
     await flushAsync();
     expect(service.owner()).toBeNull();

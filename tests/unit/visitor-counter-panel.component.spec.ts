@@ -6,11 +6,12 @@ import { signal } from '@angular/core';
 import { VisitorCounterPanelComponent } from '../../src/app/shared/components/visitor-counter-panel/visitor-counter-panel.component';
 import { VisitorCounterService } from '../../src/app/core/services/visitor-counter.service';
 import { VisitorStatsService } from '../../src/app/core/services/visitor-stats.service';
+import { readComponent } from './component-source.helper';
 
-const SOURCE = resolve(
-  __dirname,
-  '../../src/app/shared/components/visitor-counter-panel/visitor-counter-panel.component.ts',
-);
+const SOURCE = () =>
+  readComponent(
+    'src/app/shared/components/visitor-counter-panel/visitor-counter-panel.component.ts',
+  );
 
 /** The parts of the component the template touches, for the tests to call. */
 interface PanelInternals {
@@ -147,13 +148,13 @@ describe('VisitorCounterPanelComponent', () => {
   // ── Template contract ─────────────────────────────────────────────────────
 
   it('offers the details popup', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('stats.openDialog()');
     expect(src).toContain('Details');
   });
 
   it('is one row: the number and the way into the popup, and nothing else', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     // The two rows that used to sit under the number — the counting switch and
     // the token's state — were moved out: the switch into the popup, which is
     // where a decision rather than a number belongs, and the token state away
@@ -171,19 +172,29 @@ describe('VisitorCounterPanelComponent', () => {
     // `.setting-group` whose `backdrop-filter` makes it the containing block for
     // `position: fixed` — so a popup rendered from here was the width of the card
     // instead of the window. It is not even imported here now.
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('stats.openDialog()');
     expect(src).not.toContain('VisitorStatsDialogComponent');
   });
 
   it('explains the desktop app rather than hiding the setting', () => {
-    const src = readFileSync(SOURCE, 'utf8');
-    expect(src).toContain('is not counted');
-    expect(src).toContain('app.deepwork.rajatmalik.dev');
+    const src = SOURCE();
+    expect(src).toContain('components.visitorCounter.desktopNote');
+    const pack = readFileSync(
+      resolve(__dirname, '../../src/app/core/i18n/packs/shared/en-US.json'),
+      'utf8',
+    );
+    expect(pack).toContain('is not counted');
+    expect(pack).toContain('app.deepwork.rajatmalik.dev');
   });
 
   it('says the popup can show more than the public total with a token', () => {
-    const src = readFileSync(SOURCE, 'utf8');
-    expect(src).toContain('Add an API token in Details');
+    const src = SOURCE();
+    expect(src).toContain('components.visitorCounter.publicNote');
+    const pack = readFileSync(
+      resolve(__dirname, '../../src/app/core/i18n/packs/shared/en-US.json'),
+      'utf8',
+    );
+    expect(pack).toContain('Add an API token in Details');
   });
 });

@@ -1,0 +1,53 @@
+{
+  "pages": {
+    "contact": {
+      "title": "Contact",
+      "subtitle": "Des questions, un bug, un poste ou un projet — dites-moi ce que vous avez en tête.",
+      "replyNote": "Je lis et réponds personnellement à chaque message, généralement sous un jour ouvré.",
+      "sent": {
+        "title": "Message envoyé",
+        "body": "Votre message a bien été transmis au propriétaire.",
+        "again": "Envoyer un autre message"
+      },
+      "form": {
+        "title": "Envoyer un message",
+        "subtitle": "Votre nom et un message suffisent. L’e-mail et le mobile sont facultatifs — ajoutez-en un si vous souhaitez une réponse par ce moyen.",
+        "nameLabel": "Nom",
+        "namePlaceholder": "Votre nom complet",
+        "emailLabel": "E-mail (facultatif)",
+        "emailPlaceholder": "you@example.com",
+        "mobileLabel": "Numéro de mobile (facultatif)",
+        "mobilePlaceholder": "+00 00000 00000",
+        "messageLabel": "Message",
+        "messagePlaceholder": "Dites-moi ce que vous avez en tête — un poste, un projet ou quelque chose sur l’application.",
+        "sending": "Envoi en cours…",
+        "send": "Envoyer le message",
+        "privacyNote": "Aucune liste de diffusion. Vos coordonnées servent uniquement à vous répondre.",
+        "captchaRequired": "Veuillez résoudre le captcha avant d’envoyer.",
+        "sendFailed": "Votre message n’a pas pu être envoyé. Veuillez réessayer."
+      },
+      "desktop": {
+        "title": "Contacter le développeur en ligne",
+        "body": "L’application de bureau n’exécute aucun script tiers de contact ou de captcha. Ouvrez la page de contact sur le site web pour envoyer un message, ou utilisez les canaux directs à côté.",
+        "open": "Ouvrir la page de contact"
+      },
+      "direct": {
+        "title": "Me contacter directement",
+        "subtitle": "Vous préférez l’e-mail ou le chat ? Choisissez ce qui vous convient.",
+        "emailLabel": "E-mail",
+        "policyLead": "Vous cherchez les politiques de l’application ?",
+        "privacy": "Confidentialité",
+        "terms": "Conditions"
+      },
+      "validation": {
+        "nameRequired": "Veuillez saisir votre nom",
+        "nameMax": "Le nom doit comporter au maximum {max} caractères",
+        "emailInvalid": "Saisissez une adresse e-mail valide",
+        "emailMax": "L’e-mail doit comporter au maximum {max} caractères",
+        "mobileInvalid": "Saisissez un numéro de mobile valide",
+        "messageRequired": "Veuillez écrire un court message",
+        "messageMax": "Le message doit comporter au maximum {max} caractères"
+      }
+    }
+  }
+}

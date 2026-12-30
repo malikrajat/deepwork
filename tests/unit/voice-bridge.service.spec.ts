@@ -28,7 +28,7 @@ describe('VoiceBridgeService', () => {
   });
 
   afterEach(() => {
-    delete (globalThis as unknown as Record<string, unknown>).__TAURI_INTERNALS__;
+    delete (globalThis as unknown as Record<string, unknown>)['__TAURI_INTERNALS__'];
     TestBed.resetTestingModule();
   });
 
@@ -54,7 +54,7 @@ describe('VoiceBridgeService', () => {
   });
 
   it('forwards each local command to Tauri IPC with its typed payload', async () => {
-    (globalThis as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    (globalThis as unknown as Record<string, unknown>)['__TAURI_INTERNALS__'] = {};
     expect(service.isNative).toBe(true);
     invokeMock.mockResolvedValue('ok');
 
@@ -73,6 +73,7 @@ describe('VoiceBridgeService', () => {
       sampleRate: 16_000,
       language: 'en',
       partial: false,
+      prompt: 'DeepWork',
     });
     await service.cacheAudio({ id: 'clip', audioBase64: 'AAAA', sampleRate: 16_000, ttlSecs: 300 });
     await service.cacheRead('clip');
@@ -104,7 +105,13 @@ describe('VoiceBridgeService', () => {
       },
     });
     expect(invokeMock).toHaveBeenCalledWith('voice_transcribe', {
-      request: { pcmBase64: 'AAAA', sampleRate: 16_000, language: 'en', partial: false },
+      request: {
+        pcmBase64: 'AAAA',
+        sampleRate: 16_000,
+        language: 'en',
+        partial: false,
+        prompt: 'DeepWork',
+      },
     });
     expect(invokeMock).toHaveBeenCalledWith('voice_cache_read_audio', { id: 'clip' });
     expect(invokeMock).toHaveBeenCalledWith('voice_cache_stats', { ttlSecs: 300 });
@@ -115,20 +122,20 @@ describe('VoiceBridgeService', () => {
   });
 
   it('subscribes to local engine events and returns the unlisten callback', async () => {
-    (globalThis as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    (globalThis as unknown as Record<string, unknown>)['__TAURI_INTERNALS__'] = {};
     const unlisten = vi.fn();
-    let handler: ((event: { payload: unknown }) => void) | null = null;
+    const registration: { handler?: (event: { payload: unknown }) => void } = {};
     listenMock.mockImplementation(
       async (_event: string, callback: (event: { payload: unknown }) => void) => {
-        handler = callback;
+        registration.handler = callback;
         return unlisten;
       },
     );
     const received: unknown[] = [];
     const stop = await service.listen((event) => received.push(event));
     expect(listenMock).toHaveBeenCalledWith('deepwork:voice', expect.any(Function));
-    handler?.({ payload: { kind: 'partial', text: 'hello' } });
-    expect(received).toEqual([{ kind: 'partial', text: 'hello' }]);
+    registration.handler?.({ payload: { kind: 'speechStart', atMs: 10 } });
+    expect(received).toEqual([{ kind: 'speechStart', atMs: 10 }]);
     stop();
     expect(unlisten).toHaveBeenCalled();
   });

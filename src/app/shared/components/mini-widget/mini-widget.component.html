@@ -1,0 +1,170 @@
+<div
+  class="mini-widget"
+  [class.floating]="!isTauri"
+  [class.alerting]="ringing()"
+  [class.shake-a]="ringing() && !shakeB()"
+  [class.shake-b]="ringing() && shakeB()"
+  [style]="alertVars()"
+  [style.left.px]="isTauri ? null : pos().x"
+  [style.top.px]="isTauri ? null : pos().y"
+  role="group"
+  [attr.aria-label]="ariaLabel()"
+  (mousedown)="beginDrag($event)"
+>
+  <div class="ring-wrap" [class.ringing]="ringing()">
+    <svg
+      class="mini-ring"
+      [attr.viewBox]="viewBox"
+      [attr.width]="ringSize"
+      [attr.height]="ringSize"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <linearGradient id="mini-ring-work" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#c4b5fd" />
+          <stop offset="45%" stop-color="#8b5cf6" />
+          <stop offset="100%" stop-color="#06b6d4" />
+        </linearGradient>
+        <linearGradient id="mini-ring-short" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#a5f3fc" />
+          <stop offset="50%" stop-color="#06b6d4" />
+          <stop offset="100%" stop-color="#34d399" />
+        </linearGradient>
+        <linearGradient id="mini-ring-long" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#6ee7b7" />
+          <stop offset="55%" stop-color="#34d399" />
+          <stop offset="100%" stop-color="#a78bfa" />
+        </linearGradient>
+      </defs>
+
+      <!-- Halo first: the arc's own dash, drawn wider and faint behind it.
+           A wide solid stroke keeps a hard edge where a blur filter fuzzed
+           everything it touched. -->
+      <circle
+        class="ring-halo"
+        cx="30"
+        cy="30"
+        [attr.r]="radius"
+        [attr.stroke]="ringStroke()"
+        [attr.stroke-dasharray]="circumference"
+        [attr.stroke-dashoffset]="ringOffset()"
+      />
+      <circle class="ring-track" cx="30" cy="30" [attr.r]="radius" />
+      <circle
+        class="ring-arc"
+        cx="30"
+        cy="30"
+        [attr.r]="radius"
+        [attr.stroke]="ringStroke()"
+        [attr.stroke-dasharray]="circumference"
+        [attr.stroke-dashoffset]="ringOffset()"
+      />
+    </svg>
+    @if (ringing()) {
+      <!-- The alert, where the user is already looking: the whole ring face
+           is the control, so one press silences the tone and leaves the
+           timer exactly as it is. -->
+      <button
+        type="button"
+        class="alert-silence"
+        aria-label="Silence the alert"
+        title="Session finished — silence the alert"
+        (click)="silence()"
+        (mousedown)="$event.stopPropagation()"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+          <path d="M18 8a6 6 0 0 0-8.6-5.4" />
+          <path d="M6.3 6.3A6 6 0 0 0 6 8c0 7-3 9-3 9h13" />
+          <line x1="3" y1="3" x2="21" y2="21" />
+        </svg>
+      </button>
+    } @else {
+      <span class="mini-time">{{ timer.displayTime() }}</span>
+    }
+  </div>
+
+  <div class="widget-actions">
+    <button
+      type="button"
+      class="widget-btn"
+      [attr.aria-label]="timer.isRunning() ? 'Pause timer' : 'Start timer'"
+      [title]="timer.isRunning() ? 'Pause' : 'Start'"
+      (click)="toggleTimer()"
+      (mousedown)="$event.stopPropagation()"
+    >
+      @if (timer.isRunning()) {
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16" rx="1" />
+          <rect x="14" y="4" width="4" height="16" rx="1" />
+        </svg>
+      } @else {
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M7 5.5 L19 12 L7 18.5 Z" />
+        </svg>
+      }
+    </button>
+
+    <button
+      type="button"
+      class="widget-btn"
+      aria-label="Skip to the next session"
+      title="Skip to the next session"
+      (click)="skipTimer()"
+      (mousedown)="$event.stopPropagation()"
+    >
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M6 5 L15.5 12 L6 19 Z" />
+        <rect x="16.5" y="5" width="2.5" height="14" rx="1" />
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      class="widget-btn"
+      aria-label="Stop the timer"
+      title="Stop the timer"
+      (click)="stopTimer()"
+      (mousedown)="$event.stopPropagation()"
+    >
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="5.5" y="5.5" width="13" height="13" rx="3" />
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      class="widget-btn"
+      aria-label="Restore the full window"
+      title="Back to the full window"
+      (click)="restore()"
+      (mousedown)="$event.stopPropagation()"
+    >
+      <svg
+        width="12"
+        height="12"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="15,3 21,3 21,9" />
+        <polyline points="9,21 3,21 3,15" />
+      </svg>
+    </button>
+  </div>
+</div>

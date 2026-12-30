@@ -1,6 +1,4 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { DeskHealthCardComponent } from '../../src/app/shared/components/desk-health-card/desk-health-card.component';
@@ -9,6 +7,7 @@ import { SettingsService } from '../../src/app/core/services/settings.service';
 import { WaterReminderService } from '../../src/app/core/services/water-reminder.service';
 import { movementWhyFor } from '../../src/app/core/utils/movement.util';
 import { MOVEMENT_WHY } from '../../src/app/core/constants/movement.constants';
+import { readComponent } from './component-source.helper';
 
 /**
  * The dashboard's two health switches.
@@ -66,12 +65,8 @@ describe('DeskHealthCardComponent', () => {
   });
 
   it('draws a switch for each reminder, bound to the service state', () => {
-    const src = readFileSync(
-      resolve(
-        __dirname,
-        '../../src/app/shared/components/desk-health-card/desk-health-card.component.ts',
-      ),
-      'utf8',
+    const src = readComponent(
+      'src/app/shared/components/desk-health-card/desk-health-card.component.ts',
     );
 
     expect(src).toContain('[attr.aria-checked]="water.enabled()"');

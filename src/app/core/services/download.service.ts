@@ -2,8 +2,7 @@ import { Injectable } from '@angular/core';
 import { SavedDownload } from '../models/download.model';
 
 /** True when running inside the packaged desktop app (Tauri). */
-const IN_TAURI =
-  typeof globalThis !== 'undefined' && '__TAURI_INTERNALS__' in globalThis;
+const IN_TAURI = typeof globalThis !== 'undefined' && '__TAURI_INTERNALS__' in globalThis;
 
 /** What a browser download folder is called when the real one is hidden. */
 const BROWSER_DOWNLOAD_FOLDER = 'Downloads';
@@ -32,7 +31,7 @@ export class DownloadService {
   async save(
     fileName: string,
     content: string | Uint8Array,
-    mimeType: string
+    mimeType: string,
   ): Promise<SavedDownload> {
     const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
 
@@ -62,7 +61,7 @@ export class DownloadService {
 
 /** `C:\Users\Ada\Downloads\export.csv` → `Downloads`. */
 function folderNameOf(path: string): string {
-  const segments = path.split(/[\\/]/).filter(segment => segment.length > 0);
+  const segments = path.split(/[\\/]/).filter((segment) => segment.length > 0);
   return segments.length >= 2 ? segments[segments.length - 2] : BROWSER_DOWNLOAD_FOLDER;
 }
 

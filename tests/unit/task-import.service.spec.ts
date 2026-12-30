@@ -484,5 +484,37 @@ describe('TaskImportService', () => {
         endDate: '2027-06-30',
       });
     });
+
+    it('imports only the row numbers the preview selected', async () => {
+      const preview = await previewFrom('Title\nFirst\nSecond\nThird\n');
+      const result = await service.importRows(preview, {
+        selectedRowNumbers: [2, 4],
+      });
+
+      expect(result.created).toBe(2);
+      expect(result.skipped).toBe(1);
+      expect(created.map((task) => task.title)).toEqual(['First', 'Third']);
+    });
+
+    it('writes edited priority, quadrant and repeat values from the preview row', async () => {
+      const preview = await previewFrom(
+        'Title,Priority,Quadrant,Repeat\nEdited,P3,Unassigned,No repeat\n',
+      );
+      const row = preview.rows[0];
+      row.task = {
+        ...row.task!,
+        priority: 1,
+        quadrant: 'urgent-important',
+        recurrence: { frequency: 'weekly', interval: 1, days: [1] },
+      };
+
+      await service.importRows(preview, { selectedRowNumbers: [row.rowNumber] });
+
+      expect(created[0]).toMatchObject({
+        priority: 1,
+        quadrant: 'urgent-important',
+        recurrence: { frequency: 'weekly', interval: 1, days: [1] },
+      });
+    });
   });
 });

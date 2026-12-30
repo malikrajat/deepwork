@@ -1,0 +1,657 @@
+<app-page-header
+  [eyebrow]="i18n.t('pages.about.eyebrow')"
+  [title]="i18n.t('pages.about.title')"
+  [subtitle]="i18n.t('pages.about.subtitle', { name: appName })"
+>
+  <div class="header-pills">
+    <span class="version-pill">{{ currentVersionLabel }}</span>
+    @if (updates.hasUpdate()) {
+      <span class="update-pill">{{ 'pages.about.updateAvailable' | t }}</span>
+    }
+    <button
+      class="page-action"
+      type="button"
+      (click)="checkForUpdates()"
+      [disabled]="updates.checking()"
+    >
+      {{ (updates.checking() ? 'pages.about.checking' : 'pages.about.checkUpdates') | t }}
+    </button>
+  </div>
+</app-page-header>
+
+<div
+  class="tabs animate-fade-in-delay-1"
+  role="tablist"
+  [attr.aria-label]="i18n.t('pages.about.sectionsAria')"
+>
+  <button
+    type="button"
+    role="tab"
+    id="tab-developer"
+    aria-controls="panel-developer"
+    [attr.aria-selected]="tab() === 'developer'"
+    [class.active]="tab() === 'developer'"
+    (click)="show('developer')"
+  >
+    {{ 'pages.about.tabs.developer' | t }}
+  </button>
+  <button
+    type="button"
+    role="tab"
+    id="tab-app"
+    aria-controls="panel-app"
+    [attr.aria-selected]="tab() === 'app'"
+    [class.active]="tab() === 'app'"
+    (click)="show('app')"
+  >
+    {{ 'pages.about.tabs.app' | t: { name: appName } }}
+    @if (updates.hasUpdate()) {
+      <span class="tab-dot" [attr.aria-label]="i18n.t('pages.about.tabs.updateDotAria')"></span>
+    }
+  </button>
+</div>
+
+<!-- ── The developer ─────────────────────────────────────────────────── -->
+@if (tab() === 'developer') {
+  <div
+    id="panel-developer"
+    class="content animate-fade-in-delay-1"
+    role="tabpanel"
+    aria-labelledby="tab-developer"
+  >
+    <section class="card">
+      <div class="hero-head">
+        <div class="avatar" aria-hidden="true">{{ developer().initials }}</div>
+        <div class="hero-who">
+          <h2>{{ developer().name }}</h2>
+          <p class="hero-role">{{ developer().role }}</p>
+          <p class="hero-location">{{ developer().location }}</p>
+        </div>
+        <span class="status-pill"><span class="status-dot"></span>{{ developer().status }}</span>
+      </div>
+
+      @for (paragraph of developer().summary; track paragraph) {
+        <p class="prose">{{ paragraph }}</p>
+      }
+
+      <div class="cta-row">
+        <a class="btn primary" routerLink="/contact">{{ 'pages.about.actions.sendMessage' | t }}</a>
+        <a
+          class="btn"
+          appExternalLink
+          [href]="emailLink().url"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {{ 'pages.about.actions.emailMe' | t }}
+        </a>
+        <a
+          class="btn"
+          appExternalLink
+          [href]="websiteLink().url"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {{ 'pages.about.actions.website' | t }}
+        </a>
+        <a
+          class="btn sponsor"
+          appExternalLink
+          [href]="sponsorUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg
+            class="sponsor-heart"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+            />
+          </svg>
+          {{ 'pages.about.actions.sponsor' | t }}
+        </a>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>{{ 'pages.about.help.title' | t }}</h2>
+        <p class="card-subtitle">{{ 'pages.about.help.subtitle' | t }}</p>
+      </div>
+      <ul class="option-list">
+        @for (option of availability(); track option.title) {
+          <li>
+            <span class="option-title">{{ option.title }}</span>
+            <span class="option-detail">{{ option.description }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>{{ 'pages.about.contact.title' | t }}</h2>
+        <p class="card-subtitle">{{ developer().replyNote }}</p>
+      </div>
+      <ul class="contact-list">
+        @for (link of contacts(); track link.url) {
+          <li>
+            <a appExternalLink [href]="link.url" target="_blank" rel="noopener noreferrer">
+              <span class="contact-icon" aria-hidden="true">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  @switch (link.kind) {
+                    @case ('email') {
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <polyline points="3,7 12,13 21,7" />
+                    }
+                    @case ('linkedin') {
+                      <path d="M8 11v5M8 8v.01M12 16v-3a2 2 0 014 0v3" />
+                      <rect x="3" y="3" width="18" height="18" rx="3" />
+                    }
+                    @case ('github') {
+                      <path
+                        d="M9 19c-4 1.5-4-2.5-6-3m12 5v-3.5a3 3 0 00-.8-2.3c2.7-.3 4.8-1.6 4.8-5.6a4.4 4.4 0 00-1.2-3 4.1 4.1 0 00-.1-3s-1.4-.4-4.5 1.7a10.6 10.6 0 00-5.4 0C4.7 3.2 3.3 3.6 3.3 3.6a4.1 4.1 0 00-.1 3A4.4 4.4 0 002 9.6c0 4 2.1 5.3 4.8 5.6a3 3 0 00-.8 2.3V21"
+                      />
+                    }
+                    @case ('writing') {
+                      <path d="M4 20h4L20 8a2.8 2.8 0 00-4-4L4 16z" />
+                      <line x1="14" y1="6" x2="18" y2="10" />
+                    }
+                    @default {
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M3.6 9h16.8M3.6 15h16.8" />
+                      <path d="M12 3a15 15 0 010 18a15 15 0 010-18z" />
+                    }
+                  }
+                </svg>
+              </span>
+              <span class="contact-text">
+                <span class="contact-label">{{ link.label }}</span>
+                <span class="contact-value">{{ link.value }}</span>
+              </span>
+              <span class="contact-open" aria-hidden="true">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6" />
+                  <polyline points="15,3 21,3 21,9" />
+                  <line x1="10" y1="14" x2="21" y2="3" />
+                </svg>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>{{ 'pages.about.policies.title' | t }}</h2>
+        <p class="card-subtitle">
+          {{ 'pages.about.policies.subtitle' | t: { name: appName } }}
+        </p>
+      </div>
+      <ul class="link-list policy-list">
+        <li>
+          <a routerLink="/contact">
+            <span class="policy-name">{{ 'pages.about.policies.contact.name' | t }}</span>
+            <span class="policy-note">{{
+              'pages.about.policies.contact.note' | t: { email: emailLink().value }
+            }}</span>
+          </a>
+        </li>
+        <li>
+          <a
+            appExternalLink
+            href="https://app.deepwork.rajatmalik.dev/guides/"
+            target="_blank"
+            rel="noopener"
+          >
+            <span class="policy-name">{{ 'pages.about.policies.guides.name' | t }}</span>
+            <span class="policy-note">{{ 'pages.about.policies.guides.note' | t }}</span>
+          </a>
+        </li>
+        <li>
+          <a
+            appExternalLink
+            href="https://app.deepwork.rajatmalik.dev/advertising-policy/"
+            target="_blank"
+            rel="noopener"
+          >
+            <span class="policy-name">{{ 'pages.about.policies.advertising.name' | t }}</span>
+            <span class="policy-note">{{ 'pages.about.policies.advertising.note' | t }}</span>
+          </a>
+        </li>
+        <li>
+          <a routerLink="/privacy">
+            <span class="policy-name">{{ 'pages.about.policies.privacy.name' | t }}</span>
+            <span class="policy-note">{{ 'pages.about.policies.privacy.note' | t }}</span>
+          </a>
+        </li>
+        <li>
+          <a routerLink="/terms">
+            <span class="policy-name">{{ 'pages.about.policies.terms.name' | t }}</span>
+            <span class="policy-note">{{ 'pages.about.policies.terms.note' | t }}</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+  </div>
+}
+
+<!-- ── The app and the update check ──────────────────────────────────── -->
+@if (tab() === 'app') {
+  <div
+    id="panel-app"
+    class="content animate-fade-in-delay-1"
+    role="tabpanel"
+    aria-labelledby="tab-app"
+  >
+    <section class="card">
+      <div class="card-header">
+        <h2>{{ appName }}</h2>
+        <p class="card-subtitle">{{ tagline() }}</p>
+      </div>
+      <dl class="fact-list">
+        <div class="fact">
+          <dt>{{ 'pages.about.app.facts.installed' | t }}</dt>
+          <dd>{{ currentVersionLabel }}</dd>
+        </div>
+        <div class="fact">
+          <dt>{{ 'pages.about.app.facts.builtWith' | t }}</dt>
+          <dd>{{ 'pages.about.app.facts.builtWithValue' | t }}</dd>
+        </div>
+        <div class="fact">
+          <dt>{{ 'pages.about.app.facts.runsOn' | t }}</dt>
+          <dd>{{ 'pages.about.app.facts.runsOnValue' | t }}</dd>
+        </div>
+        <div class="fact">
+          <dt>{{ 'pages.about.app.facts.fits' | t }}</dt>
+          <dd>{{ 'pages.about.app.facts.fitsValue' | t }}</dd>
+        </div>
+        <div class="fact">
+          <dt>{{ 'pages.about.app.facts.analysis' | t }}</dt>
+          <dd>{{ 'pages.about.app.facts.analysisValue' | t }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>{{ offlineAi().headline }}</h2>
+        <p class="card-subtitle">{{ offlineAi().summary }}</p>
+      </div>
+      <ul class="option-list">
+        @for (note of offlineAi().notes; track note.title) {
+          <li>
+            <span class="option-title">{{ note.title }}</span>
+            <span class="option-detail">{{ note.detail }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>{{ 'pages.about.app.devices.title' | t }}</h2>
+        <p class="card-subtitle">
+          {{ 'pages.about.app.devices.subtitle' | t: { name: appName } }}
+        </p>
+      </div>
+
+      <ul class="download-list">
+        @for (row of downloads(); track row.kind) {
+          <li [class.current]="row.current">
+            <span class="download-icon" aria-hidden="true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                @switch (row.kind) {
+                  @case ('web') {
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M3.6 9h16.8M3.6 15h16.8" />
+                    <path d="M12 3a15 15 0 010 18a15 15 0 010-18z" />
+                  }
+                  @case ('windows') {
+                    <rect x="3" y="3" width="8" height="8" rx="1.2" />
+                    <rect x="13" y="3" width="8" height="8" rx="1.2" />
+                    <rect x="3" y="13" width="8" height="8" rx="1.2" />
+                    <rect x="13" y="13" width="8" height="8" rx="1.2" />
+                  }
+                  @case ('macos') {
+                    <rect x="3" y="4" width="18" height="12" rx="2" />
+                    <line x1="2" y1="19" x2="22" y2="19" />
+                  }
+                  @default {
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <polyline points="7,9 10,12 7,15" />
+                    <line x1="12" y1="16" x2="17" y2="16" />
+                  }
+                }
+              </svg>
+            </span>
+            <span class="download-text">
+              <span class="download-name">
+                {{ row.name }}
+                @if (row.current) {
+                  <span class="download-badge">{{ 'pages.about.app.devices.thisDevice' | t }}</span>
+                }
+              </span>
+              <span class="download-detail">{{ row.detail }}</span>
+            </span>
+            <a
+              class="btn"
+              appExternalLink
+              [href]="row.url"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ row.action }}
+            </a>
+          </li>
+        }
+      </ul>
+
+      <p class="card-subtitle download-note">
+        {{ 'pages.about.app.devices.noteBefore' | t
+        }}<a
+          class="inline-link"
+          appExternalLink
+          [href]="releasesUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          >GitHub</a
+        >{{ 'pages.about.app.devices.noteAfter' | t }}
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>{{ 'pages.about.app.updates.title' | t }}</h2>
+        <p class="card-subtitle">{{ 'pages.about.app.updates.subtitle' | t }}</p>
+      </div>
+
+      <div [class]="'update-row state-' + updates.status()">
+        <span class="update-icon" aria-hidden="true">
+          @switch (updates.status()) {
+            @case ('checking') {
+              <svg
+                class="spin"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <path d="M21 12a9 9 0 11-3-6.7" />
+              </svg>
+            }
+            @case ('update-available') {
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <path d="M12 3v12" />
+                <polyline points="7,10 12,15 17,10" />
+                <path d="M5 20h14" />
+              </svg>
+            }
+            @case ('up-to-date') {
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+              >
+                <polyline points="20,6 9,17 4,12" />
+              </svg>
+            }
+            @case ('unavailable') {
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <line x1="12" y1="8" x2="12" y2="13" />
+                <line x1="12" y1="16.5" x2="12.01" y2="16.5" />
+              </svg>
+            }
+            @default {
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8v8M8 12h8" />
+              </svg>
+            }
+          }
+        </span>
+        <div class="update-text">
+          <span class="update-title">{{ statusTitle() }}</span>
+          <span class="update-detail">{{ statusDetail() }}</span>
+        </div>
+      </div>
+
+      <div class="update-actions">
+        <button
+          type="button"
+          class="btn primary"
+          [disabled]="updates.checking()"
+          (click)="checkForUpdates()"
+        >
+          {{ (updates.checking() ? 'pages.about.checking' : 'pages.about.checkUpdates') | t }}
+        </button>
+
+        <!-- Update only exists when the release carries something the app can
+             actually run for this machine. A portable build offers Download
+             instead, because starting a .zip is Windows' "not a valid Win32
+             application" rather than an update. -->
+        @if (updates.hasUpdate() && prompt.installAsset(); as asset) {
+          @if (prompt.isDesktopApp) {
+            <button
+              type="button"
+              class="btn primary"
+              [disabled]="prompt.busy() || prompt.state() === 'started'"
+              (click)="prompt.install()"
+            >
+              {{ installLabel() }}
+            </button>
+          }
+        }
+
+        @if (updates.hasUpdate() && prompt.downloadAsset(); as asset) {
+          <a
+            class="btn primary download"
+            appExternalLink
+            [href]="asset.downloadUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{
+              'pages.about.app.updates.downloadAsset'
+                | t: { asset: asset.name, size: formatSize(asset.size) }
+            }}
+          </a>
+        }
+
+        <a
+          class="btn"
+          appExternalLink
+          [href]="releasesUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {{ 'pages.about.app.updates.allReleases' | t }}
+        </a>
+      </div>
+
+      @if (prompt.error(); as failure) {
+        <p class="update-note error">{{ failure }}</p>
+      }
+      @if (installNote(); as note) {
+        <p class="update-note">{{ note }}</p>
+      }
+
+      @if (updates.hasUpdate() && latest(); as release) {
+        <div class="release">
+          <div class="release-head">
+            <span class="release-version">{{ release.tag }}</span>
+            @if (release.publishedAt) {
+              <span class="release-date">{{
+                'pages.about.app.updates.published' | t: { date: releaseDate() }
+              }}</span>
+            }
+            @if (release.prerelease) {
+              <span class="release-flag">{{ 'pages.about.app.updates.preRelease' | t }}</span>
+            }
+          </div>
+          @if (releaseNotes()) {
+            <p class="release-notes">{{ releaseNotes() }}</p>
+          }
+          <a
+            class="release-link"
+            appExternalLink
+            [href]="release.url"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ 'pages.about.app.updates.readNotes' | t }}
+          </a>
+
+          @if (otherAssets().length > 0) {
+            <details class="other-assets">
+              <summary>{{ 'pages.about.app.updates.otherFiles' | t }}</summary>
+              <ul>
+                @for (asset of otherAssets(); track asset.downloadUrl) {
+                  <li>
+                    <a
+                      appExternalLink
+                      [href]="asset.downloadUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {{ asset.name }}
+                    </a>
+                    <span class="asset-size">{{ formatSize(asset.size) }}</span>
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>{{ 'pages.about.app.project.title' | t }}</h2>
+      </div>
+      <ul class="link-list">
+        <li>
+          <a appExternalLink [href]="issuesUrl" target="_blank" rel="noopener noreferrer">
+            {{ 'pages.about.app.project.report' | t }}
+          </a>
+        </li>
+      </ul>
+      <p class="card-subtitle">
+        {{ 'pages.about.app.project.bodyBefore' | t: { name: appName }
+        }}<a
+          class="inline-link"
+          appExternalLink
+          [href]="websiteLink().url"
+          target="_blank"
+          rel="noopener noreferrer"
+          >{{ developer().name }}</a
+        >{{ 'pages.about.app.project.bodyAfter' | t }}
+      </p>
+
+      <div class="sponsor-callout">
+        <div class="sponsor-copy">
+          <span class="sponsor-title">{{
+            'pages.about.app.project.sponsorTitle' | t: { name: appName }
+          }}</span>
+          <span class="sponsor-detail">{{ 'pages.about.app.project.sponsorDetail' | t }}</span>
+        </div>
+        <a
+          class="btn sponsor"
+          appExternalLink
+          [href]="sponsorUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg
+            class="sponsor-heart"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path
+              d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+            />
+          </svg>
+          {{ 'pages.about.app.project.sponsorHandle' | t }}
+        </a>
+      </div>
+    </section>
+
+    <p class="signature">
+      © {{ year }} {{ developer().name }} · {{ developer().role }} ·
+      <a
+        class="inline-link"
+        appExternalLink
+        [href]="emailLink().url"
+        target="_blank"
+        rel="noopener noreferrer"
+        >{{ emailLink().value }}</a
+      >
+    </p>
+  </div>
+}

@@ -1,0 +1,47 @@
+@if (quiet.panelOpen()) {
+  <div class="quiet-backdrop" role="presentation" (click)="onBackdropClick($event)">
+    <div class="quiet-sheet" role="dialog" aria-modal="true" aria-labelledby="quiet-title">
+      <header class="quiet-header">
+        <div class="quiet-heading">
+          <span class="quiet-icon" aria-hidden="true">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            >
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.7 21a2 2 0 01-3.4 0" />
+            </svg>
+          </span>
+          <h2 id="quiet-title" class="quiet-title">
+            {{ i18n.t('components.quietDialog.title') }}
+          </h2>
+        </div>
+        <button
+          type="button"
+          class="quiet-close"
+          [attr.aria-label]="i18n.t('components.quietDialog.close')"
+          (click)="close()"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </header>
+
+      <app-quiet-panel />
+    </div>
+  </div>
+}

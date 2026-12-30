@@ -1,19 +1,9 @@
 import { test, expect } from '@playwright/test';
+import { collectPageErrors } from './console-errors';
 
 test.describe('Offline voice & multi-language dictation page', () => {
-  test('runs the whole offline pipeline, translation, vocabulary and privacy surfaces', async ({
-    page,
-  }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-      // Ignore browser-level network noise (for example the optional update
-      // check or a blocked third-party asset); real app exceptions are captured
-      // both here and by the pageerror listener above.
-      if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) {
-        errors.push(message.text());
-      }
-    });
+  test('keeps dictation, translation, vocabulary and privacy easy to reach', async ({ page }) => {
+    const errors = collectPageErrors(page);
 
     await page.addInitScript(() => {
       localStorage.clear();
@@ -24,47 +14,19 @@ test.describe('Offline voice & multi-language dictation page', () => {
       { timeout: 10000 },
     );
 
-    // Header promises zero network calls and a local engine budget.
-    await expect(page.locator('.header-stats')).toContainText('network calls');
-    await expect(page.locator('.header-stats')).toContainText('latency budget');
-    await expect(page.locator('#voice-status')).toContainText('Whisper.cpp');
-    for (const state of ['Listening', 'Processing', 'Completed', 'Error']) {
-      await expect(page.locator('.state-legend')).toContainText(state);
+    // The first paint is the user-facing workspace, not a developer dashboard.
+    await expect(page.locator('#voice-dictation')).toBeVisible();
+    await expect(page.locator('#voice-translation')).toBeVisible();
+    await expect(page.locator('#voice-vocabulary')).toBeVisible();
+    await expect(page.locator('.header-stats')).toHaveCount(0);
+    for (const removed of ['#voice-status', '#voice-pipeline', '#voice-engine']) {
+      await expect(page.locator(removed)).toHaveCount(0);
     }
 
-    // The offline pipeline tester parses a hands-free task command.
-    await page.locator('#voice-pipeline button', { hasText: 'Process offline' }).click();
-    const pipeline = page.locator('.pipeline-result');
-    await expect(pipeline).toContainText('Create task: Review the quarterly report');
-    await expect(pipeline).toContainText('P1');
-    await expect(pipeline).toContainText('#work');
-
-    // Punctuation, formatting and capitalization commands run without a model.
-    await page
-      .locator('.sample-row .chip-btn', {
-        hasText: 'hello comma how are you question mark new paragraph capitalize next done period',
-      })
-      .click();
-    await expect(page.locator('.pipeline-result .stage.is-wide').first()).toContainText(
-      'hello, how are you?\nDone.',
-    );
-
-    // Creating the parsed task writes it into the real local store.
-    await page.locator('#voice-pipeline .sample-row .chip-btn').first().click();
-    await page.locator('.pipeline-result button', { hasText: 'Create task' }).click();
-    await expect(page.locator('.notice')).toContainText(
-      'Task created: Review the quarterly report',
-    );
-    const storedTasks = await page.evaluate(() =>
-      JSON.parse(localStorage.getItem('deepwork_tasks') ?? '[]'),
-    );
-    expect(
-      storedTasks.some((task: { title: string }) => task.title === 'Review the quarterly report'),
-    ).toBe(true);
-    expect(
-      storedTasks.find((task: { title: string }) => task.title === 'Review the quarterly report')
-        .priority,
-    ).toBe(1);
+    // Typing in the pad can hand the text straight to the translation workbench.
+    await page.locator('#voicePad').fill('Review the report tomorrow');
+    await page.locator('#voice-dictation button', { hasText: 'Translate pad' }).click();
+    await expect(page.locator('#voiceTranslateInput')).toHaveValue('Review the report tomorrow');
 
     // Offline translation works with the embedded dictionary and switches targets.
     await page.locator('#voiceTranslateInput').fill('Review the report tomorrow and buy groceries');
@@ -72,7 +34,7 @@ test.describe('Offline voice & multi-language dictation page', () => {
     await expect(page.locator('.translate-result')).toHaveText(
       'Revisar el informe mañana y comprar víveres',
     );
-    await expect(page.locator('.translate-output')).toContainText('network requests: 0');
+    await expect(page.locator('.translate-output')).toContainText('On this device');
     await page
       .locator('#voice-translation select[aria-label="Translate to language"]')
       .selectOption('hi');
@@ -81,47 +43,27 @@ test.describe('Offline voice & multi-language dictation page', () => {
     await page.locator('#voice-translation button', { hasText: 'Swap' }).click();
     await expect(page.locator('#voiceTranslateInput')).toHaveValue(/रिपोर्ट/);
 
-    // Custom vocabulary biases and corrects the pipeline.
+    // Custom vocabulary keeps the options tucked away but still usable.
     await page.locator('#vocabTerm').fill('Kubernetes');
+    await page.locator('.word-options summary').click();
     await page.locator('#vocabWeight').fill('8');
     await page.locator('#vocabKind').selectOption('technical');
     await page.locator('#vocabVariants').fill('kuber netties');
     await page.locator('#voice-vocabulary button', { hasText: 'Add term' }).click();
-    await expect(page.locator('#voice-vocabulary .vocab-list').last()).toContainText('Kubernetes');
-    await page.locator('#voiceStudioInput').fill('review kuber netties tomorrow');
-    await page.locator('#voice-pipeline button', { hasText: 'Process offline' }).click();
-    await expect(page.locator('.pipeline-result')).toContainText('review Kubernetes tomorrow');
-    await expect(page.locator('.pipeline-result')).toContainText('kuber netties → Kubernetes');
+    await expect(page.locator('#voice-vocabulary .vocab-list')).toContainText('Kubernetes');
 
-    // Engine/quantization controls and the latency bar are present.
-    await expect(page.locator('#voice-engine')).toContainText('INT8');
-    await expect(page.locator('#voice-engine')).toContainText('Whisper.cpp');
-    await expect(page.locator('#voice-engine .latency-bar')).toBeVisible();
-    await page
-      .locator('#voice-engine select[aria-label="Model quantization"]')
-      .selectOption('fp16');
-    await expect(page.locator('#voice-engine .latency-box')).toContainText('FP16');
-
-    // Privacy guarantees and the local dictionary / history controls.
+    // Privacy controls are one disclosure away, without a wall of diagnostics.
     const privacy = page.locator('#voice-privacy');
-    await expect(privacy).toContainText('network requests');
-    await expect(privacy).toContainText('Complete air-gapped operation');
-    await expect(privacy).toContainText('encrypted');
-    await page
-      .locator('#voice-translation button', { hasText: 'Cache all primary dictionary packs' })
-      .click();
-    await expect(
-      page
-        .locator('#voice-translation .summary-tile')
-        .filter({ hasText: 'rows in local dictionary cache' })
-        .locator('.summary-value'),
-    ).not.toHaveText('0');
+    await privacy.locator('summary').click();
+    await expect(privacy).toContainText('Keep a local transcript history');
     await privacy.locator('button', { hasText: 'Clear encrypted audio cache' }).click();
     await expect(page.locator('.notice')).toContainText('Temporary audio cache cleared.');
 
-    // Accessibility toggles and command cheat sheet.
-    await expect(page.locator('#voice-accessibility')).toContainText('Ctrl/Cmd + Shift + V');
-    await expect(page.locator('#voice-accessibility')).toContainText('Hands-free task');
+    // Voice behaviour stays available without the cheat-sheet wall.
+    const preferences = page.locator('#voice-accessibility');
+    await preferences.locator('summary').click();
+    await expect(preferences).toContainText('Automatic language detection & switching');
+    await expect(preferences).toContainText('Voice-activated punctuation');
 
     // The global overlay opens from any page and Escape dismisses it.
     await page.keyboard.press('Control+Shift+V');

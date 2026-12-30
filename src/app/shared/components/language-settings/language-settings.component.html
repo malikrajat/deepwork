@@ -1,0 +1,108 @@
+<section id="language-settings" class="language-settings" aria-labelledby="language-settings-title">
+  <div class="group-header">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path
+        d="M3 12h18M12 3c2.5 2.7 3.8 6 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-6-3.8-9S9.5 5.7 12 3z"
+      />
+    </svg>
+    <span id="language-settings-title">{{ 'language.sectionTitle' | t }}</span>
+    <span class="offline-badge">{{ 'language.offlineBadge' | t }}</span>
+  </div>
+
+  <p class="language-subtitle">{{ 'language.subtitle' | t }}</p>
+
+  <div class="language-control-row">
+    <label class="language-label" for="language-select">{{ 'language.label' | t }}</label>
+    <select
+      id="language-select"
+      class="language-select"
+      [value]="i18n.preference()"
+      [attr.aria-label]="'language.label' | t"
+      (change)="onLanguageChange($event)"
+    >
+      <option value="system" [selected]="i18n.preference() === 'system'">
+        {{ i18n.systemOptionLabel() }}
+      </option>
+      @for (option of i18n.options; track option.code) {
+        <option [value]="option.code" [selected]="i18n.preference() === option.code">
+          {{ i18n.localeLabel(option.code) }}
+        </option>
+      }
+      <option value="__request__">{{ 'language.requestOption' | t }}</option>
+    </select>
+  </div>
+
+  <div class="language-facts" role="status" aria-live="polite">
+    <span class="fact-chip">
+      {{ 'language.detected' | t: { locale: i18n.systemLocale() } }}
+    </span>
+    <span class="fact-chip fact-chip-active">
+      {{ 'language.resolved' | t: { locale: i18n.locale() } }}
+    </span>
+    <span class="fact-chip">
+      {{ 'language.detectedMapped' | t: { locale: i18n.localeLabel(i18n.detectedLocale()) } }}
+    </span>
+  </div>
+
+  @if (i18n.isOsLocaleUnsupported) {
+    <p class="language-note language-fallback" role="note">
+      {{ 'language.fallback' | t: { locale: i18n.systemLocale() } }}
+    </p>
+  }
+
+  <div class="language-request" role="note">
+    <span class="request-copy">
+      <strong>{{ 'language.missingPrompt' | t }}</strong>
+      <span>{{ 'language.guarantee' | t }}</span>
+    </span>
+    <a
+      class="request-link"
+      routerLink="/contact"
+      [queryParams]="{ request: 'language', locale: i18n.systemLocale() }"
+    >
+      {{ 'language.contactCta' | t }}
+    </a>
+  </div>
+
+  <div class="language-preview" role="group" [attr.aria-label]="'language.previewTitle' | t">
+    <span class="preview-title">{{ 'language.previewTitle' | t }}</span>
+    <div class="preview-grid">
+      <span class="preview-item">
+        <span class="preview-key">{{ 'language.previewDate' | t }}</span>
+        <span class="preview-value">{{ preview().date }}</span>
+      </span>
+      <span class="preview-item">
+        <span class="preview-key">{{ 'language.previewTime' | t }}</span>
+        <span class="preview-value">{{ preview().time }}</span>
+      </span>
+      <span class="preview-item">
+        <span class="preview-key">{{ 'language.previewNumber' | t }}</span>
+        <span class="preview-value">{{ preview().number }}</span>
+      </span>
+      <span class="preview-item">
+        <span class="preview-key">{{ 'language.previewPercent' | t }}</span>
+        <span class="preview-value">{{ preview().percent }}</span>
+      </span>
+      <span class="preview-item">
+        <span class="preview-key">{{ 'language.previewWeek' | t }}</span>
+        <span class="preview-value">{{ preview().week }}</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="language-notes">
+    <p class="language-note">{{ 'language.systemHint' | t }}</p>
+    <p class="language-note">{{ 'language.overrideHint' | t }}</p>
+    <p class="language-note">{{ 'language.offlineHint' | t }}</p>
+    <p class="language-note">{{ 'language.expansionNote' | t }}</p>
+  </div>
+</section>

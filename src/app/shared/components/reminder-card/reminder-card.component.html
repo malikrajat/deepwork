@@ -1,0 +1,61 @@
+@if (!ui.isMiniMode()) {
+  @if (reminders.active(); as reminder) {
+    <div class="reminder-layer">
+      <section
+        class="reminder-card"
+        role="alertdialog"
+        aria-modal="false"
+        aria-labelledby="standing-reminder-title"
+        aria-describedby="standing-reminder-body"
+        [attr.data-id]="reminder.id"
+      >
+        <div class="reminder-head">
+          <span class="reminder-bell" aria-hidden="true">
+            <svg
+              width="21"
+              height="21"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.7 21a2 2 0 01-3.4 0" />
+            </svg>
+            <span class="reminder-ping" aria-hidden="true"></span>
+          </span>
+
+          <div class="reminder-text">
+            <span class="reminder-eyebrow"> Standing reminder · {{ askLabel(reminder) }} </span>
+            <h2 class="reminder-title" id="standing-reminder-title">{{ reminder.title }}</h2>
+            <p class="reminder-body" id="standing-reminder-body">
+              {{ body(reminder) }}
+            </p>
+            <p class="reminder-meta">
+              {{ due(reminder) }} · {{ rhythm(reminder) }}
+              @if (reminders.waiting() > 0) {
+                <span class="reminder-queue">· {{ reminders.waiting() }} more waiting</span>
+              }
+            </p>
+          </div>
+        </div>
+
+        <p class="reminder-quote">{{ quote(reminder) }}</p>
+
+        <div class="reminder-actions">
+          <button type="button" class="reminder-btn primary" (click)="answer('done')">Done</button>
+          <button type="button" class="reminder-btn" (click)="answer('snooze')">
+            Snooze 10 min
+          </button>
+          <button type="button" class="reminder-btn quiet" (click)="answer('stop')">Stop</button>
+        </div>
+
+        <p class="reminder-foot">
+          It keeps asking until you answer — no need to rush, no chance to forget.
+        </p>
+      </section>
+    </div>
+  }
+}

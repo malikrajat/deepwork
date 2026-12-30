@@ -172,11 +172,17 @@ export function resolveVoiceRuntime(
   >,
   hardware: VoiceHardwareProfile = detectVoiceHardware(),
 ): ResolvedVoiceRuntime {
-  const engines = new Map(VOICE_ENGINES.map((engine) => [engine.id, engine]));
+  const supportedEngines = VOICE_ENGINES.filter((engine) => engine.availability === 'available');
+  const supportedModels = VOICE_MODELS.filter(
+    (model) =>
+      model.availability === 'bundled' &&
+      supportedEngines.some((engine) => engine.id === model.engineId),
+  );
+  const engines = new Map(supportedEngines.map((engine) => [engine.id, engine]));
   const language: VoiceLanguageCode = preferences.language;
 
   const buildCandidate = (model: VoiceModelInfo): ResolvedVoiceRuntime => {
-    const engine = engines.get(model.engineId) ?? VOICE_ENGINES[0];
+    const engine = engines.get(model.engineId) ?? supportedEngines[0] ?? VOICE_ENGINES[0];
     return toRuntime(
       model,
       engine,
@@ -185,18 +191,22 @@ export function resolveVoiceRuntime(
     );
   };
 
-  // 1. An explicit model is authoritative.
+  // 1. An explicit model is honoured only when it is actually shipped; reference
+  // and planned catalog entries do not change the running engine.
   if (preferences.modelId && preferences.modelId !== 'auto') {
-    const explicit = VOICE_MODELS.find((model) => model.id === preferences.modelId);
+    const explicit = supportedModels.find((model) => model.id === preferences.modelId);
     if (explicit) return buildCandidate(explicit);
   }
 
-  // 2. Engine + quantization + language, with graceful fallbacks.
-  const languageModels = VOICE_MODELS.filter((model) => model.languages.includes(language));
+  // 2. Available engine + quantization + language, with graceful fallbacks.
+  const languageModels = supportedModels.filter((model) => model.languages.includes(language));
+  const requestedEngine = supportedEngines.some((engine) => engine.id === preferences.engineId)
+    ? preferences.engineId
+    : 'auto';
   const engineModels =
-    preferences.engineId === 'auto'
-      ? VOICE_MODELS
-      : VOICE_MODELS.filter((model) => model.engineId === preferences.engineId);
+    requestedEngine === 'auto'
+      ? supportedModels
+      : supportedModels.filter((model) => model.engineId === requestedEngine);
 
   const attempts: VoiceModelInfo[][] = [];
   for (const quantization of quantizationFallback(preferences.quantization)) {
@@ -208,7 +218,7 @@ export function resolveVoiceRuntime(
   }
   attempts.push(engineModels.filter((model) => model.languages.includes(language)));
   attempts.push(languageModels);
-  attempts.push([...VOICE_MODELS]);
+  attempts.push([...supportedModels]);
 
   for (const candidates of attempts) {
     if (candidates.length === 0) continue;
@@ -224,7 +234,7 @@ export function resolveVoiceRuntime(
     return withinBudget ?? ranked[0];
   }
 
-  return buildCandidate(VOICE_MODELS[0]);
+  return buildCandidate(supportedModels[0] ?? VOICE_MODELS[0]);
 }
 
 /** Latency headroom summary for the overlay and the voice studio. */

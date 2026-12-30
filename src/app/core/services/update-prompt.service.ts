@@ -1,7 +1,11 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { APP_RELEASES_URL } from '../constants/app-info.constants';
 import type { ReleaseAsset, UpdateInstallState } from '../models/update.model';
-import { pickAssetFor, pickInstallAssetFor } from '../utils/release.util';
+import {
+  hasVerifiedAssetIntegrity,
+  pickAssetFor,
+  pickInstallAssetFor,
+} from '../utils/release.util';
 import { LogService } from './log.service';
 import { NotificationService } from './notification.service';
 import { UpdateService } from './update.service';
@@ -224,12 +228,12 @@ export class UpdatePromptService {
     if (this.busy()) return;
 
     const asset = this.installAsset();
-    if (!asset) {
-      // A release of portable builds only has nothing the app can run for the
-      // user. Saying that is the point — the alternative was starting a `.zip`
-      // and reporting Windows' "not a valid Win32 application".
+    if (!asset || !hasVerifiedAssetIntegrity(asset)) {
+      // Only a verified installer is offered for in-app update: portable
+      // archives cannot be run in place, and an installer without a size and
+      // SHA-256 digest cannot be checked before it runs.
       this.error.set(
-        'This release has no installer for your system. Download it from the release page, or open the portable build and unpack it.',
+        'This release has no installer the app can verify for your system (the installer file, its size or its SHA-256 digest is missing). Download it from the release page and check it against SHA256SUMS.txt, or open the portable build and unpack it.',
       );
       this.state.set('error');
       return;
@@ -253,7 +257,7 @@ export class UpdatePromptService {
         url: asset.downloadUrl,
         fileName: asset.name,
         expectedBytes: asset.size,
-        expectedSha256: asset.digest ?? null,
+        expectedSha256: asset.digest,
       });
 
       this.state.set('installing');

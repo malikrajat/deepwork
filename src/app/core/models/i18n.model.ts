@@ -144,25 +144,6 @@ export interface AiPhraseEntry {
   fr: string;
 }
 
-/** Envelope stored locally for a localised AI payload. */
-export interface LocalizedPayloadEnvelope<T = unknown> {
-  id: string;
-  locale: SupportedLocale;
-  kind:
-    | 'goal'
-    | 'goal-extraction'
-    | 'goal-plan'
-    | 'daily-breakdown'
-    | 'progress'
-    | 'reschedule'
-    | 'tips'
-    | 'task';
-  sourceId: string | null;
-  payload: T;
-  createdAt: string;
-  updatedAt: string;
-}
-
 /** Input/output of the offline mixed-language normalisation pipeline. */
 export interface NormalizedLocalizedInput {
   /** Verbatim input, always preserved. */

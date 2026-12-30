@@ -39,6 +39,7 @@ describe('TimerService', () => {
       saveSettings: vi.fn(async (settings) => mockSettings.settings.set(settings)),
     };
     vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 26, 10, 0, 0));
     mockNotifications = {
       init: vi.fn().mockResolvedValue(undefined),
       fireTimerComplete: vi.fn().mockResolvedValue(undefined),
@@ -475,5 +476,31 @@ describe('TimerService', () => {
     expect(svc.isRunning()).toBe(true);
     expect(svc.timerType()).toBe('work');
     expect(svc.sessionCount()).toBe(0);
+  });
+
+  it('reloads an imported timer state without letting the old interval overwrite it', async () => {
+    await svc.init();
+    svc.start();
+    expect(svc.isRunning()).toBe(true);
+    const today = localDayKey(new Date());
+    mockDb.getTimerState.mockResolvedValueOnce({
+      isRunning: true,
+      type: 'short-break',
+      remainingSeconds: 200,
+      taskId: 'imported-task',
+      sessionCount: 3,
+      startedAt: new Date(Date.now() - 5_000).toISOString(),
+      lastActiveDate: today,
+    });
+
+    await svc.reloadFromDb();
+
+    expect(svc.isRunning()).toBe(false);
+    expect(svc.timerType()).toBe('short-break');
+    expect(svc.sessionCount()).toBe(3);
+    expect(svc.currentTaskId()).toBe('imported-task');
+    expect(svc.remainingSeconds()).toBe(195);
+    expect(svc.hasInterruptedSession()).toBe(true);
+    expect(svc.activeStartedAt()).not.toBeNull();
   });
 });

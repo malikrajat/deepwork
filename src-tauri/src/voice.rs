@@ -45,6 +45,13 @@ const MAX_CACHE_AUDIO_BYTES: usize = 12 * 1024 * 1024;
 /// One WebView audio callback is a few thousand samples; anything larger is
 /// not a live frame and is refused before resampling allocates a second copy.
 const MAX_AUDIO_CHUNK_SAMPLES: usize = 192_000;
+/// Supported sample rates for one-shot transcription requests. Keeping the
+/// same range as live audio chunks means a malformed rate cannot make the
+/// resampler amplify a small payload into an unbounded allocation.
+const MIN_TRANSCRIPTION_SAMPLE_RATE: u32 = 8_000;
+const MAX_TRANSCRIPTION_SAMPLE_RATE: u32 = 192_000;
+/// Longest single utterance accepted for transcription.
+const MAX_TRANSCRIPTION_SECONDS: u64 = 600;
 
 // ── In-memory ring buffer and DSP ───────────────────────────────────────────
 
@@ -539,7 +546,7 @@ fn tags_equal(left: &[u8; 32], right: &[u8]) -> bool {
 pub fn encrypt_audio(key: &[u8; 32], plaintext: &[u8]) -> Result<Vec<u8>, String> {
     let mut nonce = [0u8; 24];
     getrandom::fill(&mut nonce).map_err(|err| format!("No local entropy available: {err}"))?;
-    let mut cipher = XChaCha20::new((&*key).into(), (&nonce).into());
+    let mut cipher = XChaCha20::new(key.into(), (&nonce).into());
     let mut ciphertext = plaintext.to_vec();
     cipher.apply_keystream(&mut ciphertext);
     let tag = hmac_sha256(key, &[CACHE_MAGIC, &nonce, &ciphertext]);
@@ -571,7 +578,7 @@ pub fn decrypt_audio(key: &[u8; 32], payload: &[u8]) -> Result<Vec<u8>, String> 
         return Err("The cached audio file failed its integrity check.".to_string());
     }
 
-    let mut cipher = XChaCha20::new((&*key).into(), (&nonce).into());
+    let mut cipher = XChaCha20::new(key.into(), (&nonce).into());
     let mut plaintext = ciphertext.to_vec();
     cipher.apply_keystream(&mut plaintext);
     Ok(plaintext)
@@ -1117,6 +1124,9 @@ pub struct VoiceTranscribeRequest {
     pub sample_rate: u32,
     pub language: String,
     pub partial: Option<bool>,
+    /// Optional weighted vocabulary prompt for Whisper's initial decoder context.
+    #[serde(default)]
+    pub prompt: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -1498,10 +1508,29 @@ fn ensure_whisper_context(
     Ok(context)
 }
 
+const MAX_PROMPT_CHARS: usize = 400;
+
+/// Normalise a vocabulary bias prompt before it reaches whisper.cpp.
+fn sanitize_prompt(prompt: Option<&str>) -> Option<String> {
+    let source = prompt?;
+    let cleaned: String = source
+        .chars()
+        .map(|ch| if ch == '\0' { ' ' } else { ch })
+        .take(MAX_PROMPT_CHARS)
+        .collect();
+    let trimmed = cleaned.trim();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed.to_string())
+    }
+}
+
 fn run_whisper(
     context: &WhisperContext,
     samples: &[f32],
     language: &str,
+    initial_prompt: Option<&str>,
     cancel: Option<(Arc<AtomicU64>, u64)>,
 ) -> Result<String, String> {
     let mut state = context
@@ -1521,6 +1550,9 @@ fn run_whisper(
     params.set_print_realtime(false);
     params.set_print_timestamps(false);
     params.set_no_context(true);
+    if let Some(prompt) = initial_prompt {
+        params.set_initial_prompt(prompt);
+    }
     // Whisper otherwise emits captions like "[Music]" or "[BLANK_AUDIO]" for
     // noise and empty audio; suppress non-speech tokens at the decoder.
     params.set_suppress_blank(true);
@@ -1545,7 +1577,7 @@ fn run_whisper(
     // trimmed dictation clip is much shorter, so size the audio context to the
     // clip (20 ms per encoder position) plus a small margin. This cuts latency
     // without touching the language model or the text.
-    let needed_ctx = ((samples.len() + 319) / 320) as i32 + 64;
+    let needed_ctx = samples.len().div_ceil(320) as i32 + 64;
     let audio_ctx = (((needed_ctx + 63) / 64) * 64).clamp(256, 1500);
     params.set_audio_ctx(audio_ctx);
     state
@@ -1589,6 +1621,24 @@ fn transcript_result(
     }
 }
 
+/// Rejects an unsupported sample rate or an overlong clip before decoding into
+/// Whisper's buffers. `sample_count` is the decoded source sample count.
+fn validate_transcription_audio(sample_rate: u32, sample_count: usize) -> Result<(), String> {
+    if !(MIN_TRANSCRIPTION_SAMPLE_RATE..=MAX_TRANSCRIPTION_SAMPLE_RATE).contains(&sample_rate) {
+        return Err(format!(
+            "The audio sample rate {sample_rate} Hz is outside the supported range \
+             ({MIN_TRANSCRIPTION_SAMPLE_RATE}-{MAX_TRANSCRIPTION_SAMPLE_RATE} Hz)."
+        ));
+    }
+    let max_samples = u64::from(sample_rate) * MAX_TRANSCRIPTION_SECONDS;
+    if sample_count as u64 > max_samples {
+        return Err(format!(
+            "The audio clip is too long for local transcription (limit: {MAX_TRANSCRIPTION_SECONDS} seconds)."
+        ));
+    }
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 fn transcribe_blocking(
     whisper_cache: Arc<Mutex<Option<CachedWhisper>>>,
@@ -1605,6 +1655,7 @@ fn transcribe_blocking(
     if decoded.is_empty() {
         return Err("The audio payload was empty.".to_string());
     }
+    validate_transcription_audio(request.sample_rate, decoded.len())?;
     let samples = resample_linear(&decoded, request.sample_rate, TARGET_SAMPLE_RATE);
     let language = if request.language.trim().is_empty() {
         "auto".to_string()
@@ -1642,13 +1693,14 @@ fn transcribe_blocking(
         ));
     }
 
+    let prompt = sanitize_prompt(request.prompt.as_deref());
     let context = ensure_whisper_context(&whisper_cache, &model)?;
     let cancel = if is_partial {
         Some((partial_epoch.clone(), request_epoch))
     } else {
         None
     };
-    let text = match run_whisper(&context, &samples, &language, cancel) {
+    let text = match run_whisper(&context, &samples, &language, prompt.as_deref(), cancel) {
         Ok(text) => text,
         Err(_) if is_partial && partial_epoch.load(Ordering::SeqCst) != request_epoch => {
             // A final request aborted this streaming preview; the UI only wants
@@ -1858,9 +1910,10 @@ mod tests {
 
     #[test]
     fn dsp_handles_vad_disabled_and_low_high_sensitivity() {
-        let mut config = DspConfig::default();
-        config.voice_activity_detection = false;
-        let mut dsp = DspProcessor::new(config);
+        let mut dsp = DspProcessor::new(DspConfig {
+            voice_activity_detection: false,
+            ..DspConfig::default()
+        });
         let report = dsp.process_frame(&vec![0.2f32; 320], 0.0);
         assert!(report.speech_start);
         for _ in 0..12 {
@@ -1878,7 +1931,7 @@ mod tests {
             ..DspConfig::default()
         });
         assert!(!low.process_frame(&vec![0.2f32; 320], 0.0).speech_start);
-        assert!(low.process_frame(&vec![0.2f32; 320], 0.0).vad_active == false);
+        assert!(!low.process_frame(&vec![0.2f32; 320], 0.0).vad_active);
     }
 
     #[test]
@@ -2095,6 +2148,7 @@ mod tests {
             sample_rate: 16_000,
             language: "en".to_string(),
             partial: Some(false),
+            prompt: None,
         };
         let run = |cache: &Arc<Mutex<Option<CachedWhisper>>>| {
             transcribe_blocking(
@@ -2133,7 +2187,7 @@ mod tests {
         let samples = vec![0.05f32; 16_000];
         let epoch = Arc::new(AtomicU64::new(5));
         let started = std::time::Instant::now();
-        let result = run_whisper(&context, &samples, "en", Some((epoch, 4)));
+        let result = run_whisper(&context, &samples, "en", None, Some((epoch, 4)));
         println!(
             "abort result: {:?} in {} ms",
             result,
@@ -2141,6 +2195,23 @@ mod tests {
         );
         assert!(result.is_err());
         assert!(started.elapsed().as_millis() < 1500);
+    }
+
+    #[test]
+    fn prompt_is_trimmed_capped_and_free_of_nul() {
+        assert_eq!(sanitize_prompt(None), None);
+        assert_eq!(sanitize_prompt(Some("   ")), None);
+        assert_eq!(
+            sanitize_prompt(Some(" DeepWork, Kubernetes ")),
+            Some("DeepWork, Kubernetes".to_string())
+        );
+        let cleaned = sanitize_prompt(Some("A\0B")).unwrap();
+        assert!(!cleaned.contains('\0'));
+        let long = "x".repeat(600);
+        assert_eq!(
+            sanitize_prompt(Some(&long)).unwrap().chars().count(),
+            MAX_PROMPT_CHARS
+        );
     }
 
     #[test]
@@ -2160,10 +2231,48 @@ mod tests {
                 sample_rate: 16_000,
                 language: "en".to_string(),
                 partial: Some(false),
+                prompt: None,
             },
         )
         .unwrap();
         assert!(result.text.is_empty());
+    }
+
+    #[test]
+    fn transcription_rejects_unsupported_rates_and_overlong_clips() {
+        assert!(validate_transcription_audio(0, 10).is_err());
+        assert!(validate_transcription_audio(1, 10).is_err());
+        assert!(validate_transcription_audio(7_999, 1_000).is_err());
+        assert!(validate_transcription_audio(192_001, 1_000).is_err());
+        assert!(validate_transcription_audio(8_000, 1_000).is_ok());
+        assert!(validate_transcription_audio(16_000, 16_000 * 600).is_ok());
+        assert!(validate_transcription_audio(192_000, 192_000 * 600).is_ok());
+        assert!(validate_transcription_audio(16_000, 16_000 * 600 + 1).is_err());
+        assert!(validate_transcription_audio(48_000, 48_000 * 600 + 1).is_err());
+    }
+
+    #[test]
+    fn transcribe_blocking_rejects_a_hostile_sample_rate_before_touching_whisper() {
+        let encoded = BASE64.encode(vec![0u8; 64]);
+        let result = transcribe_blocking(
+            Arc::new(Mutex::new(None)),
+            Arc::new(Mutex::new(())),
+            Arc::new(AtomicU64::new(0)),
+            Arc::new(AtomicBool::new(false)),
+            0,
+            false,
+            PathBuf::from("Z:/definitely/missing-model.bin"),
+            VoiceTranscribeRequest {
+                session_id: None,
+                pcm_base64: encoded,
+                sample_rate: 1,
+                language: "en".to_string(),
+                partial: Some(false),
+                prompt: None,
+            },
+        );
+        let error = result.expect_err("sample_rate 1 must be rejected");
+        assert!(error.contains("sample rate"), "{error}");
     }
 
     #[test]

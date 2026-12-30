@@ -25,7 +25,6 @@ import {
   addDaysToKey,
   clamp,
   daysBetweenKeys,
-  defaultMilestonesFor,
   formatBlockRange,
   isValidDayKey,
   localDateKey,
@@ -323,14 +322,20 @@ function directBlockNames(goal: Goal, count: number): string[] {
 function makeDirectItems(goal: Goal, mode: 'daily' | 'multiday', totalDays: number): RawPlan {
   const prefix = planPrefix(goal.id);
   const direct = true;
-  const strategy: PlanBreakdownMethod =
-    mode === 'daily' ? 'direct-daily-blocks' : 'direct-multiday-blocks';
-  const count =
+  const seeds = uniqueMilestoneTitles(goal);
+  const autoCount =
     mode === 'daily'
       ? totalDays
       : Math.min(MULTI_DAY_BLOCK_MAX_COUNT, Math.max(2, Math.ceil(totalDays / 3)));
+  const count = seeds.length > 0 ? Math.min(seeds.length, totalDays) : autoCount;
   const sizes =
-    mode === 'daily' ? Array.from({ length: count }, () => 1) : splitSpan(totalDays, count);
+    seeds.length === 0 && mode === 'daily'
+      ? Array.from({ length: count }, () => 1)
+      : splitSpan(totalDays, count);
+  const strategy: PlanBreakdownMethod =
+    mode === 'daily' && (seeds.length === 0 || count === totalDays)
+      ? 'direct-daily-blocks'
+      : 'direct-multiday-blocks';
   const names = directBlockNames(goal, count);
   const items: PlanItem[] = [];
   let cursor = goal.startDate;
@@ -346,7 +351,7 @@ function makeDirectItems(goal: Goal, mode: 'daily' | 'multiday', totalDays: numb
       startDate,
       endDate,
       frequency:
-        mode === 'daily'
+        size === 1
           ? { cadence: 'daily', interval: 1, days: [], note: '' }
           : {
               cadence: 'custom',
@@ -380,13 +385,10 @@ function milestoneSeedsFor(goal: Goal): MilestoneSeed[] {
       targetDate: milestone.targetDate ?? null,
     }))
     .filter((milestone) => milestone.title.length > 0);
-  if (provided.length > 0) return provided;
-  return defaultMilestonesFor({
-    name: goal.name,
-    startDate: goal.startDate,
-    endDate: goal.endDate,
-    breakdownMethod: goal.breakdownMethod,
-  }).map((milestone) => ({ title: milestone.title, targetDate: milestone.targetDate }));
+  // Never invent milestones. If the user has not written smaller steps yet,
+  // Breakdown shows an empty plan with a link back to Goals instead of fake
+  // "sprint one / sprint two" text that looks like real work.
+  return provided;
 }
 
 /**

@@ -1,0 +1,182 @@
+{
+  "pages": {
+    "settings": {
+      "eyebrow": "Ajuster",
+      "title": "Paramètres",
+      "subtitle": "Minuteur, rappels, bien-être et tout ce qui est stocké sur cet appareil",
+      "searchPlaceholder": "Rechercher dans les paramètres…",
+      "searchAria": "Rechercher dans les paramètres",
+      "clearSearchAria": "Effacer la recherche des paramètres",
+      "jumpAria": "Filtrer les paramètres par groupe",
+      "noResultsTitle": "Aucun paramètre ne correspond à « {query} ».",
+      "noResultsHint": "Essayez un mot plus court — « minuteur », « eau », « son » ou « données ».",
+      "clearSearch": "Effacer la recherche",
+      "groups": {
+        "all": "Tout",
+        "timer": "Minuteur",
+        "tasks": "Tâches",
+        "notifications": "Notifications",
+        "water": "Rappel d'eau",
+        "movement": "Se lever et marcher",
+        "appearance": "Apparence",
+        "quiet": "Concentration et calme",
+        "reminders": "Rappels",
+        "data": "Données",
+        "shortcuts": "Raccourcis clavier",
+        "appBehaviour": "Comportement de l'application"
+      },
+      "timer": {
+        "focusDuration": "Durée de concentration",
+        "shortBreak": "Pause courte",
+        "longBreak": "Pause longue",
+        "sessionsUntilLongBreak": "Sessions avant la pause longue",
+        "minutesValue": "{minutes} min"
+      },
+      "tasks": {
+        "carryForward": "Reporter les tâches inachevées",
+        "carryForwardNote": "Activé, les tâches À faire et En cours des jours précédents restent sur la liste du jour jusqu'à ce que vous les terminiez. Désactivé, aujourd'hui n'affiche que les tâches du jour. Dans les deux cas, chaque tâche reste à sa date avec son statut inchangé : l'historique n'est jamais réécrit."
+      },
+      "notifications": {
+        "sound": "Son",
+        "soundOptions": {
+          "bell": "Cloche",
+          "chime": "Carillon",
+          "ding": "Ding",
+          "none": "Aucun"
+        },
+        "preview": "Aperçu",
+        "repeatEvery": "Répéter le rappel toutes les",
+        "secondsValue": "{seconds} s",
+        "alertShake": "Tremblement du signal",
+        "alertShakeNote": "Durée pendant laquelle le mini-widget tremble à chaque répétition d'une session terminée — assez longue pour survivre au son."
+      },
+      "water": {
+        "remindToDrink": "Me rappeler de boire",
+        "remindNote": "Une citation et une question pendant vos heures de travail, avec le son de notification — seuls Oui ou Pas maintenant le ferment.",
+        "test": "Tester",
+        "hoursFrom": "Heures de travail de",
+        "hoursTo": "Heures de travail à",
+        "every": "Me rappeler toutes les",
+        "everyNote": "Du quart d'heure à toutes les trois heures — rien à saisir.",
+        "minutesOption": "{minutes} min",
+        "drinkCountsAs": "Une boisson compte pour",
+        "drinkNote": "Une gorgée de 30 ml jusqu'à une bouteille pleine de 1 l.",
+        "dailyTarget": "Objectif quotidien",
+        "whileMinimised": "Fenêtre réduite",
+        "whileMinimisedNote": "Demander via la notification et laisser le mini-widget là où il est. Quand une notification ne peut pas porter les deux réponses, la boisson est comptée pour vous à la place.",
+        "setupOffers": "Offres de configuration",
+        "showAgain": "Réafficher"
+      },
+      "movement": {
+        "remindToMove": "Me rappeler de bouger",
+        "remindNote": "Une citation et une marche de deux minutes pendant vos heures de travail, avec le son de notification — seuls Je suis debout ou Plus tard le ferment, et la cloche se répète jusqu'à ce que l'un des deux arrive.",
+        "test": "Tester",
+        "hoursFrom": "Heures de travail de",
+        "hoursTo": "Heures de travail à",
+        "every": "Me rappeler toutes les",
+        "everyNote": "Toutes les vingt minutes jusqu'à toutes les deux heures — rien à saisir.",
+        "whyTitle": "Pourquoi c'est utile",
+        "setupOffers": "Offres de configuration",
+        "showAgain": "Réafficher",
+        "why0": "Rester assis une heure raidit le dos et rétrécit l'attention. Deux minutes de marche rétablissent les deux.",
+        "why1": "Le bureau n'est pas le problème. C'est d'y rester immobile. Une courte marche interrompt l'immobilité.",
+        "why2": "Une marche n'est pas une pause dans le travail. C'est ce qui rend le bloc suivant possible.",
+        "why3": "Levez-vous, roulez les épaules, marchez jusqu'à la fenêtre. L'heure suivante y sera plus facile.",
+        "why4": "Le mouvement est le remède le moins cher contre un dos tendu, des yeux fatigués et un après-midi terne.",
+        "why5": "Deux minutes loin de l'écran vous rendent une heure de concentration.",
+        "why6": "Votre corps est fait pour bouger entre les tâches, pas pour tenir une position jusqu'au déjeuner.",
+        "why7": "Marchez d'abord, asseyez-vous ensuite pour travailler. L'ordre compte plus que la distance.",
+        "minutesOption": "{minutes} min"
+      },
+      "appearance": {
+        "theme": "Thème",
+        "system": "Système (Auto)",
+        "light": "Clair",
+        "dark": "Sombre"
+      },
+      "reminders": {
+        "startupLabel": "Me rappeler de démarrer avec l'ordinateur",
+        "startupBody": "Quelques courts rappels par jour tant que DeepWork n'est pas configuré pour démarrer à l'ouverture de session. S'arrête tout seul une fois activé.",
+        "pinLabel": "Me rappeler d’épingler DeepWork à la barre des tâches",
+        "pinBody": "Trois courts rappels par jour tant que DeepWork n'est pas épinglé. Choisissez Oui et Windows vous demande de confirmer — ou ouvre la liste d'applications où Windows prend cette décision.",
+        "pinUnsupported": "Ce bureau ne signale aucune application épinglée : il n'y a donc rien à vérifier.",
+        "pinWindowsManual": "Ici, Windows ne permet pas à une application de s'épingler elle-même ; Oui ouvre la liste d'applications pour que vous cliquiez avec le bouton droit sur DeepWork et choisissiez Épingler à la barre des tâches.",
+        "pinPinned": "DeepWork est maintenant épinglé, ce rappel est donc déjà désactivé.",
+        "firstSetup": "Configuration initiale",
+        "firstSetupNote": "L'introduction — démarrer avec l'ordinateur, épingler à la barre des tâches, la zone de notification et le mini-widget — n'est affichée qu'une fois. Ceci la rétablit, exactement comme lors d'une nouvelle installation.",
+        "showSetup": "Afficher la configuration",
+        "soundMuted": "Le son des rappels est coupé",
+        "soundMutedNote": "Jusqu'à {until}. Les cartes apparaissent toujours ; seul le son est coupé.",
+        "turnSoundOn": "Rallumer le son"
+      },
+      "data": {
+        "exportAll": "Exporter toutes les données",
+        "exportJson": "Exporter en JSON",
+        "importData": "Importer des données",
+        "import": "Importer",
+        "safetyBackup": "Une copie de sécurité de vos données précédentes a été enregistrée à {path}."
+      },
+      "shortcuts": {
+        "startPause": "Démarrer/mettre en pause le minuteur",
+        "toggleFocus": "Basculer le mode concentration",
+        "quietPanel": "Panneau pause / sourdine / concentration",
+        "quickAdd": "Ajout rapide de tâche",
+        "navigatePages": "Naviguer entre les pages",
+        "exitFocus": "Quitter la concentration / fermer",
+        "shortcutChip": "Raccourcis"
+      },
+      "setupOffer": {
+        "notSent": "Non envoyé tant que ce rappel est activé.",
+        "optedOut": "Vous avez choisi Ne plus demander. Vous pouvez réactiver les offres quand vous voulez.",
+        "waiting": "En attente de la prochaine plage de travail.",
+        "next": "Prochaine offre : {when}"
+      },
+      "validation": {
+        "minWork": "Minimum 5 minutes",
+        "maxWork": "Maximum 90 minutes",
+        "minShortBreak": "Minimum 1 minute",
+        "maxShortBreak": "Maximum 30 minutes",
+        "minLongBreak": "Minimum 5 minutes",
+        "maxLongBreak": "Maximum 60 minutes",
+        "minSessions": "Minimum 2 sessions",
+        "maxSessions": "Maximum 8 sessions",
+        "minRepeat": "Minimum 30 secondes",
+        "maxRepeat": "Maximum 5 minutes"
+      },
+      "import": {
+        "invalidJson": "Ce fichier n'est pas un JSON valide.",
+        "invalidFile": "Fichier d'export DeepWork invalide.",
+        "replaceTitle": "Remplacer vos données ?",
+        "replaceConfirm": "Remplacer les données",
+        "replaceCancel": "Conserver les données actuelles",
+        "successTitle": "Import terminé",
+        "successBody": "Toutes les données ont été restaurées depuis la sauvegarde.",
+        "failedTitle": "Échec de l'import",
+        "failedFallback": "La sauvegarde n'a pas pu être importée. Vos données existantes ont été conservées.",
+        "backup": {
+          "errors": {
+            "notObject": "Le fichier n’est pas un objet de sauvegarde DeepWork.",
+            "noVersion": "La sauvegarde n’a pas de version de schéma valide.",
+            "newerVersion": "Cette sauvegarde utilise la version de schéma {version}, plus récente que celle prise en charge par cette version ({supported}). Mettez DeepWork à jour avant de l’importer.",
+            "missingCollections": "La sauvegarde ne contient pas de liste de tâches ou de sessions.",
+            "listField": "« {key} » doit être une liste.",
+            "objectField": "« {key} » doit être un objet."
+          },
+          "summary": {
+            "tasks": "{count, plural, =1 {1 tâche} other {# tâches}}",
+            "sessions": "{count, plural, =1 {1 session} other {# sessions}}",
+            "habits": "{count, plural, =1 {1 habitude} other {# habitudes}}",
+            "journal": "{count, plural, =1 {1 entrée de journal} other {# entrées de journal}}",
+            "goals": "{count, plural, =1 {1 objectif} other {# objectifs}}",
+            "waterIntake": "{count, plural, =1 {1 entrée d’eau} other {# entrées d’eau}}",
+            "standingReminders": "{count, plural, =1 {1 rappel permanent} other {# rappels permanents}}",
+            "settings": "paramètres de l’application",
+            "body": "Cette sauvegarde contient {items}. L’importation remplace toutes les données DeepWork actuelles sur cet appareil. Une sauvegarde de sécurité de vos données actuelles est d’abord enregistrée."
+          }
+        }
+      },
+      "soundBackOnTitle": "Le son est réactivé",
+      "soundBackOnBody": "Les rappels sonneront de nouveau à leur arrivée."
+    }
+  }
+}

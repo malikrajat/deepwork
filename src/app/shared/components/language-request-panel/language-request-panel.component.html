@@ -1,0 +1,32 @@
+<section
+  class="language-request-panel"
+  [class.is-active]="requestMode()"
+  aria-labelledby="language-request-title"
+>
+  <div class="request-panel-copy">
+    <h2 id="language-request-title" class="request-panel-title">
+      {{ 'contact.languageRequestTitle' | t }}
+    </h2>
+    <p class="request-panel-body">
+      {{ (requestMode() ? 'contact.languageRequestActive' : 'contact.languageRequestBody') | t }}
+    </p>
+    <p class="request-panel-supported">{{ 'contact.supportedLanguages' | t }}</p>
+    @if (requestedLocale()) {
+      <p class="request-panel-locale" role="status">
+        {{ 'contact.requestedLocale' | t: { locale: requestedLocale() } }}
+      </p>
+    }
+  </div>
+  <div class="request-panel-meta">
+    <span class="request-guarantee">{{ 'language.guarantee' | t }}</span>
+    @if (!requestMode()) {
+      <a
+        class="request-panel-link"
+        routerLink="/contact"
+        [queryParams]="{ request: 'language', locale: i18n.systemLocale() }"
+      >
+        {{ 'language.contactCta' | t }}
+      </a>
+    }
+  </div>
+</section>

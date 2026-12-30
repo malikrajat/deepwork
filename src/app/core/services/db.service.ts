@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import type Database from '@tauri-apps/plugin-sql';
 import { SUPPORT_EMAIL } from '../constants/about.constants';
 import {
   WATER_AMOUNT_OPTIONS,
@@ -7,17 +8,23 @@ import {
 } from '../constants/water.constants';
 import { MOVEMENT_INTERVAL_OPTIONS } from '../constants/movement.constants';
 import { ALERT_SHAKE_OPTIONS } from '../constants/alert.constants';
+import { REMINDERS_STORAGE_KEY } from '../constants/reminder.constants';
 import { TimerState, PomodoroSession } from '../models/session.model';
 import { AppSettings, DEFAULT_SETTINGS } from '../models/settings.model';
+import { normalizeLocalePreference } from '../models/i18n.model';
 import {
-  DEFAULT_LOCALE,
-  isSupportedLocale,
-  normalizeLocalePreference,
-  type LocalizedPayloadEnvelope,
-  type SupportedLocale,
-} from '../models/i18n.model';
-import { Task } from '../models/task.model';
-import { Goal } from '../models/goal.model';
+  Task,
+  type RecurrenceConfig,
+  type TaskQuadrant,
+  type TaskStatus,
+} from '../models/task.model';
+import {
+  Goal,
+  type GoalBreakdownMethod,
+  type GoalFrequency,
+  type GoalMilestone,
+} from '../models/goal.model';
+import { StandingReminder } from '../models/reminder.model';
 import { WaterEntry } from '../models/water.model';
 import {
   VOICE_LANGUAGE_CODES,
@@ -28,10 +35,179 @@ import {
   type VoiceVocabularyEntry,
   type VoiceVocabularyKind,
 } from '../models/voice.model';
-import { localDayStart, parseTimeOfDay } from '../utils/water.util';
+import { parseReminder } from '../utils/reminder.util';
+import { localDayStart, parseTimeOfDay, sanitiseAmount } from '../utils/water.util';
 
 /** True when running inside the packaged desktop app (Tauri). */
 const IN_TAURI = typeof globalThis !== 'undefined' && '__TAURI_INTERNALS__' in globalThis;
+
+export interface HabitRecord {
+  id: string;
+  name: string;
+  icon: string;
+  targetFrequency: string;
+  createdAt: string;
+}
+
+export interface HabitEntryRecord {
+  id: string;
+  habitId: string;
+  completedAt: string;
+}
+
+export interface JournalEntryRecord {
+  id: string;
+  date: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DeepWorkBackup {
+  version: number;
+  exportedAt: string;
+  sessions: PomodoroSession[];
+  tasks: Task[];
+  habits: HabitRecord[];
+  habitEntries: HabitEntryRecord[];
+  journal: JournalEntryRecord[];
+  settings: AppSettings;
+  timerState: TimerState | null;
+  scheduleDays: unknown;
+  schedulePrefs: unknown;
+  goals: Goal[];
+  goalPlanDone: unknown;
+  dailyBreakdown: unknown;
+  progressState: unknown;
+  voiceState: unknown;
+  waterIntake: WaterEntry[];
+  standingReminders: StandingReminder[];
+}
+
+type DbRow = Record<string, unknown>;
+
+interface SettingsRow {
+  work_duration?: number | null;
+  short_break?: number | null;
+  long_break?: number | null;
+  sessions_before_long_break?: number | null;
+  notification_sound?: string | null;
+  tray_behavior?: string | null;
+  theme?: string | null;
+  notification_repeat_interval?: number | null;
+  start_with_system?: number | null;
+  always_on_top?: number | null;
+  desktop_prefs_prompted?: number | null;
+  launch_prompted?: number | null;
+  startup_nudge?: number | null;
+  taskbar_pin_nudge?: number | null;
+  water_reminders?: number | null;
+  water_start?: string | null;
+  water_end?: string | null;
+  water_interval_minutes?: number | null;
+  water_amount_ml?: number | null;
+  water_goal_ml?: number | null;
+  water_auto_log_when_minimized?: number | null;
+  alert_shake_ms?: number | null;
+  carry_forward_tasks?: number | null;
+  movement_reminders?: number | null;
+  movement_start?: string | null;
+  movement_end?: string | null;
+  movement_interval_minutes?: number | null;
+  locale?: string | null;
+}
+
+interface TimerStateRow {
+  is_running?: number | boolean | null;
+  type?: TimerState['type'] | null;
+  remaining_seconds?: number | null;
+  task_id?: string | null;
+  session_count?: number | null;
+  started_at?: string | null;
+  last_active_date?: string | null;
+}
+
+interface SessionRow {
+  id: string;
+  task_id: string | null;
+  task_title?: string | null;
+  type: PomodoroSession['type'];
+  duration_planned: number;
+  duration_actual: number;
+  started_at: string;
+  completed_at: string | null;
+  interrupted?: number | boolean | null;
+}
+
+interface HabitRow {
+  id: string;
+  name: string;
+  icon: string;
+  target_frequency: string;
+  created_at: string;
+}
+
+interface HabitEntryRow {
+  id: string;
+  habit_id: string;
+  completed_at: string;
+}
+
+interface JournalRow {
+  id: string;
+  date: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface TaskRow {
+  id: string;
+  title: string;
+  description?: string | null;
+  priority?: number | null;
+  status?: string | null;
+  quadrant?: string | null;
+  deadline?: string | null;
+  tags?: unknown;
+  recurrence?: unknown;
+  today_order?: number | null;
+  todayOrder?: number | null;
+  today_order_date?: string | null;
+  todayOrderDate?: string | null;
+  created_at?: string | null;
+  createdAt?: string | null;
+  completed_at?: string | null;
+  completedAt?: string | null;
+  updated_at?: string | null;
+  updatedAt?: string | null;
+}
+
+interface WaterRow {
+  id: string;
+  amount_ml: number;
+  logged_at: string;
+}
+
+interface VoiceVocabularyRow {
+  id: string;
+  term: string;
+  weight?: number | null;
+  kind?: unknown;
+  language?: unknown;
+  variants?: unknown;
+}
+
+interface VoiceDictionaryRow {
+  id: string;
+  source_lang?: unknown;
+  target_lang?: unknown;
+  phrase: string;
+  translation: string;
+  category?: unknown;
+  updated_at?: string | null;
+  updatedAt?: string | null;
+}
 
 /** What the desktop layer found at the database path before it was opened. */
 interface DbReport {
@@ -84,7 +260,7 @@ export class DatabaseUnreadableError extends Error {
  */
 @Injectable({ providedIn: 'root' })
 export class DbService {
-  private db: any = null;
+  private db: Database | null = null;
   private readonly initialized = signal(false);
   private isBrowser = false;
 
@@ -338,14 +514,15 @@ export class DbService {
 
   async query<T>(sql: string, params: unknown[] = []): Promise<T[]> {
     if (!this.db) return [];
-    return this.db.select(sql, params);
+    return this.db.select<T[]>(sql, params);
   }
   async execute(
     sql: string,
     params: unknown[] = [],
   ): Promise<{ rowsAffected: number; lastInsertId: number }> {
     if (!this.db) return { rowsAffected: 0, lastInsertId: 0 };
-    return this.db.execute(sql, params);
+    const result = await this.db.execute(sql, params);
+    return { rowsAffected: result.rowsAffected, lastInsertId: result.lastInsertId ?? 0 };
   }
 
   // --- localStorage helpers ---
@@ -365,14 +542,34 @@ export class DbService {
   async getSettings(): Promise<AppSettings> {
     if (this.isBrowser) {
       const raw = this.lsGet<Partial<AppSettings>>('settings', {});
+      // Carry-forward used to be stored as on by default. Migrate existing
+      // browser stores once so only an explicit Settings choice turns it on.
+      const migrationKey = 'deepwork_carry_forward_opt_in_v1';
+      let migrated: boolean;
+      try {
+        migrated = localStorage.getItem(migrationKey) === '1';
+      } catch {
+        migrated = true;
+      }
+      if (!migrated) {
+        if (raw.carryForwardTasks === true) {
+          raw.carryForwardTasks = false;
+          this.lsSet('settings', raw);
+        }
+        try {
+          localStorage.setItem(migrationKey, '1');
+        } catch {
+          /* storage unavailable */
+        }
+      }
       // The browser fallback stores the same settings as one JSON object, so it
       // needs the same repair the columns get: a hand-edited store must not be
       // able to hand the reminder a cadence that is not on the menu.
       return repairSettings({ ...DEFAULT_SETTINGS, ...raw });
     }
-    const rows = await this.query<any>('SELECT * FROM settings WHERE id = 1');
+    const rows = await this.query<DbRow>('SELECT * FROM settings WHERE id = 1');
     if (!rows.length) return DEFAULT_SETTINGS;
-    const r = rows[0];
+    const r = rows[0] as unknown as SettingsRow;
     return repairSettings({
       workDuration: r.work_duration ?? DEFAULT_SETTINGS.workDuration,
       shortBreak: r.short_break ?? DEFAULT_SETTINGS.shortBreak,
@@ -463,6 +660,11 @@ export class DbService {
   async saveSettings(s: AppSettings): Promise<void> {
     const merged = { ...DEFAULT_SETTINGS, ...s };
     if (this.isBrowser) {
+      try {
+        localStorage.setItem('deepwork_carry_forward_opt_in_v1', '1');
+      } catch {
+        /* storage unavailable */
+      }
       this.lsSet('settings', merged);
       return;
     }
@@ -522,16 +724,16 @@ export class DbService {
 
   async getTimerState(): Promise<TimerState | null> {
     if (this.isBrowser) return this.lsGet<TimerState | null>('timerState', null);
-    const rows = await this.query<any>('SELECT * FROM timer_state WHERE id = 1');
+    const rows = await this.query<DbRow>('SELECT * FROM timer_state WHERE id = 1');
     if (!rows.length) return null;
-    const r = rows[0];
+    const r = rows[0] as unknown as TimerStateRow;
     return {
       isRunning: !!r.is_running,
       type: r.type ?? 'work',
       remainingSeconds: r.remaining_seconds ?? 0,
-      taskId: r.task_id,
+      taskId: r.task_id ?? null,
       sessionCount: r.session_count ?? 0,
-      startedAt: r.started_at,
+      startedAt: r.started_at ?? null,
       lastActiveDate: r.last_active_date ?? null,
     };
   }
@@ -590,53 +792,62 @@ export class DbService {
       const all = this.lsGet<PomodoroSession[]>('sessions', []);
       return all.filter((s) => s.startedAt >= since);
     }
-    const rows = await this.query<any>(
+    const rows = await this.query<DbRow>(
       `SELECT * FROM sessions WHERE started_at >= $1 ORDER BY started_at ASC`,
       [since],
     );
-    return rows.map((r) => ({
-      id: r.id,
-      taskId: r.task_id,
-      taskTitle: r.task_title ?? null,
-      type: r.type,
-      durationPlanned: r.duration_planned,
-      durationActual: r.duration_actual,
-      startedAt: r.started_at,
-      completedAt: r.completed_at,
-      interrupted: !!r.interrupted,
-    }));
+    return rows.map((row) => {
+      const r = row as unknown as SessionRow;
+      return {
+        id: r.id,
+        taskId: r.task_id,
+        taskTitle: r.task_title ?? null,
+        type: r.type,
+        durationPlanned: r.duration_planned,
+        durationActual: r.duration_actual,
+        startedAt: r.started_at,
+        completedAt: r.completed_at,
+        interrupted: !!r.interrupted,
+      };
+    });
   }
 
   async getAllSessions(): Promise<PomodoroSession[]> {
     if (this.isBrowser) {
       return this.lsGet<PomodoroSession[]>('sessions', []);
     }
-    const rows = await this.query<any>(`SELECT * FROM sessions ORDER BY started_at DESC`);
-    return rows.map((r) => ({
-      id: r.id,
-      taskId: r.task_id,
-      taskTitle: r.task_title ?? null,
-      type: r.type,
-      durationPlanned: r.duration_planned,
-      durationActual: r.duration_actual,
-      startedAt: r.started_at,
-      completedAt: r.completed_at,
-      interrupted: !!r.interrupted,
-    }));
+    const rows = await this.query<DbRow>(`SELECT * FROM sessions ORDER BY started_at DESC`);
+    return rows.map((row) => {
+      const r = row as unknown as SessionRow;
+      return {
+        id: r.id,
+        taskId: r.task_id,
+        taskTitle: r.task_title ?? null,
+        type: r.type,
+        durationPlanned: r.duration_planned,
+        durationActual: r.duration_actual,
+        startedAt: r.started_at,
+        completedAt: r.completed_at,
+        interrupted: !!r.interrupted,
+      };
+    });
   }
 
   // ==================== HABIT METHODS ====================
 
-  async getHabits(): Promise<any[]> {
-    if (this.isBrowser) return this.lsGet<any[]>('habits', []);
-    const rows = await this.query<any>('SELECT * FROM habits ORDER BY created_at ASC');
-    return rows.map((r) => ({
-      id: r.id,
-      name: r.name,
-      icon: r.icon,
-      targetFrequency: r.target_frequency,
-      createdAt: r.created_at,
-    }));
+  async getHabits(): Promise<HabitRecord[]> {
+    if (this.isBrowser) return this.lsGet<HabitRecord[]>('habits', []);
+    const rows = await this.query<DbRow>('SELECT * FROM habits ORDER BY created_at ASC');
+    return rows.map((row) => {
+      const r = row as unknown as HabitRow;
+      return {
+        id: r.id,
+        name: r.name,
+        icon: r.icon,
+        targetFrequency: r.target_frequency,
+        createdAt: r.created_at,
+      };
+    });
   }
 
   async createHabit(habit: {
@@ -647,7 +858,7 @@ export class DbService {
     createdAt: string;
   }): Promise<void> {
     if (this.isBrowser) {
-      const habits = this.lsGet<any[]>('habits', []);
+      const habits = this.lsGet<HabitRecord[]>('habits', []);
       habits.push(habit);
       this.lsSet('habits', habits);
       return;
@@ -660,26 +871,31 @@ export class DbService {
 
   async deleteHabit(id: string): Promise<void> {
     if (this.isBrowser) {
-      const habits = this.lsGet<any[]>('habits', []).filter((h) => h.id !== id);
+      const habits = this.lsGet<HabitRecord[]>('habits', []).filter((h) => h.id !== id);
       this.lsSet('habits', habits);
-      const entries = this.lsGet<any[]>('habitEntries', []).filter((e) => e.habitId !== id);
+      const entries = this.lsGet<HabitEntryRecord[]>('habitEntries', []).filter(
+        (e) => e.habitId !== id,
+      );
       this.lsSet('habitEntries', entries);
       return;
     }
     await this.execute('DELETE FROM habits WHERE id = $1', [id]);
   }
 
-  async getAllHabitEntries(): Promise<any[]> {
+  async getAllHabitEntries(): Promise<HabitEntryRecord[]> {
     if (this.isBrowser) {
-      return this.lsGet<any[]>('habitEntries', []);
+      return this.lsGet<HabitEntryRecord[]>('habitEntries', []);
     }
-    const rows = await this.query<any>('SELECT * FROM habit_entries ORDER BY completed_at ASC');
-    return rows.map((r) => ({ id: r.id, habitId: r.habit_id, completedAt: r.completed_at }));
+    const rows = await this.query<DbRow>('SELECT * FROM habit_entries ORDER BY completed_at ASC');
+    return rows.map((row) => {
+      const r = row as unknown as HabitEntryRow;
+      return { id: r.id, habitId: r.habit_id, completedAt: r.completed_at };
+    });
   }
 
   async addHabitEntry(entry: { id: string; habitId: string; completedAt: string }): Promise<void> {
     if (this.isBrowser) {
-      const entries = this.lsGet<any[]>('habitEntries', []);
+      const entries = this.lsGet<HabitEntryRecord[]>('habitEntries', []);
       entries.push(entry);
       this.lsSet('habitEntries', entries);
       return;
@@ -692,7 +908,7 @@ export class DbService {
 
   async removeHabitEntry(id: string): Promise<void> {
     if (this.isBrowser) {
-      const entries = this.lsGet<any[]>('habitEntries', []).filter((e) => e.id !== id);
+      const entries = this.lsGet<HabitEntryRecord[]>('habitEntries', []).filter((e) => e.id !== id);
       this.lsSet('habitEntries', entries);
       return;
     }
@@ -701,16 +917,19 @@ export class DbService {
 
   // ==================== JOURNAL METHODS ====================
 
-  async getJournalEntries(): Promise<any[]> {
-    if (this.isBrowser) return this.lsGet<any[]>('journal', []);
-    const rows = await this.query<any>('SELECT * FROM journal_entries ORDER BY date DESC');
-    return rows.map((r) => ({
-      id: r.id,
-      date: r.date,
-      content: r.content,
-      createdAt: r.created_at,
-      updatedAt: r.updated_at,
-    }));
+  async getJournalEntries(): Promise<JournalEntryRecord[]> {
+    if (this.isBrowser) return this.lsGet<JournalEntryRecord[]>('journal', []);
+    const rows = await this.query<DbRow>('SELECT * FROM journal_entries ORDER BY date DESC');
+    return rows.map((row) => {
+      const r = row as unknown as JournalRow;
+      return {
+        id: r.id,
+        date: r.date,
+        content: r.content,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+      };
+    });
   }
 
   async saveJournalEntry(entry: {
@@ -721,7 +940,7 @@ export class DbService {
     updatedAt: string;
   }): Promise<void> {
     if (this.isBrowser) {
-      const entries = this.lsGet<any[]>('journal', []);
+      const entries = this.lsGet<JournalEntryRecord[]>('journal', []);
       const idx = entries.findIndex((e) => e.date === entry.date);
       if (idx >= 0) entries[idx] = entry;
       else entries.push(entry);
@@ -737,7 +956,9 @@ export class DbService {
 
   async deleteJournalEntry(date: string): Promise<void> {
     if (this.isBrowser) {
-      const entries = this.lsGet<any[]>('journal', []).filter((e) => e.date !== date);
+      const entries = this.lsGet<JournalEntryRecord[]>('journal', []).filter(
+        (e) => e.date !== date,
+      );
       this.lsSet('journal', entries);
       return;
     }
@@ -748,19 +969,19 @@ export class DbService {
 
   async getTasks(): Promise<Task[]> {
     if (this.isBrowser) return this.lsGet<Task[]>('tasks', []);
-    const rows = await this.query<any>('SELECT * FROM tasks ORDER BY created_at DESC');
-    return rows.map((r) => this.mapTask(r));
+    const rows = await this.query<DbRow>('SELECT * FROM tasks ORDER BY created_at DESC');
+    return rows.map((row) => this.mapTask(row as unknown as TaskRow));
   }
 
   async getTasksByQuadrant(quadrant: string): Promise<Task[]> {
     if (this.isBrowser) {
       return this.lsGet<Task[]>('tasks', []).filter((t) => t.quadrant === quadrant);
     }
-    const rows = await this.query<any>(
+    const rows = await this.query<DbRow>(
       'SELECT * FROM tasks WHERE quadrant = $1 ORDER BY priority ASC',
       [quadrant],
     );
-    return rows.map((r) => this.mapTask(r));
+    return rows.map((row) => this.mapTask(row as unknown as TaskRow));
   }
 
   async createTask(task: Task): Promise<void> {
@@ -865,11 +1086,11 @@ export class DbService {
         (t) => t.title.toLowerCase().includes(q) || t.description.toLowerCase().includes(q),
       );
     }
-    const rows = await this.query<any>(
+    const rows = await this.query<DbRow>(
       'SELECT * FROM tasks WHERE title LIKE $1 OR description LIKE $1 ORDER BY created_at DESC',
       [`%${query}%`],
     );
-    return rows.map((r) => this.mapTask(r));
+    return rows.map((row) => this.mapTask(row as unknown as TaskRow));
   }
 
   // ==================== WATER METHODS ====================
@@ -884,11 +1105,14 @@ export class DbService {
     if (this.isBrowser) {
       return this.readBrowserWater().filter((entry) => entry.loggedAt >= sinceIso);
     }
-    const rows = await this.query<any>(
+    const rows = await this.query<DbRow>(
       'SELECT * FROM water_intake WHERE logged_at >= $1 ORDER BY logged_at ASC',
       [sinceIso],
     );
-    return rows.map((r) => ({ id: r.id, amountMl: r.amount_ml, loggedAt: r.logged_at }));
+    return rows.map((row) => {
+      const r = row as unknown as WaterRow;
+      return { id: r.id, amountMl: r.amount_ml, loggedAt: r.logged_at };
+    });
   }
 
   async addWaterEntry(entry: WaterEntry): Promise<void> {
@@ -909,6 +1133,30 @@ export class DbService {
       return;
     }
     await this.execute('DELETE FROM water_intake WHERE id = $1', [id]);
+  }
+
+  /** Every stored drink (not just today), oldest first, for backup export. */
+  async getAllWaterIntake(): Promise<WaterEntry[]> {
+    if (this.isBrowser) return this.validWaterEntries(this.lsGet<unknown[]>('waterIntake', []));
+    const rows = await this.query<DbRow>('SELECT * FROM water_intake ORDER BY logged_at ASC');
+    return rows.map((row) => {
+      const r = row as unknown as WaterRow;
+      return { id: r.id, amountMl: r.amount_ml, loggedAt: r.logged_at };
+    });
+  }
+
+  /** Replaces the water log (used after a validated backup import). */
+  async replaceWaterIntake(entries: readonly WaterEntry[]): Promise<void> {
+    if (this.isBrowser) {
+      this.writeBrowserWater([...entries]);
+      return;
+    }
+    for (const entry of entries) {
+      await this.execute(
+        'INSERT INTO water_intake (id, amount_ml, logged_at) VALUES ($1, $2, $3)',
+        [entry.id, entry.amountMl, entry.loggedAt],
+      );
+    }
   }
 
   /**
@@ -935,7 +1183,7 @@ export class DbService {
 
   async getGoals(): Promise<Goal[]> {
     if (this.isBrowser) return this.lsGet<Goal[]>('goals', []).map((goal) => this.mapGoal(goal));
-    const rows = await this.query<any>('SELECT * FROM goals ORDER BY created_at DESC');
+    const rows = await this.query<DbRow>('SELECT * FROM goals ORDER BY created_at DESC');
     return rows.map((row) => this.mapGoal(row));
   }
 
@@ -1022,43 +1270,50 @@ export class DbService {
     await this.execute('DELETE FROM goals WHERE id = $1', [id]);
   }
 
-  private mapGoal(row: any): Goal {
-    const frequency =
-      typeof row.frequency === 'string' ? safeJson(row.frequency, {}) : (row.frequency ?? {});
+  private mapGoal(row: Goal | DbRow): Goal {
+    const r = row as Record<string, unknown>;
+    const frequency: Partial<GoalFrequency> =
+      typeof r['frequency'] === 'string'
+        ? safeJson<Partial<GoalFrequency>>(r['frequency'], {})
+        : ((r['frequency'] as Partial<GoalFrequency> | undefined) ?? {});
     const milestones =
-      typeof row.milestones === 'string' ? safeJson(row.milestones, []) : (row.milestones ?? []);
+      typeof r['milestones'] === 'string'
+        ? safeJson<GoalMilestone[]>(r['milestones'], [])
+        : r['milestones'];
     const linkedTaskIds =
-      typeof row.linked_task_ids === 'string'
-        ? safeJson(row.linked_task_ids, [])
-        : (row.linked_task_ids ?? row.linkedTaskIds ?? []);
+      typeof r['linked_task_ids'] === 'string'
+        ? safeJson<string[]>(r['linked_task_ids'], [])
+        : (r['linked_task_ids'] ?? r['linkedTaskIds'] ?? []);
     return {
-      id: row.id,
-      name: row.name,
-      why: row.why ?? '',
-      domain: row.domain === 'personal' ? 'personal' : 'professional',
-      startDate: row.start_date ?? row.startDate,
-      endDate: row.end_date ?? row.endDate,
+      id: r['id'] as string,
+      name: r['name'] as string,
+      why: (r['why'] as string | undefined) ?? '',
+      domain: r['domain'] === 'personal' ? 'personal' : 'professional',
+      startDate: (r['start_date'] ?? r['startDate']) as string,
+      endDate: (r['end_date'] ?? r['endDate']) as string,
       frequency: {
         cadence:
           frequency.cadence === 'daily' || frequency.cadence === 'weekly'
             ? frequency.cadence
             : 'custom',
-        interval: Math.max(1, Math.round(frequency.interval ?? 1)),
-        days: Array.isArray(frequency.days) ? frequency.days : [],
+        interval: Math.max(1, Math.round(Number(frequency.interval ?? 1))),
+        days: Array.isArray(frequency.days) ? frequency.days.map(Number) : [],
         sessionsPerWeek:
           typeof frequency.sessionsPerWeek === 'number' ? frequency.sessionsPerWeek : null,
         note: typeof frequency.note === 'string' ? frequency.note : '',
       },
-      breakdownMethod: row.breakdown_method ?? row.breakdownMethod ?? 'milestones',
-      breakdownNote: row.breakdown_note ?? row.breakdownNote ?? '',
-      milestones: Array.isArray(milestones) ? milestones : [],
-      parentId: row.parent_id ?? row.parentId ?? null,
-      linkedTaskIds: Array.isArray(linkedTaskIds) ? linkedTaskIds : [],
-      focusAlignment: Number(row.focus_alignment ?? row.focusAlignment ?? 0),
-      origin: row.origin === 'extracted' ? 'extracted' : 'manual',
-      createdAt: row.created_at ?? row.createdAt,
-      updatedAt: row.updated_at ?? row.updatedAt ?? row.created_at ?? row.createdAt,
-      completedAt: row.completed_at ?? row.completedAt ?? null,
+      breakdownMethod: (r['breakdown_method'] ??
+        r['breakdownMethod'] ??
+        'milestones') as GoalBreakdownMethod,
+      breakdownNote: (r['breakdown_note'] ?? r['breakdownNote'] ?? '') as string,
+      milestones: Array.isArray(milestones) ? (milestones as GoalMilestone[]) : [],
+      parentId: (r['parent_id'] ?? r['parentId'] ?? null) as string | null,
+      linkedTaskIds: Array.isArray(linkedTaskIds) ? (linkedTaskIds as string[]) : [],
+      focusAlignment: Number(r['focus_alignment'] ?? r['focusAlignment'] ?? 0),
+      origin: r['origin'] === 'extracted' ? 'extracted' : 'manual',
+      createdAt: (r['created_at'] ?? r['createdAt']) as string,
+      updatedAt: (r['updated_at'] ?? r['updatedAt'] ?? r['created_at'] ?? r['createdAt']) as string,
+      completedAt: (r['completed_at'] ?? r['completedAt'] ?? null) as string | null,
     };
   }
 
@@ -1069,16 +1324,19 @@ export class DbService {
     if (this.isBrowser) {
       return this.lsGet<VoiceVocabularyEntry[]>('voice_vocabulary', []);
     }
-    const rows = await this.query<any>('SELECT * FROM voice_vocabulary ORDER BY created_at, id');
-    return rows.map((row) => ({
-      id: row.id,
-      term: row.term,
-      weight: typeof row.weight === 'number' ? Math.min(10, Math.max(1, row.weight)) : 6,
-      kind: this.voiceKindOr(row.kind),
-      language: this.voiceLanguageOr(row.language, 'en'),
-      variants: safeJson<string[]>(typeof row.variants === 'string' ? row.variants : '[]', []),
-      builtIn: false,
-    }));
+    const rows = await this.query<DbRow>('SELECT * FROM voice_vocabulary ORDER BY created_at, id');
+    return rows.map((row) => {
+      const r = row as unknown as VoiceVocabularyRow;
+      return {
+        id: r.id,
+        term: r.term,
+        weight: typeof r.weight === 'number' ? Math.min(10, Math.max(1, r.weight)) : 6,
+        kind: this.voiceKindOr(r.kind),
+        language: this.voiceLanguageOr(r.language, 'en'),
+        variants: safeJson<string[]>(typeof r.variants === 'string' ? r.variants : '[]', []),
+        builtIn: false,
+      };
+    });
   }
 
   /** Replaces the local vocabulary table with the supplied user entries. */
@@ -1161,18 +1419,21 @@ export class DbService {
     if (this.isBrowser) {
       return this.lsGet<VoiceDictionaryCacheRow[]>('voice_dictionary_cache', []);
     }
-    const rows = await this.query<any>(
+    const rows = await this.query<DbRow>(
       'SELECT * FROM voice_dictionary_cache ORDER BY source_lang, target_lang, phrase',
     );
-    return rows.map((row) => ({
-      id: row.id,
-      sourceLang: this.voiceLanguageOr(row.source_lang, 'en'),
-      targetLang: this.voiceLanguageOr(row.target_lang, 'es'),
-      phrase: row.phrase,
-      translation: row.translation,
-      category: this.voiceCategoryOr(row.category),
-      updatedAt: row.updated_at ?? row.updatedAt ?? '',
-    }));
+    return rows.map((row) => {
+      const r = row as unknown as VoiceDictionaryRow;
+      return {
+        id: r.id,
+        sourceLang: this.voiceLanguageOr(r.source_lang, 'en'),
+        targetLang: this.voiceLanguageOr(r.target_lang, 'es'),
+        phrase: r.phrase,
+        translation: r.translation,
+        category: this.voiceCategoryOr(r.category),
+        updatedAt: r.updated_at ?? r.updatedAt ?? '',
+      };
+    });
   }
 
   async clearVoiceDictionaryCache(): Promise<void> {
@@ -1208,116 +1469,6 @@ export class DbService {
       : 'custom';
   }
 
-  // ==================== LOCALISED AI PAYLOADS ====================
-
-  private parseLocalizedRow(row: any): LocalizedPayloadEnvelope | null {
-    if (!row || typeof row !== 'object') return null;
-    const locale: SupportedLocale = isSupportedLocale(row.locale) ? row.locale : DEFAULT_LOCALE;
-    let payload: unknown = row.payload;
-    if (typeof row.payload === 'string') {
-      try {
-        payload = JSON.parse(row.payload);
-      } catch {
-        payload = null;
-      }
-    }
-    const id = typeof row.id === 'string' ? row.id : '';
-    if (!id) return null;
-    return {
-      id,
-      locale,
-      kind: (typeof row.kind === 'string' ? row.kind : 'goal') as LocalizedPayloadEnvelope['kind'],
-      sourceId: typeof row.sourceId === 'string' ? row.sourceId : (row.source_id ?? null),
-      payload,
-      createdAt: typeof row.createdAt === 'string' ? row.createdAt : (row.created_at ?? ''),
-      updatedAt: typeof row.updatedAt === 'string' ? row.updatedAt : (row.updated_at ?? ''),
-    };
-  }
-
-  /** Read locally cached localised AI outputs (optionally filtered). */
-  async listLocalizedOutputs(
-    locale?: SupportedLocale,
-    kind?: LocalizedPayloadEnvelope['kind'],
-  ): Promise<LocalizedPayloadEnvelope[]> {
-    let entries: LocalizedPayloadEnvelope[];
-    if (this.isBrowser) {
-      const raw = this.lsGet<unknown[]>('localized_outputs', []);
-      entries = raw
-        .map((row) => this.parseLocalizedRow(row))
-        .filter((row): row is LocalizedPayloadEnvelope => Boolean(row));
-    } else {
-      const rows = await this.query<any>(
-        'SELECT * FROM localized_outputs ORDER BY updated_at DESC, id ASC',
-      );
-      entries = rows
-        .map((row) => this.parseLocalizedRow(row))
-        .filter((row): row is LocalizedPayloadEnvelope => Boolean(row));
-    }
-    return entries
-      .filter((entry) => (!locale || entry.locale === locale) && (!kind || entry.kind === kind))
-      .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
-  }
-
-  async getLocalizedOutput<T = unknown>(id: string): Promise<LocalizedPayloadEnvelope<T> | null> {
-    if (!id) return null;
-    const all = await this.listLocalizedOutputs();
-    return (
-      (all.find((entry) => entry.id === id) as LocalizedPayloadEnvelope<T> | undefined) ?? null
-    );
-  }
-
-  /** Store a localised structured payload (e.g. goals, breakdown, progress roll-up). */
-  async saveLocalizedOutput<T = unknown>(input: {
-    id?: string;
-    locale: SupportedLocale;
-    kind: LocalizedPayloadEnvelope['kind'];
-    sourceId?: string | null;
-    payload: T;
-  }): Promise<LocalizedPayloadEnvelope<T>> {
-    const locale = isSupportedLocale(input.locale) ? input.locale : DEFAULT_LOCALE;
-    const now = new Date().toISOString();
-    const id = input.id ?? `${input.kind}:${input.sourceId ?? 'payload'}:${locale}`;
-    const existing = await this.getLocalizedOutput<T>(id);
-    const envelope: LocalizedPayloadEnvelope<T> = {
-      id,
-      locale,
-      kind: input.kind,
-      sourceId: input.sourceId ?? null,
-      payload: input.payload,
-      createdAt: existing?.createdAt || now,
-      updatedAt: now,
-    };
-    if (this.isBrowser) {
-      const entries = await this.listLocalizedOutputs();
-      const next = [envelope, ...entries.filter((entry) => entry.id !== id)];
-      this.lsSet('localized_outputs', next);
-      return envelope;
-    }
-    await this.execute(
-      `INSERT OR REPLACE INTO localized_outputs
-         (id, locale, kind, source_id, payload, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [
-        envelope.id,
-        envelope.locale,
-        envelope.kind,
-        envelope.sourceId,
-        JSON.stringify(envelope.payload),
-        envelope.createdAt,
-        envelope.updatedAt,
-      ],
-    );
-    return envelope;
-  }
-
-  async clearLocalizedOutputs(): Promise<void> {
-    if (this.isBrowser) {
-      this.lsSet('localized_outputs', []);
-      return;
-    }
-    await this.execute('DELETE FROM localized_outputs');
-  }
-
   // ==================== APP STATE (non-relational) ====================
 
   /**
@@ -1337,7 +1488,24 @@ export class DbService {
 
   // ==================== BACKUP / RESTORE ====================
 
-  async exportAll(): Promise<any> {
+  /**
+   * Copies the current state aside before a destructive import.
+   *
+   * Desktop: the SQLite backup command writes the same timestamped copy the
+   * launch guard uses. Browser: the JSON snapshot goes into localStorage under
+   * one reserved key so the latest pre-import state can always be recovered.
+   */
+  async createSafetyBackup(): Promise<string | null> {
+    if (this.isBrowser) {
+      const snapshot = await this.exportAll();
+      this.lsSet('pre_import_backup', snapshot);
+      return 'localStorage:deepwork_pre_import_backup';
+    }
+    const { invoke } = await import('@tauri-apps/api/core');
+    return invoke<string | null>('db_backup', { note: 'pre-import' });
+  }
+
+  async exportAll(): Promise<DeepWorkBackup> {
     const [
       sessions,
       tasks,
@@ -1353,7 +1521,7 @@ export class DbService {
       dailyBreakdown,
       progressState,
       voiceState,
-      localizedOutputs,
+      waterIntake,
     ] = await Promise.all([
       this.getAllSessions(),
       this.getTasks(),
@@ -1369,7 +1537,7 @@ export class DbService {
       this.getAppState('daily_breakdown', { sessions: {} }),
       this.getAppState('progress_state', null),
       this.getAppState('voice_state', null),
-      this.listLocalizedOutputs(),
+      this.getAllWaterIntake(),
     ]);
     return {
       version: 1,
@@ -1388,18 +1556,21 @@ export class DbService {
       dailyBreakdown,
       progressState,
       voiceState,
-      localizedOutputs,
+      waterIntake,
+      standingReminders: this.readStoredStandingReminders(),
     };
   }
 
   async clearAllData(): Promise<void> {
+    this.removeStoredStandingReminders();
+    this.lsSet('state_schedule_days', {});
+    this.lsSet('state_schedule_prefs', null);
     this.lsSet('state_goal_plan_done', { doneIds: [] });
     this.lsSet('state_daily_breakdown', { sessions: {} });
     this.lsSet('state_progress_state', null);
     this.lsSet('state_voice_state', null);
     this.lsSet('voice_vocabulary', []);
     this.lsSet('voice_dictionary_cache', []);
-    this.lsSet('localized_outputs', []);
     if (this.isBrowser) {
       this.lsSet('sessions', []);
       this.lsSet('tasks', []);
@@ -1408,10 +1579,10 @@ export class DbService {
       this.lsSet('journal', []);
       this.lsSet('timerState', null);
       this.lsSet('goals', []);
+      this.lsSet('waterIntake', []);
       return;
     }
     // Delete children before parents to respect foreign keys
-    await this.execute('DELETE FROM localized_outputs');
     await this.execute('DELETE FROM voice_vocabulary');
     await this.execute('DELETE FROM voice_dictionary_cache');
     await this.execute('DELETE FROM goals');
@@ -1420,12 +1591,49 @@ export class DbService {
     await this.execute('DELETE FROM sessions');
     await this.execute('DELETE FROM tasks');
     await this.execute('DELETE FROM journal_entries');
+    await this.execute('DELETE FROM water_intake');
     await this.execute(
       'UPDATE timer_state SET is_running = 0, type = "work", remaining_seconds = 0, task_id = NULL, session_count = 0, started_at = NULL WHERE id = 1',
     );
   }
 
-  async importBackup(data: any): Promise<void> {
+  /**
+   * Replaces local data with a validated backup.
+   *
+   * A safety copy is written before anything is cleared, and the previous
+   * in-memory snapshot is reapplied if writing the new data fails midway so an
+   * interrupted import does not leave the user with half a store.
+   */
+  async importBackup(data: unknown): Promise<string | null> {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('Invalid DeepWork backup.');
+    }
+    const safetyBackup = await this.createSafetyBackup();
+    const previous = await this.exportAll();
+    try {
+      await this.applyBackup(data as Partial<DeepWorkBackup>);
+      return safetyBackup;
+    } catch (error) {
+      try {
+        await this.applyBackup(previous);
+      } catch (rollbackError) {
+        // Never hide a failed rollback: the store may be partly replaced, and
+        // the safety backup is the recovery path the user needs to know about.
+        const originalMessage = error instanceof Error ? error.message : String(error);
+        const rollbackMessage =
+          rollbackError instanceof Error ? rollbackError.message : String(rollbackError);
+        throw new Error(
+          `Backup import failed (${originalMessage}) and restoring the previous data also failed (${rollbackMessage}). ` +
+            `A pre-import safety backup was saved at ${safetyBackup ?? 'an unavailable location'}; ` +
+            'restart DeepWork and restore from that backup before changing more data.',
+          { cause: rollbackError },
+        );
+      }
+      throw error;
+    }
+  }
+
+  private async applyBackup(data: Partial<DeepWorkBackup>): Promise<void> {
     await this.clearAllData();
     // Tasks first so session foreign keys resolve
     for (const t of data.tasks ?? []) {
@@ -1471,18 +1679,68 @@ export class DbService {
     if (data.voiceState) {
       await this.setAppState('voice_state', data.voiceState);
     }
-    if (Array.isArray(data.localizedOutputs)) {
-      for (const entry of data.localizedOutputs) {
-        if (!entry || typeof entry !== 'object' || typeof entry.id !== 'string') continue;
-        if (!isSupportedLocale(entry.locale)) continue;
-        await this.saveLocalizedOutput({
-          id: entry.id,
-          locale: entry.locale,
-          kind: entry.kind ?? 'goal',
-          sourceId: entry.sourceId ?? null,
-          payload: entry.payload,
-        });
-      }
+    await this.replaceWaterIntake(this.validWaterEntries(data.waterIntake));
+    this.writeStoredStandingReminders(this.validStandingReminders(data.standingReminders));
+  }
+
+  private validWaterEntries(value: unknown): WaterEntry[] {
+    if (!Array.isArray(value)) return [];
+    const seen = new Set<string>();
+    const entries: WaterEntry[] = [];
+    for (const raw of value) {
+      if (!raw || typeof raw !== 'object') continue;
+      const record = raw as Record<string, unknown>;
+      const id = typeof record['id'] === 'string' ? record['id'].trim() : '';
+      const amountMl =
+        typeof record['amountMl'] === 'number' ? sanitiseAmount(record['amountMl']) : 0;
+      const loggedAtRaw = record['loggedAt'];
+      const loggedAt =
+        typeof loggedAtRaw === 'string' && Number.isFinite(Date.parse(loggedAtRaw))
+          ? new Date(loggedAtRaw).toISOString()
+          : null;
+      if (!id || amountMl <= 0 || !loggedAt || seen.has(id)) continue;
+      seen.add(id);
+      entries.push({ id, amountMl, loggedAt });
+    }
+    return entries.sort((a, b) => a.loggedAt.localeCompare(b.loggedAt));
+  }
+
+  private validStandingReminders(value: unknown): StandingReminder[] {
+    if (!Array.isArray(value)) return [];
+    const seen = new Set<string>();
+    const reminders: StandingReminder[] = [];
+    for (const raw of value) {
+      const parsed = parseReminder(raw);
+      if (!parsed || seen.has(parsed.id)) continue;
+      seen.add(parsed.id);
+      reminders.push(parsed);
+    }
+    return reminders;
+  }
+
+  private readStoredStandingReminders(): StandingReminder[] {
+    try {
+      const raw = globalThis.localStorage?.getItem(REMINDERS_STORAGE_KEY);
+      if (!raw) return [];
+      return this.validStandingReminders(JSON.parse(raw));
+    } catch {
+      return [];
+    }
+  }
+
+  private writeStoredStandingReminders(reminders: readonly StandingReminder[]): void {
+    try {
+      globalThis.localStorage?.setItem(REMINDERS_STORAGE_KEY, JSON.stringify(reminders));
+    } catch {
+      // Best effort, matching ReminderService's own persistence.
+    }
+  }
+
+  private removeStoredStandingReminders(): void {
+    try {
+      globalThis.localStorage?.removeItem(REMINDERS_STORAGE_KEY);
+    } catch {
+      // Storage can be unavailable in locked-down environments.
     }
   }
 
@@ -1511,29 +1769,38 @@ export class DbService {
     return ordered;
   }
 
-  private parseRecurrence(value: unknown): any {
+  private parseRecurrence(value: unknown): RecurrenceConfig | null {
     if (!value) return null;
-    if (typeof value === 'string') return JSON.parse(value);
-    return value;
+    if (typeof value === 'string') return safeJson<RecurrenceConfig | null>(value, null);
+    return value as RecurrenceConfig;
   }
 
-  private mapTask(r: any): Task {
+  private mapTask(r: TaskRow): Task {
     return {
       id: r.id,
       title: r.title,
       description: r.description ?? '',
-      priority: r.priority ?? 3,
-      status: r.status ?? 'todo',
-      quadrant: r.quadrant ?? null,
+      priority: (r.priority ?? 3) as Task['priority'],
+      status: (r.status ?? 'todo') as TaskStatus,
+      quadrant: (r.quadrant ?? null) as TaskQuadrant | null,
       deadline: r.deadline ?? null,
-      tags: typeof r.tags === 'string' ? JSON.parse(r.tags) : (r.tags ?? []),
+      tags:
+        typeof r.tags === 'string'
+          ? safeJson<string[]>(r.tags, [])
+          : Array.isArray(r.tags)
+            ? (r.tags as string[])
+            : [],
       recurrence: this.parseRecurrence(r.recurrence),
       todayOrder: r.today_order ?? r.todayOrder ?? null,
       todayOrderDate: r.today_order_date ?? r.todayOrderDate ?? null,
-      createdAt: r.created_at ?? r.createdAt,
-      completedAt: r.completed_at ?? r.completedAt ?? null,
-      updatedAt:
-        r.updated_at ?? r.updatedAt ?? r.completed_at ?? r.created_at ?? r.createdAt ?? null,
+      createdAt: (r.created_at ?? r.createdAt ?? '') as string,
+      completedAt: (r.completed_at ?? r.completedAt ?? null) as string | null,
+      updatedAt: (r.updated_at ??
+        r.updatedAt ??
+        r.completed_at ??
+        r.created_at ??
+        r.createdAt ??
+        undefined) as string | undefined,
     };
   }
 }

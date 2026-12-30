@@ -1,8 +1,15 @@
 # Feature Specification: A task's own date decides the day it belongs to
 
 **Feature branch**: `version3.0`
-**Status**: Implemented
+**Status**: Implemented (today-membership rule updated by `specs/024-task-history-and-carry-forward`)
 **Created**: 2026-09-28
+
+> **Updated 2026-12-26:** the date rule (deadline when present, otherwise the
+> day written) is unchanged, but whether open past work also appears on today is
+> now decided by the _Carry forward unfinished tasks_ setting. With it on, every
+> unfinished task from an earlier day appears on today and keeps its own date and
+> status; with it off, only tasks dated today (or pinned _Add to Today_) do. No
+> past task is auto-closed. See `specs/024-task-history-and-carry-forward`.
 
 ## Summary
 

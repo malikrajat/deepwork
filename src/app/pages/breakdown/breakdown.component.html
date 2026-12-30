@@ -1,0 +1,671 @@
+<app-page-header
+  [eyebrow]="i18n.t('pages.breakdown.eyebrow', 'DeepWork focus')"
+  [title]="i18n.t('pages.breakdown.title', 'Breakdown & schedule')"
+  [subtitle]="i18n.t('pages.breakdown.quickSubtitle')"
+>
+  <div class="header-stats">
+    <div class="stat-pill">
+      <span class="stat-value">{{ planResult().plans.length }}</span>
+      <span class="stat-label">{{ i18n.t('pages.breakdown.header.goalPlans') }}</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-value">{{ planResult().sessionCount }}</span>
+      <span class="stat-label">{{ i18n.t('pages.breakdown.header.focusBlocks') }}</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-value">{{ formatMinutes(planResult().scheduledMinutes) }}</span>
+      <span class="stat-label">{{ i18n.t('pages.breakdown.header.protectedTime') }}</span>
+    </div>
+    <a class="btn btn-primary" routerLink="/goals">
+      <app-icon name="target" [size]="15" />
+      {{ i18n.t('pages.breakdown.header.goals') }}
+    </a>
+  </div>
+</app-page-header>
+
+<nav class="process-flow" [attr.aria-label]="i18n.t('pages.breakdown.flow.aria')">
+  <a class="flow-step" routerLink="/goals">
+    <span class="flow-number">1</span>
+    <span class="flow-copy">
+      <strong>{{ i18n.t('pages.breakdown.flow.goals') }}</strong>
+      <small>{{ i18n.t('pages.breakdown.flow.goalsHint') }}</small>
+    </span>
+  </a>
+  <span class="flow-arrow" aria-hidden="true">→</span>
+  <span class="flow-step current" aria-current="step">
+    <span class="flow-number">2</span>
+    <span class="flow-copy">
+      <strong>{{ i18n.t('pages.breakdown.flow.breakdown') }}</strong>
+      <small>{{ i18n.t('pages.breakdown.flow.breakdownHint') }}</small>
+    </span>
+  </span>
+  <span class="flow-arrow" aria-hidden="true">→</span>
+  <a class="flow-step" routerLink="/calendar">
+    <span class="flow-number">3</span>
+    <span class="flow-copy">
+      <strong>{{ i18n.t('pages.breakdown.flow.schedule') }}</strong>
+      <small>{{ i18n.t('pages.breakdown.flow.scheduleHint') }}</small>
+    </span>
+  </a>
+</nav>
+
+@if (notice()) {
+  <p class="notice" role="status">{{ notice() }}</p>
+}
+
+@if (loading()) {
+  <p class="loading" role="status">{{ i18n.t('pages.breakdown.loading') }}</p>
+} @else {
+  @if (rows().length > 0) {
+    <section class="panel plan-picker" aria-labelledby="plan-picker-title">
+      <div class="plan-picker-copy">
+        <label id="plan-picker-title" class="plan-picker-title" for="breakdown-goal-picker">
+          {{ i18n.t('pages.breakdown.picker.label') }}
+        </label>
+        <p class="field-hint">{{ i18n.t('pages.breakdown.picker.help') }}</p>
+      </div>
+      <select
+        id="breakdown-goal-picker"
+        class="field-input"
+        [value]="selectedGoalId() ?? ''"
+        (change)="onGoalPickerChange($event)"
+      >
+        <option value="" [selected]="selectedGoalId() === null">
+          {{ i18n.t('pages.breakdown.picker.all') }}
+        </option>
+        @for (row of rows(); track row.plan.goal.id) {
+          <option [value]="row.plan.goal.id" [selected]="row.plan.goal.id === selectedGoalId()">
+            {{ row.plan.goal.name }}
+          </option>
+        }
+      </select>
+    </section>
+  }
+
+  @if (visibleRows().length === 0) {
+    <div class="empty animate-fade-in-delay-1">
+      <span class="empty-icon" aria-hidden="true">
+        <app-icon name="tasks" [size]="30" />
+      </span>
+      <h2>{{ i18n.t('pages.breakdown.empty.title') }}</h2>
+      <p>{{ i18n.t('pages.breakdown.empty.bodyShort') }}</p>
+      <div class="empty-actions">
+        <a class="btn btn-primary" routerLink="/goals">
+          <app-icon name="target" [size]="15" />
+          {{ i18n.t('pages.breakdown.empty.action') }}
+        </a>
+      </div>
+    </div>
+  } @else {
+    <div class="plan-list">
+      @for (row of visibleRows(); track row.plan.goal.id) {
+        <article
+          class="plan-card"
+          [class.child-plan]="row.depth > 0"
+          [style.--plan-depth]="row.depth"
+          [attr.aria-labelledby]="'plan-title-' + row.plan.goal.id"
+        >
+          <header class="plan-head">
+            <div class="plan-heading">
+              <div class="badge-row">
+                <span [class]="'plan-chip status-' + row.plan.chip.key">
+                  <span class="chip-shape" aria-hidden="true"></span>{{ row.plan.chip.label }}
+                </span>
+                @if (isSuggested(row.plan.goal.id)) {
+                  <span class="origin-badge">{{
+                    i18n.t('pages.breakdown.plan.badges.suggested')
+                  }}</span>
+                }
+                <span class="strategy-badge">{{ breakdownLabel(row.plan.strategy) }}</span>
+              </div>
+              <h2 class="plan-title" [id]="'plan-title-' + row.plan.goal.id">
+                {{ row.plan.goal.name }}
+              </h2>
+              <p class="plan-desc">{{ row.plan.chip.description }}</p>
+            </div>
+            <dl class="plan-meta">
+              <div class="meta-item">
+                <dt>{{ i18n.t('pages.breakdown.plan.meta.dates') }}</dt>
+                <dd>{{ row.plan.goal.startDate }} → {{ row.plan.goal.endDate }}</dd>
+              </div>
+              <div class="meta-item">
+                <dt>{{ i18n.t('pages.breakdown.plan.meta.checkIn') }}</dt>
+                <dd>{{ frequencyLabel(row.plan.goal.frequency) }}</dd>
+              </div>
+              @if (row.plan.parentGoalName) {
+                <div class="meta-item">
+                  <dt>{{ i18n.t('pages.breakdown.plan.meta.partOf') }}</dt>
+                  <dd>{{ row.plan.parentGoalName }}</dd>
+                </div>
+              }
+            </dl>
+          </header>
+
+          <div class="plan-progress">
+            <div class="progress-line">
+              <span>{{
+                i18n.t('pages.breakdown.plan.progress', {
+                  done: row.plan.doneLeafCount,
+                  total: row.plan.leafCount,
+                })
+              }}</span>
+              <span>{{
+                i18n.t('pages.breakdown.plan.progressMeta', {
+                  sessions: row.plan.sessionCount,
+                  time: formatMinutes(row.plan.scheduledMinutes),
+                  percent: row.plan.progressPercent,
+                })
+              }}</span>
+            </div>
+            <progress
+              class="progress-bar"
+              max="100"
+              [value]="row.plan.progressPercent"
+              [attr.aria-label]="
+                i18n.t('pages.breakdown.plan.progressAria', { name: row.plan.goal.name })
+              "
+            ></progress>
+          </div>
+
+          <div class="roots">
+            @if (row.plan.roots.length === 0) {
+              <div class="plan-empty-steps">
+                <p class="empty-note">{{ i18n.t('pages.breakdown.plan.noSteps') }}</p>
+                <a class="btn" routerLink="/goals" [queryParams]="{ goalId: row.plan.goal.id }">
+                  <app-icon name="edit" [size]="14" />
+                  {{ i18n.t('pages.breakdown.plan.footer.editInGoals') }}
+                </a>
+              </div>
+            }
+            @for (item of row.plan.roots; track item.id) {
+              <details
+                class="plan-node"
+                [class.node-milestone]="item.kind === 'milestone'"
+                [class.is-done]="item.done"
+                [class.is-conflict]="item.chip.key === 'blocked'"
+              >
+                <summary class="node-summary">
+                  <span class="node-caret" aria-hidden="true">
+                    <app-icon name="chevron-down" [size]="14" />
+                  </span>
+                  <span class="node-main">
+                    <span class="node-title-row">
+                      <span class="node-kind">
+                        {{
+                          item.kind === 'milestone'
+                            ? i18n.t('pages.breakdown.plan.kind.milestone')
+                            : i18n.t('pages.breakdown.plan.kind.action')
+                        }}
+                      </span>
+                      <span class="node-name">{{ item.name }}</span>
+                    </span>
+                    <span class="node-sub">
+                      <span>{{ item.startDate }} → {{ item.endDate }}</span>
+                      @if (item.kind === 'milestone') {
+                        <span aria-hidden="true">·</span>
+                        <span>{{
+                          i18n.t('pages.breakdown.plan.childTasks', {
+                            count: item.children.length,
+                          })
+                        }}</span>
+                      } @else if (item.sessions.length > 0) {
+                        <span aria-hidden="true">·</span>
+                        <span>{{ sessionSummary(item) }}</span>
+                      }
+                    </span>
+                  </span>
+                  <span class="node-side">
+                    <span class="node-progress">{{ item.doneCount }}/{{ item.totalCount }}</span>
+                    <span [class]="'plan-chip status-' + item.chip.key">
+                      <span class="chip-shape" aria-hidden="true"></span>{{ item.chip.label }}
+                    </span>
+                  </span>
+                </summary>
+
+                <div class="node-body">
+                  <p class="node-note">{{ item.chip.description }}</p>
+
+                  @if (item.kind === 'milestone') {
+                    @if (item.children.length > 0) {
+                      <ul class="child-list">
+                        @for (child of item.children; track child.id) {
+                          <li>
+                            <details class="child-node" [class.is-done]="child.done">
+                              <summary class="child-summary">
+                                <span class="node-caret" aria-hidden="true">
+                                  <app-icon name="chevron-down" [size]="12" />
+                                </span>
+                                <span class="child-main">
+                                  <span class="child-name">{{ child.name }}</span>
+                                  <span class="child-sub">
+                                    {{ child.startDate }} → {{ child.endDate }}
+                                  </span>
+                                </span>
+                                <span class="child-side">
+                                  @if (child.sessions[0]; as session) {
+                                    <span class="session-pill">
+                                      {{ session.date }} · {{ formatRange(session) }}
+                                    </span>
+                                  } @else {
+                                    <span class="session-pill session-missing">{{
+                                      i18n.t('pages.breakdown.plan.noFreeSlot')
+                                    }}</span>
+                                  }
+                                  <span [class]="'plan-chip status-' + child.chip.key">
+                                    <span class="chip-shape" aria-hidden="true"></span
+                                    >{{ child.chip.label }}
+                                  </span>
+                                </span>
+                              </summary>
+                              <div class="child-body">
+                                <p class="node-note">{{ child.chip.description }}</p>
+                                <p class="detail-line">
+                                  <strong>{{ i18n.t('pages.breakdown.fields.when') }}</strong>
+                                  {{ child.startDate }} → {{ child.endDate }}
+                                </p>
+                                <p class="detail-line">
+                                  <strong>{{ i18n.t('pages.breakdown.fields.scheduled') }}</strong>
+                                  @if (child.sessions[0]; as session) {
+                                    {{ session.date }} · {{ formatRange(session) }}
+                                  } @else {
+                                    {{ i18n.t('pages.breakdown.plan.noFreeSlot') }}
+                                  }
+                                </p>
+                                @if (child.dependencyNames.length > 0) {
+                                  <p class="detail-line">
+                                    <strong>{{ i18n.t('pages.breakdown.fields.after') }}</strong>
+                                    {{ child.dependencyNames.join(', ') }}
+                                  </p>
+                                }
+                                @if (child.issues.length > 0) {
+                                  <ul class="issue-list compact">
+                                    @for (issue of child.issues; track issue.code + issue.message) {
+                                      <li class="issue" [attr.data-severity]="issue.severity">
+                                        <p class="issue-message">{{ issue.message }}</p>
+                                        <p class="issue-suggestion">{{ issue.suggestion }}</p>
+                                      </li>
+                                    }
+                                  </ul>
+                                }
+                                <div class="node-actions">
+                                  <button
+                                    type="button"
+                                    class="btn btn-sm"
+                                    [attr.aria-label]="childActionAria(child.name, child.done)"
+                                    (click)="toggleItem(row.plan.goal, child)"
+                                  >
+                                    <app-icon [name]="child.done ? 'reset' : 'check'" [size]="14" />
+                                    {{ childActionLabel(child.done) }}
+                                  </button>
+                                </div>
+                              </div>
+                            </details>
+                          </li>
+                        }
+                      </ul>
+                    }
+                    <div class="node-actions">
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        [attr.aria-label]="
+                          item.done
+                            ? i18n.t('pages.breakdown.plan.milestoneActions.reopenAria', {
+                                name: item.name,
+                              })
+                            : i18n.t('pages.breakdown.plan.milestoneActions.markDoneAria', {
+                                name: item.name,
+                              })
+                        "
+                        (click)="toggleItem(row.plan.goal, item)"
+                      >
+                        <app-icon [name]="item.done ? 'reset' : 'check'" [size]="14" />
+                        {{
+                          item.done
+                            ? i18n.t('pages.breakdown.plan.milestoneActions.reopen')
+                            : i18n.t('pages.breakdown.plan.milestoneActions.markDone')
+                        }}
+                      </button>
+                    </div>
+                  } @else {
+                    <p class="detail-line">
+                      <strong>{{ i18n.t('pages.breakdown.fields.when') }}</strong>
+                      {{ item.startDate }} → {{ item.endDate }}
+                    </p>
+                    <p class="detail-line">
+                      <strong>{{ i18n.t('pages.breakdown.fields.scheduled') }}</strong>
+                      @if (item.sessions[0]; as session) {
+                        {{ session.date }} · {{ formatRange(session) }}
+                      } @else {
+                        {{ i18n.t('pages.breakdown.plan.noFreeSlot') }}
+                      }
+                    </p>
+                    @if (item.dependencyNames.length > 0) {
+                      <p class="detail-line">
+                        <strong>{{ i18n.t('pages.breakdown.fields.after') }}</strong>
+                        {{ item.dependencyNames.join(', ') }}
+                      </p>
+                    }
+                    @if (item.issues.length > 0) {
+                      <ul class="issue-list compact">
+                        @for (issue of item.issues; track issue.code + issue.message) {
+                          <li class="issue" [attr.data-severity]="issue.severity">
+                            <p class="issue-message">{{ issue.message }}</p>
+                            <p class="issue-suggestion">{{ issue.suggestion }}</p>
+                          </li>
+                        }
+                      </ul>
+                    }
+                    <div class="node-actions">
+                      <button
+                        type="button"
+                        class="btn btn-sm"
+                        [attr.aria-label]="
+                          item.done
+                            ? i18n.t('pages.breakdown.plan.actionActions.reopenAria', {
+                                name: item.name,
+                              })
+                            : i18n.t('pages.breakdown.plan.actionActions.markDoneAria', {
+                                name: item.name,
+                              })
+                        "
+                        (click)="toggleItem(row.plan.goal, item)"
+                      >
+                        <app-icon [name]="item.done ? 'reset' : 'check'" [size]="14" />
+                        {{
+                          item.done
+                            ? i18n.t('pages.breakdown.plan.actionActions.reopen')
+                            : i18n.t('pages.breakdown.plan.actionActions.markDone')
+                        }}
+                      </button>
+                    </div>
+                  }
+                </div>
+              </details>
+            }
+          </div>
+
+          <footer class="plan-actions">
+            @if (isSuggested(row.plan.goal.id)) {
+              <button
+                type="button"
+                class="btn btn-primary"
+                [attr.aria-label]="
+                  i18n.t('pages.breakdown.plan.footer.trackAria', {
+                    name: row.plan.goal.name,
+                  })
+                "
+                (click)="trackGoal(row.plan.goal)"
+              >
+                <app-icon name="plus" [size]="15" />
+                {{ i18n.t('pages.breakdown.plan.footer.track') }}
+              </button>
+              <span class="footer-note">{{
+                i18n.t('pages.breakdown.plan.footer.previewNote')
+              }}</span>
+            } @else {
+              <span class="tracked-state">
+                <app-icon name="check" [size]="14" />
+                {{ i18n.t('pages.breakdown.plan.footer.tracked') }}
+              </span>
+            }
+            <a class="btn" routerLink="/goals" [queryParams]="{ goalId: row.plan.goal.id }">
+              <app-icon name="edit" [size]="14" />
+              {{ i18n.t('pages.breakdown.plan.footer.editInGoals') }}
+            </a>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+
+  <!-- Today's focus steps -->
+  <section class="daily-breakdown" aria-labelledby="daily-breakdown-title">
+    <details class="daily-disclosure" [open]="daily().sprints.length > 0">
+      <summary class="daily-summary">
+        <span class="daily-summary-copy">
+          <span class="daily-eyebrow">{{
+            i18n.t('pages.breakdown.daily.eyebrow', { date: daily().date })
+          }}</span>
+          <strong class="daily-title" id="daily-breakdown-title">
+            {{ i18n.t('pages.breakdown.daily.quickTitle') }}
+          </strong>
+          <small>{{ i18n.t('pages.breakdown.daily.quickDescription') }}</small>
+        </span>
+        <span class="daily-summary-count">
+          {{
+            i18n.t('pages.breakdown.daily.count', {
+              count: daily().totalCount,
+              minutes: formatMinutes(daily().estimatedMinutes),
+            })
+          }}
+        </span>
+      </summary>
+
+      <div class="daily-body">
+        @if (daily().sprints.length === 0) {
+          <p class="daily-empty">{{ i18n.t('pages.breakdown.daily.emptyShort') }}</p>
+        } @else {
+          <dl class="daily-stats">
+            <div class="daily-stat">
+              <dt>{{ i18n.t('pages.breakdown.daily.estimated') }}</dt>
+              <dd>{{ formatMinutes(daily().estimatedMinutes) }}</dd>
+            </div>
+            <div class="daily-stat">
+              <dt>{{ i18n.t('pages.breakdown.daily.actual') }}</dt>
+              <dd>{{ formatMinutes(daily().actualMinutes) }}</dd>
+            </div>
+            <div class="daily-stat">
+              <dt>{{ i18n.t('pages.breakdown.daily.progress') }}</dt>
+              <dd>{{ daily().doneCount }}/{{ daily().totalCount }}</dd>
+            </div>
+          </dl>
+
+          @if (daily().issues.length > 0) {
+            <details class="daily-validation has-issues" open>
+              <summary>
+                <span class="disclosure-title">{{
+                  i18n.t('pages.breakdown.daily.validationTitle')
+                }}</span>
+                <span class="disclosure-meta">{{ dailyIssueSummary() }}</span>
+              </summary>
+              <ul class="issue-list daily-issue-list">
+                @for (issue of daily().issues; track issue.code + issue.message) {
+                  <li class="issue" [attr.data-severity]="issue.severity">
+                    <p class="issue-message">{{ issue.message }}</p>
+                    <p class="issue-suggestion">{{ issue.suggestion }}</p>
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+
+          <div class="daily-sprints">
+            @for (sprint of daily().sprints; track sprint.parentId) {
+              <details
+                class="daily-sprint"
+                [class.is-completed]="sprint.completed"
+                [class.is-selected]="selectedSprintId() === sprint.parentId"
+                [attr.data-quadrant]="sprint.quadrant"
+                [open]="isDailySprintOpen(sprint)"
+                (toggle)="onDailySprintToggle(sprint, $event)"
+              >
+                <summary
+                  class="daily-sprint-summary"
+                  (click)="onDailySprintSummaryClick(sprint, $event)"
+                >
+                  <span class="node-caret" aria-hidden="true">
+                    <app-icon name="chevron-down" [size]="14" />
+                  </span>
+                  <span class="sprint-main">
+                    <span class="sprint-title-row">
+                      <span class="matrix-badge">{{ quadrantLabel(sprint.quadrant) }}</span>
+                      <span class="sprint-title">{{ sprint.title }}</span>
+                    </span>
+                    <span class="sprint-sub">
+                      <span>{{
+                        i18n.t('pages.breakdown.daily.microTasks', { count: sprint.totalCount })
+                      }}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{{
+                        i18n.t('pages.breakdown.daily.estimatedValue', {
+                          minutes: formatMinutes(sprint.estimatedMinutes),
+                        })
+                      }}</span>
+                    </span>
+                  </span>
+                  <span class="node-side">
+                    <span class="node-progress"
+                      >{{ sprint.doneCount }}/{{ sprint.totalCount }}</span
+                    >
+                    <span [class]="'daily-chip status-' + sprint.status.toLowerCase()">
+                      <span class="chip-shape" aria-hidden="true"></span
+                      >{{ dailyChipLabel(sprint.status) }}
+                    </span>
+                  </span>
+                </summary>
+
+                <div class="daily-sprint-body">
+                  @if (sprint.issues.length > 0) {
+                    <ul class="issue-list compact">
+                      @for (issue of sprint.issues; track issue.code + issue.message) {
+                        <li class="issue" [attr.data-severity]="issue.severity">
+                          <p class="issue-message">{{ issue.message }}</p>
+                        </li>
+                      }
+                    </ul>
+                  }
+                  <ol class="daily-step-list">
+                    @for (step of sprint.sessions; track step.sessionId) {
+                      <li
+                        class="daily-step"
+                        [class.is-selected]="selectedSessionId() === step.sessionId"
+                        [class.is-completed]="step.status === 'COMPLETED'"
+                        [attr.data-status]="step.status"
+                      >
+                        <div class="daily-step-head">
+                          <div class="daily-step-title">
+                            <span class="step-index">{{
+                              i18n.t('pages.breakdown.daily.step.index', {
+                                number: step.stepNumber,
+                                count: step.stepCount,
+                              })
+                            }}</span>
+                            <span class="step-name">{{ step.title }}</span>
+                          </div>
+                          <div class="daily-step-side">
+                            <span class="marker-pill">
+                              {{ formatClock(step.startMin) }} → {{ formatClock(step.endMin) }}
+                            </span>
+                            <span [class]="'daily-chip status-' + step.status.toLowerCase()">
+                              <span class="chip-shape" aria-hidden="true"></span
+                              >{{ dailyChipLabel(step.status) }}
+                            </span>
+                          </div>
+                        </div>
+
+                        @if (step.status !== 'COMPLETED') {
+                          @if (step.dependsOn.length > 0) {
+                            <p class="step-dependency">
+                              {{ i18n.t('pages.breakdown.daily.step.waitForPrevious') }}
+                            </p>
+                          }
+                          <div class="daily-step-edit">
+                            <label class="actual-input">
+                              <span>{{ i18n.t('pages.breakdown.daily.step.actual') }}</span>
+                              <input
+                                type="number"
+                                min="0"
+                                max="1440"
+                                step="1"
+                                [value]="step.actualMinutes"
+                                [attr.aria-label]="
+                                  i18n.t('pages.breakdown.daily.step.actualAria', {
+                                    title: step.title,
+                                  })
+                                "
+                                (change)="updateDailyActual(step, $event)"
+                              />
+                              <span>{{ i18n.t('pages.breakdown.daily.step.minutes') }}</span>
+                            </label>
+                            <div class="node-actions">
+                              @if (step.status === 'TODO') {
+                                <button
+                                  type="button"
+                                  class="btn btn-sm btn-primary"
+                                  [attr.aria-label]="
+                                    i18n.t('pages.breakdown.daily.step.startAria', {
+                                      title: step.title,
+                                    })
+                                  "
+                                  (click)="startDailySession(sprint, step)"
+                                >
+                                  {{ i18n.t('pages.breakdown.daily.step.start') }}
+                                </button>
+                              }
+                              <button
+                                type="button"
+                                class="btn btn-sm"
+                                [attr.aria-label]="
+                                  i18n.t('pages.breakdown.daily.step.completeAria', {
+                                    title: step.title,
+                                  })
+                                "
+                                (click)="completeDailySession(sprint, step)"
+                              >
+                                <app-icon name="check" [size]="14" />
+                                {{ i18n.t('pages.breakdown.daily.step.complete') }}
+                              </button>
+                            </div>
+                          </div>
+                          @if (step.issues.length > 0) {
+                            <ul class="daily-step-issues">
+                              @for (issue of step.issues; track issue.code + issue.message) {
+                                <li [attr.data-severity]="issue.severity">
+                                  {{ issue.message }}
+                                </li>
+                              }
+                            </ul>
+                          }
+                        } @else {
+                          <div class="daily-step-completed-meta">
+                            <span>{{
+                              i18n.t('pages.breakdown.daily.step.completedActual', {
+                                minutes: step.actualMinutes,
+                              })
+                            }}</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{{
+                              i18n.t('pages.breakdown.daily.step.completedEstimated', {
+                                minutes: step.estimatedMinutes,
+                              })
+                            }}</span>
+                          </div>
+                          <div class="node-actions">
+                            <button
+                              type="button"
+                              class="btn btn-sm"
+                              [attr.aria-label]="
+                                i18n.t('pages.breakdown.daily.step.reopenAria', {
+                                  title: step.title,
+                                })
+                              "
+                              (click)="reopenDailySession(sprint, step)"
+                            >
+                              <app-icon name="reset" [size]="14" />
+                              {{ i18n.t('pages.breakdown.daily.step.reopen') }}
+                            </button>
+                          </div>
+                        }
+                      </li>
+                    }
+                  </ol>
+                </div>
+              </details>
+            }
+          </div>
+        }
+      </div>
+    </details>
+  </section>
+}

@@ -60,6 +60,51 @@ function makeSession(overrides: Partial<PomodoroSession> = {}): PomodoroSession 
   };
 }
 
+describe('time report: localization', () => {
+  it('localizes formatting, period labels, cadence names and insights', () => {
+    const de = timePeriodFor('week', NOW, null, null, null, 'de-DE');
+    expect(de.label).toBe('Diese Woche');
+    expect(de.description).toBe('in den letzten sieben Tagen');
+    expect(de.bucketHeader).toBe('Tag');
+    expect(de.bucketHeaderLower).toBe('Tag');
+    expect(formatDuration(2 * 3600 + 15 * 60, 'de-DE')).toBe('2 Std. 15 Min.');
+    expect(formatDuration(30, 'fr-FR')).toBe('<1 min');
+    expect(formatDayLabel('2026-10-05', 'de-DE')).toContain('Okt');
+    expect(formatDayLabel('2026-10-05', 'fr-FR')).toContain('oct');
+
+    const sessions = [
+      makeSession({ taskTitle: 'Code review', startedAt: at(12) }),
+      makeSession({ taskTitle: 'Code review', startedAt: at(13) }),
+      makeSession({ taskTitle: 'Code review', startedAt: at(14) }),
+    ];
+    const report = buildTimeReport({
+      sessions,
+      tasks: [],
+      period: 'month',
+      now: NOW,
+      locale: 'de-DE',
+    });
+    expect(report.period.label).toBe('Dieser Monat');
+    expect(report.groups[0].cadenceLabel).toBe('Wiederholt sich täglich');
+    expect(report.insights[0]).toContain('Der Großteil dieses Zeitraums');
+    expect(report.insights[0]).toContain('wiederholt sich täglich');
+    expect(report.insights[1]).toContain('wiederkehrende Arbeit');
+
+    const untasked = buildTimeReport({
+      sessions: [makeSession({ taskTitle: null, startedAt: at(12) })],
+      tasks: [],
+      period: 'month',
+      now: NOW,
+      locale: 'fr-FR',
+    });
+    expect(untasked.groups[0].title).toBe('Concentration sans tâche');
+    expect(untasked.groups[0].cadenceLabel).toBe('Lié à aucune tâche');
+    expect(timePeriodFor('custom', NOW, null, '2026-10-01', '2026-10-10', 'fr-FR').label).toBe(
+      'Période personnalisée',
+    );
+  });
+});
+
 describe('time report: formatting', () => {
   it('reads a duration in the units a person uses', () => {
     expect(formatDuration(0)).toBe('0m');

@@ -1,0 +1,45 @@
+@if (speech.available) {
+  <button
+    type="button"
+    class="mic"
+    [class.listening]="active()"
+    [class.starting]="starting()"
+    [class.blocked]="blocked()"
+    [class.has-label]="label()"
+    [attr.aria-pressed]="active()"
+    [attr.aria-label]="buttonLabel()"
+    [title]="buttonLabel()"
+    (mousedown)="keepFocus($event)"
+    (click)="toggle()"
+  >
+    <span class="mic-icon" aria-hidden="true">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect x="9" y="2" width="6" height="11" rx="3" />
+        <path d="M5 10a7 7 0 0 0 14 0" />
+        <line x1="12" y1="19" x2="12" y2="22" />
+        <line x1="8" y1="22" x2="16" y2="22" />
+      </svg>
+      @if (active()) {
+        <span class="mic-pulse"></span>
+      }
+    </span>
+    @if (label()) {
+      <span class="mic-label">{{
+        listeningNow()
+          ? i18n.t('components.voice.mic.panelStop')
+          : starting()
+            ? i18n.t('components.voice.mic.panelWaiting')
+            : label()
+      }}</span>
+    }
+  </button>
+}

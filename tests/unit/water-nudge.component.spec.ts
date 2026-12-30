@@ -20,7 +20,7 @@ function makeNudge(overrides: Partial<WaterNudge> = {}): WaterNudge {
     title: 'Drink water — 500 ml',
     body: 'Time for 500 ml. Today: 1.5 L of 2 L.',
     quote: 'Small sips, all day. That is the whole trick.',
-    // The ordinary reminder: the card is the surface, so the window comes up.
+    // The ordinary reminder: the card waits inside the app.
     surfaceWindow: true,
     ...overrides,
   };
@@ -31,10 +31,7 @@ describe('WaterNudgeComponent', () => {
   let nudge: WritableSignal<WaterNudge | null>;
   let miniMode: WritableSignal<boolean>;
   const answerNudge = vi.fn(async () => undefined);
-  const ui = {
-    surfaceForNudge: vi.fn(async () => undefined),
-    releaseNudgeSurface: vi.fn(async () => undefined),
-  };
+  const ui = {};
 
   function mount(): ComponentFixture<WaterNudgeComponent> {
     TestBed.resetTestingModule();
@@ -64,8 +61,6 @@ describe('WaterNudgeComponent', () => {
     nudge = signal<WaterNudge | null>(null);
     miniMode = signal(false);
     answerNudge.mockClear();
-    ui.surfaceForNudge.mockClear();
-    ui.releaseNudgeSurface.mockClear();
     fixture = mount();
   });
 
@@ -125,46 +120,9 @@ describe('WaterNudgeComponent', () => {
     expect(card()).toBeNull();
   });
 
-  it('asks the window to come forward while the card is up, and back after', async () => {
+  it('shows the reminder in the full window without asking for any window action', async () => {
     await show(makeNudge());
-    expect(ui.surfaceForNudge).toHaveBeenCalledTimes(1);
-    expect(ui.releaseNudgeSurface).not.toHaveBeenCalled();
-
-    await show(null);
-    expect(ui.releaseNudgeSurface).toHaveBeenCalledTimes(1);
-  });
-
-  it('leaves the window where it is when the question lives on the notification', async () => {
-    // The mini widget with answers on the toast: the card is hidden anyway, so
-    // surfacing the window would move the user's work for nothing — and closing
-    // the question must not hand back a surface that was never taken.
-    miniMode.set(true);
-    fixture.detectChanges();
-
-    await show(makeNudge({ surfaceWindow: false }));
-
-    expect(card()).toBeNull();
-    expect(ui.surfaceForNudge).not.toHaveBeenCalled();
-
-    await show(null);
-    expect(ui.releaseNudgeSurface).not.toHaveBeenCalled();
-  });
-
-  it('takes the window back up when a desktop question turns out to be unanswerable', async () => {
-    // The service raises the nudge for the notification first, and flips this
-    // flag if the post could not carry the buttons. The card is the fallback, so
-    // the window has to come up after all — and go back down when it is answered.
-    miniMode.set(true);
-    fixture.detectChanges();
-
-    await show(makeNudge({ surfaceWindow: false }));
-    expect(ui.surfaceForNudge).not.toHaveBeenCalled();
-
-    await show(makeNudge({ id: 2, surfaceWindow: true }));
-    expect(ui.surfaceForNudge).toHaveBeenCalledTimes(1);
-
-    await show(null);
-    expect(ui.releaseNudgeSurface).toHaveBeenCalledTimes(1);
+    expect(card()).not.toBeNull();
   });
 
   it('stays out of the way while the window is the mini widget', async () => {
@@ -174,8 +132,5 @@ describe('WaterNudgeComponent', () => {
     await show(makeNudge());
 
     expect(card()).toBeNull();
-    // It still asks the window to expand — the question is on its way, it just
-    // has no room to be asked inside a 136x76 widget.
-    expect(ui.surfaceForNudge).toHaveBeenCalledTimes(1);
   });
 });

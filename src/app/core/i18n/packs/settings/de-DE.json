@@ -1,0 +1,182 @@
+{
+  "pages": {
+    "settings": {
+      "eyebrow": "Anpassen",
+      "title": "Einstellungen",
+      "subtitle": "Timer, Erinnerungen, Wohlbefinden und alles, was auf diesem Gerät gespeichert ist",
+      "searchPlaceholder": "Einstellungen durchsuchen…",
+      "searchAria": "Einstellungen durchsuchen",
+      "clearSearchAria": "Suche in den Einstellungen leeren",
+      "jumpAria": "Einstellungen nach Gruppe filtern",
+      "noResultsTitle": "Keine Einstellung passt zu „{query}“.",
+      "noResultsHint": "Versuchen Sie ein kürzeres Wort – „Timer“, „Wasser“, „Ton“ oder „Daten“.",
+      "clearSearch": "Suche leeren",
+      "groups": {
+        "all": "Alle",
+        "timer": "Timer",
+        "tasks": "Aufgaben",
+        "notifications": "Benachrichtigungen",
+        "water": "Wassererinnerung",
+        "movement": "Aufstehen & Gehen",
+        "appearance": "Darstellung",
+        "quiet": "Fokus & Ruhe",
+        "reminders": "Erinnerungen",
+        "data": "Daten",
+        "shortcuts": "Tastenkürzel",
+        "appBehaviour": "App-Verhalten"
+      },
+      "timer": {
+        "focusDuration": "Fokusdauer",
+        "shortBreak": "Kurze Pause",
+        "longBreak": "Lange Pause",
+        "sessionsUntilLongBreak": "Sitzungen bis zur langen Pause",
+        "minutesValue": "{minutes} Min."
+      },
+      "tasks": {
+        "carryForward": "Offene Aufgaben mitnehmen",
+        "carryForwardNote": "An: Aufgaben im Status „Zu erledigen“ und „In Bearbeitung“ aus früheren Tagen bleiben auf der heutigen Liste, bis Sie sie abschließen. Aus: Heute werden nur die heutigen Aufgaben angezeigt. In beiden Fällen bleibt jede Aufgabe an ihrem eigenen Tag und ihr Status unverändert – der Verlauf wird nie umgeschrieben."
+      },
+      "notifications": {
+        "sound": "Ton",
+        "soundOptions": {
+          "bell": "Glocke",
+          "chime": "Glockenspiel",
+          "ding": "Ding",
+          "none": "Keine"
+        },
+        "preview": "Vorschau",
+        "repeatEvery": "Erinnerung wiederholen alle",
+        "secondsValue": "{seconds} Sek.",
+        "alertShake": "Wackeln beim Alarm",
+        "alertShakeNote": "Wie lange das Mini-Widget bei jeder Wiederholung einer abgeschlossenen Sitzung wackelt – lange genug, um den Ton zu überdauern."
+      },
+      "water": {
+        "remindToDrink": "Ans Trinken erinnern",
+        "remindNote": "Ein Zitat und eine Frage während Ihrer Arbeitszeit, mit Ihrem Benachrichtigungston – nur Ja oder Jetzt nicht schließt sie.",
+        "test": "Testen",
+        "hoursFrom": "Arbeitszeit von",
+        "hoursTo": "Arbeitszeit bis",
+        "every": "Erinnern alle",
+        "everyNote": "Alle Viertelstunde bis alle drei Stunden – nichts einzutippen.",
+        "minutesOption": "{minutes} Min.",
+        "drinkCountsAs": "Ein Getränk zählt als",
+        "drinkNote": "Ein Schluck mit 30 ml bis zu einer vollen Flasche mit 1 l.",
+        "dailyTarget": "Tagesziel",
+        "whileMinimised": "Im minimierten Zustand",
+        "whileMinimisedNote": "Über die Benachrichtigung fragen und das Mini-Widget unverändert lassen. Wo eine Benachrichtigung die beiden Antworten nicht mitführen kann, wird das Getränk stattdessen für Sie gezählt.",
+        "setupOffers": "Einrichtungsangebote",
+        "showAgain": "Erneut anzeigen"
+      },
+      "movement": {
+        "remindToMove": "Ans Bewegen erinnern",
+        "remindNote": "Ein Zitat und ein zweiminütiger Spaziergang während Ihrer Arbeitszeit, mit Ihrem Benachrichtigungston – nur Ich stehe auf oder Später schließt sie, und der Ton wiederholt sich, bis eines davon passiert.",
+        "test": "Testen",
+        "hoursFrom": "Arbeitszeit von",
+        "hoursTo": "Arbeitszeit bis",
+        "every": "Erinnern alle",
+        "everyNote": "Alle zwanzig Minuten bis alle zwei Stunden – nichts einzutippen.",
+        "whyTitle": "Warum es hilft",
+        "setupOffers": "Einrichtungsangebote",
+        "showAgain": "Erneut anzeigen",
+        "why0": "Eine Stunde Sitzen macht den Rücken steif und verengt die Aufmerksamkeit. Zwei Minuten Gehen lösen beides.",
+        "why1": "Der Schreibtisch ist nicht das Problem. Still sitzen zu bleiben ist es. Ein kurzer Spaziergang unterbricht die Bewegungslosigkeit.",
+        "why2": "Ein Spaziergang ist keine Pause von der Arbeit. Er macht den nächsten Block erst möglich.",
+        "why3": "Stehen Sie auf, rollen Sie die Schultern, gehen Sie zum Fenster. Die nächste Stunde fällt von dort leichter.",
+        "why4": "Bewegung ist die günstigste Hilfe gegen einen verspannten Rücken, müde Augen und einen flauen Nachmittag.",
+        "why5": "Zwei Minuten weg vom Bildschirm kaufen Ihnen eine Stunde Fokus zurück.",
+        "why6": "Ihr Körper ist gebaut, um sich zwischen Aufgaben zu bewegen, nicht um bis zum Mittag in einer Position zu verharren.",
+        "why7": "Gehen Sie zuerst, setzen Sie sich dann zur Arbeit. Die Reihenfolge zählt mehr als die Strecke.",
+        "minutesOption": "{minutes} Min."
+      },
+      "appearance": {
+        "theme": "Design",
+        "system": "System (Automatisch)",
+        "light": "Hell",
+        "dark": "Dunkel"
+      },
+      "reminders": {
+        "startupLabel": "Erinnern, mit dem Computer zu starten",
+        "startupBody": "Ein paar kurze Erinnerungen pro Tag, solange DeepWork nicht für den Start bei der Anmeldung eingestellt ist. Hört von selbst auf, sobald es aktiviert ist.",
+        "pinLabel": "Erinnern, DeepWork an die Taskleiste anzuheften",
+        "pinBody": "Drei kurze Erinnerungen pro Tag, solange DeepWork nicht angeheftet ist. Wählen Sie Ja, und Windows fragt nach der Bestätigung – oder öffnet die App-Liste, in der Windows das entscheidet.",
+        "pinUnsupported": "Dieser Desktop meldet keine angeheftete App, also gibt es nichts zu prüfen.",
+        "pinWindowsManual": "Windows erlaubt einer App hier nicht, sich selbst anzuheften; Ja öffnet die App-Liste, damit Sie mit der rechten Maustaste auf DeepWork klicken und „An Taskleiste anheften“ wählen können.",
+        "pinPinned": "DeepWork ist jetzt angeheftet, daher ist diese Erinnerung bereits aus.",
+        "firstSetup": "Ersteinrichtung",
+        "firstSetupNote": "Die Einführung – mit dem Computer starten, an die Taskleiste anheften, Systemtray und Mini-Widget – wird einmal angezeigt. Dies holt sie zurück, genau wie bei einer Neuinstallation.",
+        "showSetup": "Einrichtung anzeigen",
+        "soundMuted": "Erinnerungston ist stummgeschaltet",
+        "soundMutedNote": "Bis {until}. Die Karten erscheinen weiterhin; nur der Ton ist aus.",
+        "turnSoundOn": "Ton wieder einschalten"
+      },
+      "data": {
+        "exportAll": "Alle Daten exportieren",
+        "exportJson": "JSON exportieren",
+        "importData": "Daten importieren",
+        "import": "Importieren",
+        "safetyBackup": "Eine Sicherungskopie Ihrer bisherigen Daten wurde unter {path} gespeichert."
+      },
+      "shortcuts": {
+        "startPause": "Timer starten/pausieren",
+        "toggleFocus": "Fokusmodus umschalten",
+        "quietPanel": "Pause-/Stumm-/Fokusleiste",
+        "quickAdd": "Aufgabe schnell hinzufügen",
+        "navigatePages": "Seiten wechseln",
+        "exitFocus": "Fokus beenden / schließen",
+        "shortcutChip": "Kürzel"
+      },
+      "setupOffer": {
+        "notSent": "Wird nicht gesendet, solange diese Erinnerung an ist.",
+        "optedOut": "Sie haben „Nicht mehr fragen“ gewählt. Sie können Angebote jederzeit wieder einschalten.",
+        "waiting": "Wartet auf das nächste Arbeitsfenster.",
+        "next": "Nächstes Angebot: {when}"
+      },
+      "validation": {
+        "minWork": "Mindestens 5 Minuten",
+        "maxWork": "Höchstens 90 Minuten",
+        "minShortBreak": "Mindestens 1 Minute",
+        "maxShortBreak": "Höchstens 30 Minuten",
+        "minLongBreak": "Mindestens 5 Minuten",
+        "maxLongBreak": "Höchstens 60 Minuten",
+        "minSessions": "Mindestens 2 Sitzungen",
+        "maxSessions": "Höchstens 8 Sitzungen",
+        "minRepeat": "Mindestens 30 Sekunden",
+        "maxRepeat": "Höchstens 5 Minuten"
+      },
+      "import": {
+        "invalidJson": "Diese Datei ist kein gültiges JSON.",
+        "invalidFile": "Ungültige DeepWork-Exportdatei.",
+        "replaceTitle": "Ihre Daten ersetzen?",
+        "replaceConfirm": "Daten ersetzen",
+        "replaceCancel": "Aktuelle Daten behalten",
+        "successTitle": "Import abgeschlossen",
+        "successBody": "Alle Daten wurden aus der Sicherung wiederhergestellt.",
+        "failedTitle": "Import fehlgeschlagen",
+        "failedFallback": "Die Sicherung konnte nicht importiert werden. Ihre vorhandenen Daten wurden behalten.",
+        "backup": {
+          "errors": {
+            "notObject": "Die Datei ist kein DeepWork-Backup-Objekt.",
+            "noVersion": "Das Backup hat keine gültige Schema-Version.",
+            "newerVersion": "Dieses Backup verwendet Schema-Version {version}, neuer als diese Version unterstützt ({supported}). Aktualisieren Sie DeepWork, bevor Sie es importieren.",
+            "missingCollections": "Das Backup enthält keine Aufgaben- oder Sitzungsliste.",
+            "listField": "„{key}“ muss eine Liste sein.",
+            "objectField": "„{key}“ muss ein Objekt sein."
+          },
+          "summary": {
+            "tasks": "{count, plural, =1 {1 Aufgabe} other {# Aufgaben}}",
+            "sessions": "{count, plural, =1 {1 Sitzung} other {# Sitzungen}}",
+            "habits": "{count, plural, =1 {1 Gewohnheit} other {# Gewohnheiten}}",
+            "journal": "{count, plural, =1 {1 Tagebucheintrag} other {# Tagebucheinträge}}",
+            "goals": "{count, plural, =1 {1 Ziel} other {# Ziele}}",
+            "waterIntake": "{count, plural, =1 {1 Wassereintrag} other {# Wassereinträge}}",
+            "standingReminders": "{count, plural, =1 {1 stehende Erinnerung} other {# stehende Erinnerungen}}",
+            "settings": "App-Einstellungen",
+            "body": "Dieses Backup enthält {items}. Der Import ersetzt alle aktuellen DeepWork-Daten auf diesem Gerät. Zuerst wird eine Sicherungskopie Ihrer aktuellen Daten gespeichert."
+          }
+        }
+      },
+      "soundBackOnTitle": "Ton ist wieder an",
+      "soundBackOnBody": "Erinnerungen klingen wieder, wenn sie eintreffen."
+    }
+  }
+}

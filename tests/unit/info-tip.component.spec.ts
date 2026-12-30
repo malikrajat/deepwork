@@ -1,14 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { ElementRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
 import { InfoTipComponent } from '../../src/app/shared/components/info-tip/info-tip.component';
+import { readComponent } from './component-source.helper';
 
-const SOURCE = resolve(
-  __dirname,
-  '../../src/app/shared/components/info-tip/info-tip.component.ts'
-);
+const SOURCE = () => readComponent('src/app/shared/components/info-tip/info-tip.component.ts');
 
 /**
  * The education affordance for "always on top", "start with system" and the mini
@@ -34,8 +30,7 @@ describe('InfoTipComponent', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  const clickOn = (target: Node) =>
-    tip.onDocumentClick({ target } as unknown as MouseEvent);
+  const clickOn = (target: Node) => tip.onDocumentClick({ target } as unknown as MouseEvent);
 
   it('starts collapsed', () => {
     expect(tip.open()).toBe(false);
@@ -98,14 +93,14 @@ describe('InfoTipComponent', () => {
   // ── Template contract ─────────────────────────────────────────────────────
 
   it('exposes the trigger state to assistive technology', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('[attr.aria-expanded]="open()"');
     expect(src).toContain('aria-label');
     expect(src).toContain('type="button"');
   });
 
   it('renders the explanation and an optional hint as a labelled dialog', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('role="dialog"');
     expect(src).toContain('info-popover-title');
     expect(src).toContain('info-popover-body');
@@ -113,7 +108,7 @@ describe('InfoTipComponent', () => {
   });
 
   it('closes on Escape and on an outside click', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('document:keydown.escape');
     expect(src).toContain('document:click');
   });
@@ -122,8 +117,8 @@ describe('InfoTipComponent', () => {
     // The dashboard's App Behaviour card starts at the content column's left
     // edge. A popover anchored to the button's right edge ran back under the
     // sidebar, where the content column's `overflow-x: hidden` cut it off.
-    const src = readFileSync(SOURCE, 'utf8');
-    expect(src).toContain('left: 0; right: auto');
-    expect(src).not.toContain('right: 0; z-index: 60');
+    const src = SOURCE();
+    expect(src).toMatch(/left:\s*0;\s*right:\s*auto/);
+    expect(src).not.toMatch(/right:\s*0;\s*z-index:\s*60/);
   });
 });

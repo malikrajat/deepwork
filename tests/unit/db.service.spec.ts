@@ -4,6 +4,9 @@ import { DEFAULT_SETTINGS } from '../../src/app/core/models/settings.model';
 import { Task } from '../../src/app/core/models/task.model';
 import { PomodoroSession } from '../../src/app/core/models/session.model';
 import { Goal } from '../../src/app/core/models/goal.model';
+import { REMINDERS_STORAGE_KEY } from '../../src/app/core/constants/reminder.constants';
+import { StandingReminder } from '../../src/app/core/models/reminder.model';
+import { WaterEntry } from '../../src/app/core/models/water.model';
 
 // All tests run in browser/localStorage fallback mode (no Tauri plugin available).
 
@@ -96,7 +99,11 @@ describe('DbService (browser/localStorage mode)', () => {
 
   it('saveSettings() / getSettings() roundtrip', async () => {
     await db.init();
-    const custom = { ...DEFAULT_SETTINGS, workDuration: 3000, notificationSound: 'chime' };
+    const custom = {
+      ...DEFAULT_SETTINGS,
+      workDuration: 3000,
+      notificationSound: 'chime' as const,
+    };
     await db.saveSettings(custom);
     const loaded = await db.getSettings();
     expect(loaded.workDuration).toBe(3000);
@@ -196,10 +203,13 @@ describe('DbService (browser/localStorage mode)', () => {
     expect(s.movementIntervalMinutes).toBe(45);
   });
 
-  it('round-trips the carry-forward choice, and defaults it to on', async () => {
+  it('round-trips the carry-forward choice, and defaults it to off', async () => {
     await db.init();
-    // Nothing stored yet: the app carries unfinished work forward, as it always
-    // did — the switch is how a user asks for the other behaviour.
+    // Nothing stored yet: carrying yesterday's unfinished work onto today is an
+    // explicit opt-in, so the app starts with it off.
+    expect((await db.getSettings()).carryForwardTasks).toBe(false);
+
+    await db.saveSettings({ ...DEFAULT_SETTINGS, carryForwardTasks: true });
     expect((await db.getSettings()).carryForwardTasks).toBe(true);
 
     await db.saveSettings({ ...DEFAULT_SETTINGS, carryForwardTasks: false });
@@ -212,6 +222,19 @@ describe('DbService (browser/localStorage mode)', () => {
       JSON.stringify({ ...DEFAULT_SETTINGS, carryForwardTasks: 'nope' }),
     );
     expect((await db.getSettings()).carryForwardTasks).toBe(DEFAULT_SETTINGS.carryForwardTasks);
+  });
+
+  it('migrates an old browser store that carried the previous on-by-default value', async () => {
+    await db.init();
+    localStorage.setItem(
+      'deepwork_settings',
+      JSON.stringify({ ...DEFAULT_SETTINGS, carryForwardTasks: true }),
+    );
+
+    expect((await db.getSettings()).carryForwardTasks).toBe(false);
+    // The correction is one-time: an explicit choice saved afterwards survives.
+    await db.saveSettings({ ...DEFAULT_SETTINGS, carryForwardTasks: true });
+    expect((await db.getSettings()).carryForwardTasks).toBe(true);
   });
 
   // ── Water ─────────────────────────────────────────────────────────────
@@ -376,6 +399,7 @@ describe('DbService (browser/localStorage mode)', () => {
       taskId: null,
       sessionCount: 2,
       startedAt: null,
+      lastActiveDate: null,
     };
     await db.saveTimerState(state);
     const loaded = await db.getTimerState();
@@ -658,8 +682,8 @@ describe('DbService (browser/localStorage mode)', () => {
           id: 'vocab:1',
           term: 'Aurora',
           weight: 7,
-          kind: 'project',
-          language: 'en',
+          kind: 'project' as const,
+          language: 'en' as const,
           variants: [],
           builtIn: false,
         },
@@ -716,5 +740,159 @@ describe('DbService (browser/localStorage mode)', () => {
     await db.clearAllData();
     await db.importBackup({ goals: [] });
     expect(await db.getAppState('voice_state', 'missing')).toBeNull();
+  });
+
+  it('exports, restores and clears water intake and standing reminders', async () => {
+    await db.init();
+    const water: WaterEntry[] = [
+      { id: 'w1', amountMl: 250, loggedAt: '2026-12-24T08:00:00.000Z' },
+      { id: 'w2', amountMl: 500, loggedAt: '2026-12-26T09:30:00.000Z' },
+    ];
+    localStorage.setItem('deepwork_waterIntake', JSON.stringify(water));
+    const reminders: StandingReminder[] = [
+      {
+        id: 'r1',
+        title: 'Presentation',
+        note: 'Room 4',
+        dueAt: '2026-12-26T15:00:00.000Z',
+        rhythm: 'insistent',
+        status: 'scheduled',
+        createdAt: '2026-12-26T08:00:00.000Z',
+        fireCount: 0,
+        lastRangAt: null,
+        snoozes: 0,
+        finishedAt: null,
+      },
+    ];
+    localStorage.setItem(REMINDERS_STORAGE_KEY, JSON.stringify(reminders));
+
+    const backup = await db.exportAll();
+    expect(backup.waterIntake).toEqual(water);
+    expect(backup.standingReminders).toEqual(reminders);
+
+    await db.clearAllData();
+    expect(await db.getAllWaterIntake()).toEqual([]);
+    expect(localStorage.getItem(REMINDERS_STORAGE_KEY)).toBeNull();
+
+    await db.importBackup(backup);
+    // Older days inside the backup survive the browser store round-trip.
+    expect(await db.getAllWaterIntake()).toEqual(water);
+    expect(JSON.parse(localStorage.getItem(REMINDERS_STORAGE_KEY) ?? '[]')).toEqual(reminders);
+
+    // Older backups without the new keys leave both stores cleared.
+    localStorage.setItem('deepwork_waterIntake', JSON.stringify(water));
+    localStorage.setItem(REMINDERS_STORAGE_KEY, JSON.stringify(reminders));
+    await db.importBackup({ version: 1, goals: [] });
+    expect(await db.getAllWaterIntake()).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(REMINDERS_STORAGE_KEY) ?? '[]')).toEqual([]);
+  });
+
+  it('sanitises imported water entries and reminders', async () => {
+    await db.init();
+    await db.importBackup({
+      version: 1,
+      tasks: [],
+      waterIntake: [
+        null,
+        { id: 'bad-amount', amountMl: -5, loggedAt: '2026-12-26T09:00:00.000Z' },
+        { id: 'bad-date', amountMl: 200, loggedAt: 'not a date' },
+        { id: 'w2', amountMl: 300, loggedAt: '2026-12-26T10:00:00.000Z' },
+        { id: 'w1', amountMl: 200, loggedAt: '2026-12-26T08:00:00.000Z' },
+        { id: 'w2', amountMl: 999, loggedAt: '2026-12-26T11:00:00.000Z' },
+      ],
+      standingReminders: [
+        { id: '', title: 'ignored' },
+        {
+          id: 'r1',
+          title: 'Call',
+          note: '',
+          dueAt: '2026-12-26T15:00:00.000Z',
+          rhythm: 'steady',
+          status: 'scheduled',
+          createdAt: '2026-12-26T08:00:00.000Z',
+          fireCount: 0,
+          lastRangAt: null,
+          snoozes: 0,
+          finishedAt: null,
+        },
+        {
+          id: 'r1',
+          title: 'Duplicate',
+          note: '',
+          dueAt: '2026-12-26T16:00:00.000Z',
+          rhythm: 'steady',
+          status: 'scheduled',
+          createdAt: '2026-12-26T08:00:00.000Z',
+          fireCount: 0,
+          lastRangAt: null,
+          snoozes: 0,
+          finishedAt: null,
+        },
+      ],
+    });
+    expect(await db.getAllWaterIntake()).toEqual([
+      { id: 'w1', amountMl: 200, loggedAt: '2026-12-26T08:00:00.000Z' },
+      { id: 'w2', amountMl: 300, loggedAt: '2026-12-26T10:00:00.000Z' },
+    ]);
+    const stored = JSON.parse(localStorage.getItem(REMINDERS_STORAGE_KEY) ?? '[]');
+    expect(stored).toHaveLength(1);
+    expect(stored[0].title).toBe('Call');
+  });
+
+  it('writes a safety backup before import, and rolls back a failed import', async () => {
+    await db.init();
+    await db.createTask(makeTask({ id: 'keep-me', title: 'Keep me' }));
+    await db.setAppState('goal_plan_done', { doneIds: ['kept'] });
+
+    const safety = await db.importBackup({
+      version: 1,
+      tasks: [makeTask({ id: 'new-task', title: 'New task' })],
+    });
+    expect(safety).toBe('localStorage:deepwork_pre_import_backup');
+    expect((await db.getTasks()).map((task) => task.id)).toEqual(['new-task']);
+    const snapshot = JSON.parse(localStorage.getItem('deepwork_pre_import_backup') ?? '{}');
+    expect(snapshot.tasks.map((task: Task) => task.id)).toEqual(['keep-me']);
+
+    // A failure while writing the replacement restores the previous state.
+    await db.clearAllData();
+    await db.createTask(makeTask({ id: 'keep-me', title: 'Keep me' }));
+    const createTask = vi.spyOn(db, 'createTask').mockRejectedValueOnce(new Error('disk full'));
+    await expect(
+      db.importBackup({ version: 1, tasks: [makeTask({ id: 'new-task', title: 'New task' })] }),
+    ).rejects.toThrow('disk full');
+    createTask.mockRestore();
+    expect((await db.getTasks()).map((task) => task.id)).toEqual(['keep-me']);
+    expect(await db.getAppState('goal_plan_done', null)).toEqual({ doneIds: [] });
+
+    await expect(db.importBackup(null)).rejects.toThrow('Invalid DeepWork backup.');
+  });
+
+  it('clears schedule app state with a data reset and reports a failed rollback', async () => {
+    await db.init();
+    await db.setAppState('schedule_days', {
+      '2026-12-26': { date: '2026-12-26', entries: [], updatedAt: '2026-12-26T08:00:00.000Z' },
+    });
+    await db.setAppState('schedule_prefs', { dayStart: 600, dayEnd: 1020 });
+
+    await db.clearAllData();
+
+    expect(await db.getAppState('schedule_days', null)).toEqual({});
+    expect(await db.getAppState('schedule_prefs', 'missing')).toBeNull();
+
+    const internals = db as unknown as { applyBackup(data: unknown): Promise<void> };
+    const original = internals.applyBackup.bind(db);
+    let calls = 0;
+    internals.applyBackup = async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('disk full');
+      throw new Error('rollback failed');
+    };
+    try {
+      await expect(db.importBackup({ version: 1, tasks: [] })).rejects.toThrow(
+        /Backup import failed \(disk full\) and restoring the previous data also failed \(rollback failed\).*localStorage:deepwork_pre_import_backup/s,
+      );
+    } finally {
+      internals.applyBackup = original;
+    }
   });
 });

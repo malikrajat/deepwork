@@ -8,10 +8,11 @@ import type {
   NativeVoiceTranscribeRequest,
   VoiceCacheStats,
 } from '../models/voice.model';
+import { isDesktopRuntime } from '../utils/platform.util';
 
 /** True when this page is inside the packaged Tauri desktop app. */
 export function inTauriRuntime(): boolean {
-  return typeof globalThis !== 'undefined' && '__TAURI_INTERNALS__' in globalThis;
+  return isDesktopRuntime();
 }
 
 /**

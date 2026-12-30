@@ -1,0 +1,89 @@
+{
+  "pages": {
+    "journal": {
+      "eyebrow": "Réfléchir",
+      "title": "Journal",
+      "subtitle": {
+        "withContent": "{words, plural, one {# mot aujourd’hui} other {# mots aujourd’hui}} · {minutes} min de lecture",
+        "empty": "Réfléchissez à votre journée — un paragraphe honnête suffit"
+      },
+      "stats": {
+        "streakTitle": "Jours consécutifs (aujourd’hui inclus) avec une entrée de journal",
+        "streakLabel": "jours d’affilée",
+        "entriesTitle": "Total des entrées de journal écrites",
+        "entriesLabel": "entrées"
+      },
+      "writeToday": "Écrire aujourd’hui",
+      "numbers": {
+        "aria": "Chiffres d’écriture",
+        "daysWritten": "jours écrits",
+        "wordsAllTime": "mots au total",
+        "avgPerEntry": "moy. / entrée",
+        "dayStreak": "jours d’affilée",
+        "bestStreak": "meilleure série",
+        "consistency": "régularité sur 30 jours",
+        "weekTooltip": "{label} · {entries} entrées, {words} mots"
+      },
+      "editor": {
+        "previousDay": "Jour précédent",
+        "nextDay": "Jour suivant",
+        "jumpToday": "Aller à aujourd’hui",
+        "saving": "Enregistrement...",
+        "saved": "✓ Enregistré",
+        "modeAria": "Écriture ou lecture",
+        "write": "Écrire",
+        "preview": "Aperçu",
+        "delete": "Supprimer",
+        "deleteTooltip": "Supprimer cette entrée",
+        "wordsAndTime": "{words, plural, one {# mot} other {# mots}} · {minutes} min de lecture",
+        "voiceTyping": "Saisie vocale",
+        "highlightsAria": "Surligner la sélection",
+        "highlightTooltip": "Surligner en {colour}",
+        "shortcut": "Ctrl+S pour enregistrer maintenant",
+        "readAria": "Cette entrée, en lecture seule",
+        "backToWriting": "Retour à l’écriture"
+      },
+      "previewCard": {
+        "title": "Aperçu",
+        "badge": "Mode lecture",
+        "aria": "Aperçu de cette entrée"
+      },
+      "sidebar": {
+        "title": "Entrées passées",
+        "searchPlaceholder": "Rechercher des entrées...",
+        "clearSearch": "Effacer la recherche",
+        "today": "Aujourd’hui",
+        "noMatch": "Aucune entrée ne correspond à « {query} »",
+        "empty": "Aucune entrée passée pour l’instant. Commencez à écrire ci-dessus !"
+      },
+      "prompts": {
+        "p1": "Qu’est-ce qui s’est bien passé aujourd’hui ? Qu’est-ce qui pourrait être amélioré ? Pour quoi êtes-vous reconnaissant ?",
+        "p2": "Quel a été le moment le plus concentré de votre journée ? Qu’est-ce qui a détourné votre attention ?",
+        "p3": "Qu’avez-vous appris aujourd’hui que vous ne saviez pas hier ?",
+        "p4": "Quelle petite réussite mérite d’être célébrée ? Qu’est-ce qui rendrait demain encore meilleur ?",
+        "p5": "Comment vous êtes-vous senti pendant vos sessions de travail profond aujourd’hui ?"
+      },
+      "colors": {
+        "yellow": "jaune",
+        "green": "vert",
+        "blue": "bleu",
+        "rose": "rose"
+      },
+      "validation": {
+        "contentMax": "L’entrée de journal ne doit pas dépasser 50 000 caractères"
+      },
+      "deleteDialog": {
+        "title": "Supprimer cette entrée de journal ?",
+        "message": "L’entrée de ce jour est supprimée de cet appareil. Cette action est irréversible.",
+        "confirm": "Supprimer l’entrée",
+        "cancel": "Garder l’entrée"
+      },
+      "reading": {
+        "consistencyHigh": "Vous avez écrit {percent} % des 30 derniers jours — c’est une routine solide.",
+        "consistencySome": "Vous avez écrit {percent} % des 30 derniers jours ; une entrée courte compte aussi.",
+        "bestWeekday": "{weekday} est votre jour le plus propice à la réflexion ({words} mots en moyenne).",
+        "longestStreak": "Plus longue série jusqu’ici : {days} jours."
+      }
+    }
+  }
+}

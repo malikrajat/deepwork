@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import {
+  VOICE_BUNDLED_MODEL,
   VOICE_STATE_KEY,
   DEFAULT_VOICE_PREFERENCES,
   type NativeVoiceStatus,
@@ -76,11 +77,11 @@ function makeTasks() {
     loadTasks: vi.fn().mockResolvedValue(undefined),
     createTask: vi.fn(async (data: Record<string, unknown>) => ({
       id: 'created-task',
-      title: data.title,
-      priority: data.priority,
-      quadrant: data.quadrant,
-      deadline: data.deadline,
-      tags: data.tags,
+      title: data['title'],
+      priority: data['priority'],
+      quadrant: data['quadrant'],
+      deadline: data['deadline'],
+      tags: data['tags'],
       status: 'todo',
       description: '',
       recurrence: null,
@@ -182,9 +183,7 @@ describe('VoiceService sanitisation helpers', () => {
     expect(sanitizeVoicePreferences({ cacheRetentionMinutes: 15 }).cacheRetentionMinutes).toBe(15);
     expect(sanitizeVoicePreferences({ cacheRetentionMinutes: 7 }).cacheRetentionMinutes).toBe(7);
     expect(sanitizeVoicePreferences({ cacheRetentionMinutes: -3 }).cacheRetentionMinutes).toBe(1);
-    expect(sanitizeVoicePreferences({ modelId: 'whisper-base-fp16' }).modelId).toBe(
-      'whisper-base-fp16',
-    );
+    expect(sanitizeVoicePreferences({ modelId: 'whisper-base-fp16' }).modelId).toBe('auto');
     expect(sanitizeVoicePreferences({ shortcut: '   ' }).shortcut).toBe('Ctrl+Shift+V');
   });
 
@@ -402,6 +401,36 @@ describe('VoiceService', () => {
     expect(service.runtime().engineId).toBe('vosk');
     expect(service.runtime().modelId).toBe('unknown-model-id');
     expect(service.runtime().accelerator).toBe(service.runtime().accelerator);
+  });
+
+  it('maps the real bundled model id to its catalog entry instead of tiny-int8 fallback', async () => {
+    bridge.isNative = true;
+    bridge.status.mockResolvedValueOnce(
+      nativeStatus({
+        modelId: VOICE_BUNDLED_MODEL.id,
+        model: 'ggml-small-q5_1.bin',
+        quantization: 'int8',
+        accelerator: 'cpu',
+      }),
+    );
+    await service.refreshNativeStatus();
+    expect(service.runtime()).toMatchObject({
+      engineId: 'whisper-cpp',
+      modelId: VOICE_BUNDLED_MODEL.id,
+      modelName: 'ggml-small-q5_1.bin',
+      quantization: 'int8',
+      accelerator: 'cpu',
+    });
+    expect(service.runtime().model.availability).toBe('bundled');
+  });
+
+  it('resets obsolete planned engine or reference model preferences to auto', () => {
+    expect(
+      sanitizeVoicePreferences({ engineId: 'vosk', modelId: 'whisper-tiny-int8' }),
+    ).toMatchObject({ engineId: 'auto', modelId: 'auto' });
+    expect(
+      sanitizeVoicePreferences({ engineId: 'whisper-cpp', modelId: VOICE_BUNDLED_MODEL.id }),
+    ).toMatchObject({ engineId: 'whisper-cpp', modelId: VOICE_BUNDLED_MODEL.id });
   });
 
   it('computes overlay visibility and dismisses completed overlays', async () => {
@@ -836,7 +865,7 @@ describe('VoiceService', () => {
 
     writeText.mockRejectedValueOnce(new Error('denied'));
     expect(await service.copyToClipboard('hello')).toBe(false);
-    delete (navigator as unknown as Record<string, unknown>).clipboard;
+    delete (navigator as unknown as Record<string, unknown>)['clipboard'];
     expect(await service.copyToClipboard('hello')).toBe(false);
   });
 
@@ -856,7 +885,7 @@ describe('VoiceService', () => {
     await service.updatePreferences({ hapticsEnabled: false });
     service.haptic('start');
     expect(vibrate).toHaveBeenCalledTimes(5);
-    delete (navigator as unknown as Record<string, unknown>).vibrate;
+    delete (navigator as unknown as Record<string, unknown>)['vibrate'];
     expect(() => service.haptic('completed')).not.toThrow();
   });
 });

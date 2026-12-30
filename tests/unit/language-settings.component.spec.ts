@@ -10,6 +10,7 @@ import { TranslatePipe } from '../../src/app/shared/pipes/translate.pipe';
 import { I18nService } from '../../src/app/core/services/i18n.service';
 import { SettingsService } from '../../src/app/core/services/settings.service';
 import { DEFAULT_SETTINGS } from '../../src/app/core/models/settings.model';
+import { readComponent } from './component-source.helper';
 
 const root = resolve(__dirname, '../..');
 const read = (relative: string) => readFileSync(resolve(root, relative), 'utf8');
@@ -84,7 +85,9 @@ describe('LanguageSettingsComponent', () => {
   afterEach(() => TestBed.resetTestingModule());
 
   it('binds the dropdown to reactive locale signals and exposes the Contact Us prompt', () => {
-    const src = read('src/app/shared/components/language-settings/language-settings.component.ts');
+    const src = readComponent(
+      'src/app/shared/components/language-settings/language-settings.component.ts',
+    );
     expect(src).toContain('export class LanguageSettingsComponent');
     expect(src).not.toContain('standalone: true');
     for (const marker of [
@@ -185,7 +188,7 @@ describe('LanguageRequestPanelComponent', () => {
   };
 
   it('shows the request confirmation when opened from the language dropdown', () => {
-    const src = read(
+    const src = readComponent(
       'src/app/shared/components/language-request-panel/language-request-panel.component.ts',
     );
     for (const marker of [
@@ -225,15 +228,15 @@ describe('TranslatePipe and app wiring', () => {
   });
 
   it('wires language settings into Settings and the request panel into Contact', () => {
-    const settings = read('src/app/pages/settings/settings.component.ts');
+    const settings = readComponent('src/app/pages/settings/settings.component.ts');
     expect(settings).toContain('LanguageSettingsComponent');
     expect(settings).toContain('<app-language-settings />');
     expect(settings).toContain('jumpToLanguage()');
-    const contact = read('src/app/pages/contact/contact.component.ts');
+    const contact = readComponent('src/app/pages/contact/contact.component.ts');
     expect(contact).toContain('LanguageRequestPanelComponent');
     expect(contact).toContain('<app-language-request-panel />');
     // Existing contact markers stay intact.
-    expect(contact).toContain('Your message has been delivered to the owner.');
+    expect(contact).toContain('pages.contact.sent.body');
     const appConfig = read('src/app/app.config.ts');
     expect(appConfig).toContain('i18n.init()');
     const appHtml = read('src/app/app.html');

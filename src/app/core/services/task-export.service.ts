@@ -54,9 +54,15 @@ export class TaskExportService {
       today,
     });
 
-    const rows = tasks.map(task => buildTaskRow(task, options.dateField, focus, today));
-    const totalFocusMinutes = rows.reduce((total, row) => total + Number(row['focusMinutes'] ?? 0), 0);
-    const totalFocusSessions = rows.reduce((total, row) => total + Number(row['focusSessions'] ?? 0), 0);
+    const rows = tasks.map((task) => buildTaskRow(task, options.dateField, focus, today));
+    const totalFocusMinutes = rows.reduce(
+      (total, row) => total + Number(row['focusMinutes'] ?? 0),
+      0,
+    );
+    const totalFocusSessions = rows.reduce(
+      (total, row) => total + Number(row['focusSessions'] ?? 0),
+      0,
+    );
 
     return {
       rows,
@@ -82,7 +88,7 @@ export class TaskExportService {
     const download = await this.downloads.save(
       plan.fileName,
       buildCsvContent(data, plan.columns),
-      CSV_MIME
+      CSV_MIME,
     );
     return { rowCount: plan.rowCount, fileName: plan.fileName, download };
   }

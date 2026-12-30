@@ -1,0 +1,14 @@
+<header class="page-header">
+  <div class="header-copy">
+    @if (eyebrow) {
+      <span class="page-eyebrow">{{ eyebrow }}</span>
+    }
+    <h1 class="page-title gradient-text">{{ title }}</h1>
+    @if (subtitle) {
+      <p class="page-subtitle">{{ subtitle }}</p>
+    }
+  </div>
+  <div class="header-actions">
+    <ng-content />
+  </div>
+</header>

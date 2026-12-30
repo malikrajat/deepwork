@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { collectPageErrors } from './console-errors';
 
 function dayKey(offset: number): string {
   const date = new Date();
@@ -13,11 +14,7 @@ test.describe('Progress & adaptive rescheduling page', () => {
   test('shows macro/micro analytics, charts, check-ins and adapts schedules around a disruption', async ({
     page,
   }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => {
-      if (message.type() === 'error') errors.push(message.text());
-    });
+    const errors = collectPageErrors(page);
 
     const created = new Date();
     created.setHours(9, 0, 0, 0);
@@ -164,7 +161,7 @@ test.describe('Progress & adaptive rescheduling page', () => {
     await expect(goalCard).toContainText('Monthly cumulative time');
     const subtaskRow = goalCard.locator('details.entity-row').first();
     await subtaskRow.locator('summary').click();
-    await expect(subtaskRow).toContainText('Future projection');
+    await expect(subtaskRow).toContainText('Projection');
     await expect(subtaskRow).toContainText('Weekly cumulative');
 
     const taskCard = micro
@@ -174,7 +171,7 @@ test.describe('Progress & adaptive rescheduling page', () => {
     await taskCard.locator('summary').first().click();
     await expect(taskCard).toContainText('Breakdown efficiency');
     await expect(taskCard).toContainText('Individual velocity');
-    await expect(taskCard).toContainText('Future projection');
+    await expect(taskCard).toContainText('Projection');
     await expect(taskCard).toContainText('Monthly cumulative time');
 
     // Coach: check-ins, tailored routine and evidence-based tips.
@@ -209,7 +206,7 @@ test.describe('Progress & adaptive rescheduling page', () => {
     await expect(reschedule).toContainText(`${dayKey(2)} → ${dayKey(5)}`);
 
     await goalProposal.getByRole('button', { name: 'Apply adaptive reschedule' }).click();
-    await expect(page.getByRole('status')).toContainText('Adapted "E2E Launch sprint"');
+    await expect(page.getByRole('status')).toContainText(/Adapted\s+[“"]E2E Launch sprint[”"]/);
     await expect(page.getByRole('status')).toContainText(dayKey(13));
     await expect(reschedule.locator('.history-list')).toContainText('E2E Launch sprint');
     await expect(goalProposal).toHaveCount(0);

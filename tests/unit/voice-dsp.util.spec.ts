@@ -31,7 +31,7 @@ describe('AudioRingBuffer', () => {
 
     ring.push([4, 5, 6]);
     expect(ring.size).toBe(4);
-    expect(ring.overwritten).toBe(2);
+    expect(ring.stats().overwritten).toBe(2);
     expect([...ring.snapshot()]).toEqual([3, 4, 5, 6]);
     expect([...ring.recent(2)]).toEqual([5, 6]);
     expect(ring.recent(99)).toEqual(ring.snapshot());

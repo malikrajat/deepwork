@@ -15,13 +15,16 @@ import {
   parseRepeatDays,
   parseStatus,
   parseTags,
+  setRowPriority,
+  setRowQuadrant,
+  setRowRepeat,
   todayIsoDate,
 } from '../../src/app/core/utils/task-import.mapper';
 import { ImportCell } from '../../src/app/core/models/task-import.model';
 
 /** Convenience: builds sheet rows from plain strings. */
 function rows(...values: string[][]): ImportCell[][] {
-  return values.map(row => row.map(text => ({ text, numeric: null })));
+  return values.map((row) => row.map((text) => ({ text, numeric: null })));
 }
 
 const cell = (text: string, numeric: number | null = null): ImportCell => ({ text, numeric });
@@ -49,12 +52,12 @@ describe('header mapping', () => {
           'Tags (comma separated)',
           'Add to Today',
         ],
-        ['A task']
-      )
+        ['A task'],
+      ),
     );
     expect(result.headerRowIndex).toBe(0);
     expect(result.missingTitle).toBe(false);
-    expect(result.mapping.map(entry => entry.field)).toEqual([
+    expect(result.mapping.map((entry) => entry.field)).toEqual([
       'title',
       'description',
       'priority',
@@ -67,20 +70,34 @@ describe('header mapping', () => {
       'tags',
       'addToToday',
     ]);
-    expect(result.mapping.find(entry => entry.field === 'priority')?.column).toBe('C');
+    expect(result.mapping.find((entry) => entry.field === 'priority')?.column).toBe('C');
   });
 
   it('ignores the format hints in decorated template headers', () => {
     const result = mapHeaders(
-      rows(['Deadline (YYYY-MM-DD)', 'Repeat Days (Mon,Wed)', 'Tags (comma separated)', 'Title *'], ['a', 'b', 'c', 'd'])
+      rows(
+        ['Deadline (YYYY-MM-DD)', 'Repeat Days (Mon,Wed)', 'Tags (comma separated)', 'Title *'],
+        ['a', 'b', 'c', 'd'],
+      ),
     );
-    expect(result.mapping.map(entry => entry.field)).toEqual(['title', 'deadline', 'repeatDays', 'tags']);
+    expect(result.mapping.map((entry) => entry.field)).toEqual([
+      'title',
+      'deadline',
+      'repeatDays',
+      'tags',
+    ]);
     expect(result.unknownHeaders).toEqual([]);
   });
 
   it('recognises common alternative header names', () => {
     const result = mapHeaders(rows(['Task', 'Notes', 'Prio', 'Due Date', 'Labels'], ['A task']));
-    expect([...result.columns.keys()].sort()).toEqual(['deadline', 'description', 'priority', 'tags', 'title']);
+    expect([...result.columns.keys()].sort()).toEqual([
+      'deadline',
+      'description',
+      'priority',
+      'tags',
+      'title',
+    ]);
   });
 
   it('ignores unknown columns and reports them', () => {
@@ -90,12 +107,22 @@ describe('header mapping', () => {
 
   it('finds the header row below a report title', () => {
     const result = mapHeaders(
-      rows(['Sprint 12 task export', ''], ['', ''], ['Title', 'Priority', 'Deadline'], ['Task one', 'P1', '2026-01-01'])
+      rows(
+        ['Sprint 12 task export', ''],
+        ['', ''],
+        ['Title', 'Priority', 'Deadline'],
+        ['Task one', 'P1', '2026-01-01'],
+      ),
     );
     expect(result.headerRowIndex).toBe(2);
     const parsed = parseImportRows(
-      rows(['Sprint 12 task export', ''], ['', ''], ['Title', 'Priority', 'Deadline'], ['Task one', 'P1', '2026-01-01']),
-      result
+      rows(
+        ['Sprint 12 task export', ''],
+        ['', ''],
+        ['Title', 'Priority', 'Deadline'],
+        ['Task one', 'P1', '2026-01-01'],
+      ),
+      result,
     );
     expect(parsed.rows).toHaveLength(1);
     expect(parsed.rows[0].rowNumber).toBe(4);
@@ -220,8 +247,19 @@ describe('row parsing', () => {
   // Title, Description, Priority, Quadrant, Deadline, Status, Repeat, Repeat Days, Tags, Add to Today
   const sheet = (dataRows: string[][]) =>
     rows(
-      ['Title', 'Description', 'Priority', 'Quadrant', 'Deadline (YYYY-MM-DD)', 'Status', 'Repeat', 'Repeat Days (Mon,Wed)', 'Tags (comma separated)', 'Add to Today'],
-      ...dataRows
+      [
+        'Title',
+        'Description',
+        'Priority',
+        'Quadrant',
+        'Deadline (YYYY-MM-DD)',
+        'Status',
+        'Repeat',
+        'Repeat Days (Mon,Wed)',
+        'Tags (comma separated)',
+        'Add to Today',
+      ],
+      ...dataRows,
     );
 
   it('produces a ready row with the app defaults', () => {
@@ -241,7 +279,18 @@ describe('row parsing', () => {
 
   it('maps every field', () => {
     const sheetRows = sheet([
-      ['Ship release', 'Cut the build', 'P1', 'Urgent + Important', todayShift(3), 'In Progress', 'Weekly', 'Mon,Wed', 'work, release', 'Yes'],
+      [
+        'Ship release',
+        'Cut the build',
+        'P1',
+        'Urgent + Important',
+        todayShift(3),
+        'In Progress',
+        'Weekly',
+        'Mon,Wed',
+        'work, release',
+        'Yes',
+      ],
     ]);
     const row = parseImportRows(sheetRows, mapHeaders(sheetRows)).rows[0];
     expect(row.status).toBe('ready');
@@ -261,7 +310,7 @@ describe('row parsing', () => {
     const sheetRows = sheet([['First'], [''], ['Third']]);
     const parsed = parseImportRows(sheetRows, mapHeaders(sheetRows));
     expect(parsed.rowsExamined).toBe(2);
-    expect(parsed.rows.map(row => row.rowNumber)).toEqual([2, 4]);
+    expect(parsed.rows.map((row) => row.rowNumber)).toEqual([2, 4]);
   });
 
   it('ignores rows without a title and counts them', () => {
@@ -274,7 +323,9 @@ describe('row parsing', () => {
   });
 
   it('errors on unrecognised values', () => {
-    const sheetRows = sheet([['Task', '', 'sometime', 'nowhere', '2026-01-01', 'soon', 'hourly', '', '', 'maybe']]);
+    const sheetRows = sheet([
+      ['Task', '', 'sometime', 'nowhere', '2026-01-01', 'soon', 'hourly', '', '', 'maybe'],
+    ]);
     const row = parseImportRows(sheetRows, mapHeaders(sheetRows)).rows[0];
     expect(row.status).toBe('error');
     expect(row.errors).toHaveLength(5);
@@ -303,7 +354,9 @@ describe('row parsing', () => {
     expect(parsed.rows[0].status).toBe('ready');
     expect(parsed.rows[1].status).toBe('ready');
     expect(parsed.rows[2].status).toBe('warning');
-    expect(parsed.rows[2].warnings.join(' ')).toMatch(/Row 2 in this file already uses the same title/);
+    expect(parsed.rows[2].warnings.join(' ')).toMatch(
+      /Row 2 in this file already uses the same title/,
+    );
     // The row stays importable — repeating a title can be intentional.
     expect(parsed.rows[2].task).not.toBeNull();
   });
@@ -323,8 +376,32 @@ describe('row parsing', () => {
         'Tags (comma separated)',
         'Add to Today',
       ],
-      ['', '', 'P3 — Medium', 'Unassigned', '2026-03-14', 'To Do', 'No repeat', '', '2026-03-14', 'task', 'Yes'],
-      ['', '', 'P3 — Medium', 'Unassigned', '2026-03-14', 'To Do', 'No repeat', '', '2026-03-14', 'task', 'Yes']
+      [
+        '',
+        '',
+        'P3 — Medium',
+        'Unassigned',
+        '2026-03-14',
+        'To Do',
+        'No repeat',
+        '',
+        '2026-03-14',
+        'task',
+        'Yes',
+      ],
+      [
+        '',
+        '',
+        'P3 — Medium',
+        'Unassigned',
+        '2026-03-14',
+        'To Do',
+        'No repeat',
+        '',
+        '2026-03-14',
+        'task',
+        'Yes',
+      ],
     );
     const parsed = parseImportRows(sheetRows, mapHeaders(sheetRows));
     expect(parsed.rows).toEqual([]);
@@ -359,7 +436,7 @@ describe('row parsing', () => {
         todayIsoDate(),
         IMPORT_DEFAULTS.tags,
         IMPORT_DEFAULTS.addToToday,
-      ]
+      ],
     );
     const row = parseImportRows(sheetRows, mapHeaders(sheetRows)).rows[0];
     expect(row.status).toBe('ready');
@@ -380,5 +457,82 @@ describe('row parsing', () => {
     expect(row.status).toBe('warning');
     expect(row.task?.deadline).toBe('2001-02-03');
     expect(row.warnings.join(' ')).toMatch(/in the past/);
+  });
+});
+
+describe('preview row edits', () => {
+  const headers = [
+    'Title',
+    'Description',
+    'Priority',
+    'Quadrant',
+    'Deadline (YYYY-MM-DD)',
+    'Status',
+    'Repeat',
+    'Repeat Days (Mon,Wed)',
+    'Repeat End Date (YYYY-MM-DD)',
+    'Tags (comma separated)',
+    'Add to Today',
+  ];
+  const parseOne = (values: string[]) => {
+    const sheetRows = rows(headers, values);
+    return parseImportRows(sheetRows, mapHeaders(sheetRows)).rows[0];
+  };
+
+  it('changes priority and quadrant on the task payload', () => {
+    const original = parseOne(['Plan launch', '', 'P3', 'Unassigned']);
+    const prioritised = setRowPriority(original, 1);
+    const quadranted = setRowQuadrant(prioritised, 'urgent-important');
+
+    expect(quadranted.task?.priority).toBe(1);
+    expect(quadranted.task?.quadrant).toBe('urgent-important');
+    // The original row object is left untouched.
+    expect(original.task?.priority).toBe(3);
+    expect(original.task?.quadrant).toBeNull();
+  });
+
+  it('changes repeat frequency and preserves parsed repeat days and end date', () => {
+    const original = parseOne(['Standup', '', '', '', '', '', 'Weekly', 'Mon,Wed', '2027-06-30']);
+    const daily = setRowRepeat(original, 'daily');
+    const monthly = setRowRepeat(daily, 'monthly');
+    const weeklyAgain = setRowRepeat(monthly, 'weekly');
+
+    expect(daily.task?.recurrence).toEqual({
+      frequency: 'daily',
+      interval: 1,
+      endDate: '2027-06-30',
+    });
+    expect(monthly.task?.recurrence).toEqual({
+      frequency: 'monthly',
+      interval: 1,
+      endDate: '2027-06-30',
+    });
+    expect(weeklyAgain.task?.recurrence).toEqual({
+      frequency: 'weekly',
+      interval: 1,
+      days: [1, 3],
+      endDate: '2027-06-30',
+    });
+    expect(setRowRepeat(weeklyAgain, null).task?.recurrence).toBeNull();
+  });
+
+  it('recovers Repeat Days and Repeat End Date when enabling Weekly on a non-repeating row', () => {
+    const original = parseOne(['Report', '', '', '', '', '', 'No repeat', 'Mon,Fri', '2027-01-15']);
+    const weekly = setRowRepeat(original, 'weekly');
+
+    expect(weekly.task?.recurrence).toEqual({
+      frequency: 'weekly',
+      interval: 1,
+      days: [1, 5],
+      endDate: '2027-01-15',
+    });
+  });
+
+  it('does not edit rows without an importable task', () => {
+    const broken = parseOne(['Broken', '', 'not a priority']);
+    expect(broken.task).toBeNull();
+    expect(setRowPriority(broken, 1)).toBe(broken);
+    expect(setRowQuadrant(broken, 'urgent')).toBe(broken);
+    expect(setRowRepeat(broken, 'daily')).toBe(broken);
   });
 });

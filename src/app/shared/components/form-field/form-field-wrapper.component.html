@@ -1,0 +1,22 @@
+<div
+  class="form-field-wrapper"
+  [class.has-error]="showError()"
+  [class.is-hidden]="fieldState()?.hidden()"
+>
+  @if (label()) {
+    <span class="field-label">{{ label() }}</span>
+  }
+  <div class="field-input">
+    <ng-content />
+  </div>
+  @if (showError()) {
+    <div class="field-errors" role="alert" aria-live="polite">
+      @for (error of fieldState()!.errors(); track error.kind) {
+        <span class="error-message">{{ error.message ?? error.kind }}</span>
+      }
+    </div>
+  }
+  @if (hint()) {
+    <span class="field-hint">{{ hint() }}</span>
+  }
+</div>

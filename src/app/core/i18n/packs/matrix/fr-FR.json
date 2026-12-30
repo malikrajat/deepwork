@@ -1,0 +1,107 @@
+{
+  "pages": {
+    "matrix": {
+      "eyebrow": "Décider de ce qui compte",
+      "title": "Matrice d'Eisenhower",
+      "subtitle": "Triez les tâches du jour selon l'urgence et l'importance pour savoir quoi faire d'abord",
+      "progress": {
+        "tooltip": "Tâches triées dans un quadrant par rapport à celles encore non attribuées",
+        "prioritized": "priorisées"
+      },
+      "focusFirst": {
+        "tooltip": "Lancer la concentration sur la première tâche du quadrant À faire d'abord",
+        "label": "Concentrer d'abord"
+      },
+      "addTask": {
+        "tooltip": "Ajouter une tâche déjà triée comme À faire d'abord",
+        "label": "Ajouter une tâche"
+      },
+      "guide": {
+        "show": "Comment ça marche ?",
+        "hide": "Masquer le guide",
+        "doFirstTail": "— urgent et important. À traiter vous-même, tout de suite.",
+        "scheduleTail": "— important mais pas urgent. Bloquez du temps de concentration avant que cela devienne urgent.",
+        "delegateTail": "— urgent mais pas important. Déléguez si possible, ou regroupez-les pour les expédier vite.",
+        "eliminateTail": "— ni urgent ni important. Demandez-vous s'il faut vraiment les faire.",
+        "hint": "Faites glisser une carte entre les colonnes — ou sélectionnez une carte et appuyez sur <strong>1</strong> (À faire d'abord), <strong>2</strong> (Planifier), <strong>3</strong> (Déléguer), <strong>4</strong> (Éliminer) ou <strong>0</strong> (Non attribué). Changez le statut d'une tâche avec le commutateur <strong>À faire / En cours / Terminé</strong> sur sa carte — un clic suffit. Un clic droit sur une carte ouvre le menu complet : la déplacer dans un autre quadrant et changer son statut au même endroit. L'ordre des cartes est celui dans lequel le <strong>calendrier</strong> les planifie — placez une tâche en tête d'un quadrant et elle passe en premier, avec des pauses Pomodoro réservées entre les blocs. Faites glisser le <strong>séparateur</strong> à côté de la liste des tâches pour l'élargir (double-clic pour réinitialiser, les flèches fonctionnent aussi), faites glisser les séparateurs <em>entre</em> les quadrants pour les rééquilibrer (double-clic pour égaliser), utilisez les <strong>chevrons</strong> pour replier un quadrant ou la liste des tâches, et les <strong>flèches d'agrandissement</strong> à côté du titre d'un quadrant pour lui donner tout le tableau — un nouveau clic remet la disposition en place. Un quadrant replié devient une bande en bas, et les quadrants ouverts prennent l'espace libéré. Repliez les quatre et le tableau devient une vue d'ensemble de chaque quadrant : ouvrez-en un depuis là, ou les quatre à la fois."
+      },
+      "calendar": {
+        "tooltip": "Voir ces tâches sur une chronologie Pomodoro",
+        "open": "Ouvrir le calendrier"
+      },
+      "empty": {
+        "title": "Aucune tâche pour aujourd'hui",
+        "body": "Ajoutez une tâche pour commencer à la trier dans un quadrant.",
+        "cta": "Aller aux tâches"
+      },
+      "folded": {
+        "kicker": "Vue d'ensemble",
+        "title": "Les quatre quadrants sont repliés",
+        "openAllAria": "Ouvrir tous les quadrants",
+        "openAll": "Tout ouvrir",
+        "noTasks": "Aucune tâche ici pour l'instant",
+        "more": "+{count} de plus",
+        "hint": "Les quadrants repliés gardent leurs tâches. Ouvrez-en un pour voir ses cartes, ou <strong>ouvrez les quatre</strong> pour retrouver tout le tableau."
+      },
+      "quadrants": {
+        "expand": "Déplier {label}",
+        "addTask": "Ajouter une tâche à {label}",
+        "restore": "Restaurer la disposition",
+        "maximize": "Agrandir {label}",
+        "restoreTooltip": "Restaurer la disposition précédente",
+        "maximizeTooltip": "Donner tout le tableau à {label}",
+        "collapse": "Replier {label}"
+      },
+      "card": {
+        "statusFor": "Statut de {title}",
+        "due": "Échéance {deadline}",
+        "priority": "Priorité {priority}",
+        "focusAria": "Lancer la concentration sur {title}",
+        "focusTooltip": "Lancer la concentration sur cette tâche",
+        "editAria": "Modifier {title}",
+        "editTooltip": "Modifier la tâche",
+        "emptyDrop": "Déposez les tâches ici"
+      },
+      "splitters": {
+        "resizeQuadrantsAria": "Redimensionner les quadrants",
+        "resizeQuadrantsTooltip": "Glisser pour redimensionner · double-clic pour égaliser",
+        "resizeRowsAria": "Redimensionner les lignes des quadrants",
+        "resizeListAria": "Redimensionner la liste des tâches",
+        "resizeListTooltip": "Glisser pour redimensionner · double-clic pour réinitialiser"
+      },
+      "unassigned": {
+        "title": "Non attribué",
+        "addAria": "Ajouter une tâche sans quadrant",
+        "addTooltip": "Ajouter une tâche sans quadrant",
+        "expandList": "Déplier la liste des tâches",
+        "collapseList": "Replier la liste des tâches",
+        "dropHere": "Déposer ici",
+        "allAssigned": "Toutes les tâches sont attribuées !"
+      },
+      "menu": {
+        "actionsFor": "Actions pour {title}",
+        "editTask": "Modifier la tâche",
+        "editTaskDesc": "Titre, date, priorité, répétition",
+        "startFocus": "Lancer la concentration",
+        "startFocusDesc": "Lancer le minuteur sur le tableau de bord",
+        "moveToQuadrant": "Déplacer vers un quadrant",
+        "unassigned": "Non attribué",
+        "backToTaskList": "Retour à la liste des tâches",
+        "status": "Statut"
+      },
+      "ts": {
+        "foldedSummaryEmpty": "Rien n'est encore trié dans un quadrant. Ouvrez-en un pour commencer à trier le travail du jour.",
+        "foldedSummary": "{count, plural, one {# tâche est} other {# tâches sont}} triées et attendent à l'intérieur. Ouvrez un quadrant pour voir ses cartes.",
+        "foldedTileLabel": "Ouvrir {label} — {count, plural, one {# tâche} other {# tâches}}",
+        "markAs": "Marquer comme {status}",
+        "cardLabel": "{title} — {context}. Utilisez les boutons de statut pour changer le statut, appuyez sur 1-4 ou 0 pour déplacer, ou faites un clic droit pour toutes les options.",
+        "cardTooltip": "{title}\n\n{context} · cliquer sur un bouton de statut · glisser ou appuyer sur 1–4 / 0 · clic droit pour toutes les options",
+        "deadline": {
+          "today": "aujourd'hui",
+          "tomorrow": "demain",
+          "yesterday": "hier"
+        }
+      }
+    }
+  }
+}

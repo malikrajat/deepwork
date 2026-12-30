@@ -226,13 +226,29 @@ export function pickAssetFor(
 }
 
 /**
+ * True when `asset` reports both a positive size and a well-formed GitHub
+ * SHA-256 digest, so the updater can verify the bytes before running them.
+ *
+ * The desktop updater fails closed without these values; an installer missing
+ * its digest is offered only as a manual download, never auto-installed.
+ */
+export function hasVerifiedAssetIntegrity(
+  asset: ReleaseAsset,
+): asset is ReleaseAsset & { digest: string } {
+  const digest = typeof asset.digest === 'string' ? asset.digest.trim() : '';
+  return Number.isFinite(asset.size) && asset.size > 0 && /^sha256:[0-9a-fA-F]{64}$/.test(digest);
+}
+
+/**
  * The file an in-app update should fetch for `platform`, or null when the
- * release carries nothing this app can install for the user.
+ * release carries nothing this app can install and verify for the user.
  *
  * Only an installer qualifies. This is the whole reason the rule exists: a
  * `.zip` handed to Windows is `os error 193`, "not a valid Win32 application",
  * which reads as a broken app rather than as a release that ships no setup.
- * Null here is what makes the UI say so and offer the release page instead.
+ * It must also carry the size and SHA-256 digest the updater requires; when
+ * neither a verified installer nor a portable file exists, null makes the UI
+ * offer the release page instead.
  */
 export function pickInstallAssetFor(
   assets: readonly ReleaseAsset[],
@@ -240,7 +256,8 @@ export function pickInstallAssetFor(
 ): ReleaseAsset | null {
   if (platform === 'unknown' || assets.length === 0) return null;
 
-  return bestOf(assets, platform, 'installer');
+  const verified = assets.filter((asset) => hasVerifiedAssetIntegrity(asset));
+  return bestOf(verified, platform, 'installer');
 }
 
 /** `2072863` → `2.0 MB`; `512` → `512 B`. */

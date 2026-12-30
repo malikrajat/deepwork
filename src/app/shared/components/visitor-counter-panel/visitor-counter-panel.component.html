@@ -1,0 +1,45 @@
+<div class="group-header">
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <path d="M3 12h4l3 8 4-16 3 8h4" />
+  </svg>
+  <span>{{ i18n.t('components.visitorCounter.header') }}</span>
+</div>
+
+@if (counter.isWeb) {
+  <div class="setting-item">
+    <span>
+      {{ i18n.t('components.visitorCounter.visitors') }}
+      <small class="setting-note">{{ countNote() }}</small>
+    </span>
+    <div class="counter-control">
+      <span class="counter-value">{{ visitorCount() }}</span>
+      <button type="button" class="action-btn primary" (click)="stats.openDialog()">
+        {{ i18n.t('components.visitorCounter.details') }}
+      </button>
+    </div>
+  </div>
+
+  @if (counter.counterError(); as failure) {
+    <p class="panel-error" role="status" aria-live="polite">{{ failure }}</p>
+  }
+  <!-- The dialog is not rendered here on purpose: this row lives inside a
+       setting-group, whose backdrop-filter makes it the containing block for
+       position: fixed, so the panel rendered from here was the width of this
+       card. The shell renders it — see app.html. -->
+} @else {
+  <div class="setting-item">
+    <span>
+      {{ i18n.t('components.visitorCounter.webOnly') }}
+      <small class="setting-note">{{ i18n.t('components.visitorCounter.desktopNote') }}</small>
+    </span>
+  </div>
+}

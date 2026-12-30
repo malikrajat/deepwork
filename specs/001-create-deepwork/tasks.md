@@ -1,5 +1,8 @@
 # Tasks: DeepWork — 001-create-deepwork
 
+> **Status: Historical task template (superseded).** These checkboxes are not a progress tracker; work shipped or was superseded by specs 002?023. Current status is tracked in `docs/pending-work-checklist.md`.
+
+
 **Generated**: 2026-05-25
 **Based on**: spec.md + plan.md
 

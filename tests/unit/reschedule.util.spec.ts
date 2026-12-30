@@ -86,8 +86,8 @@ describe('adaptive reschedule proposals for goals', () => {
     const goal = makeGoal();
     const base = planFor([goal]);
     const plan = planFor([goal], ['plan:ship:b:1']);
-    // A 10-day goal splits into four multi-day action blocks (3/3/2/2 days).
-    expect(base.planByGoalId.get('ship')?.leaves).toHaveLength(4);
+    // The two steps the user wrote are the two multi-day action blocks.
+    expect(base.planByGoalId.get('ship')?.leaves).toHaveLength(2);
 
     const proposals = buildRescheduleProposals({
       today: TODAY,
@@ -111,10 +111,12 @@ describe('adaptive reschedule proposals for goals', () => {
     expect(proposal.reasons[0]).toContain('3 focus days');
     expect(proposal.preservedDoneCount).toBe(1);
     expect(proposal.affectedItemCount).toBe(proposal.changes.length);
-    // Three remaining blocks shift plus a new block from the extended decomposition.
-    expect(proposal.changes.length).toBeGreaterThanOrEqual(3);
-    expect(proposal.displacedSessions).toBeGreaterThanOrEqual(2);
-    expect(proposal.changes.some((change) => change.changeKind === 'added')).toBe(true);
+    // The unfinished step shifts into the extended window.
+    expect(proposal.changes.length).toBeGreaterThanOrEqual(1);
+    expect(proposal.displacedSessions).toBeGreaterThanOrEqual(1);
+    expect(
+      proposal.changes.some((change) => ['moved', 'extended'].includes(change.changeKind)),
+    ).toBe(true);
     expect(proposal.summary).toContain('Move "Ship release" from 2026-12-24 to 2026-12-27');
     expect(proposal.summary).toContain('finished block kept untouched');
 
@@ -191,7 +193,10 @@ describe('adaptive reschedule proposals for goals', () => {
       name: 'Overdue launch',
       startDate: '2026-12-01',
       endDate: '2026-12-10',
-      milestones: [],
+      milestones: [
+        { id: 'o1', title: 'Finish the draft', targetDate: '2026-12-06', done: false },
+        { id: 'o2', title: 'Publish the result', targetDate: '2026-12-10', done: false },
+      ],
     });
     const plan = planFor([overdue]);
     const proposals = buildRescheduleProposals({
@@ -357,6 +362,8 @@ describe('adaptive reschedule proposals for goals', () => {
 
   it('formats short day labels and applies no mutation of the inputs', () => {
     expect(formatDayShort('2026-12-17')).toBe('17 Dec');
+    expect(formatDayShort('2026-12-17', 'de-DE')).toContain('Dez');
+    expect(formatDayShort('2026-12-17', 'fr-FR')).toContain('déc');
     expect(formatDayShort('bad')).toBe('—');
     const goal = makeGoal();
     const snapshot = JSON.stringify(goal);

@@ -103,7 +103,7 @@ export class VirtualWindowDirective implements OnDestroy {
       this.rowHeight(),
       this.scrollTop(),
       this.viewportHeight(),
-      this.overscan()
+      this.overscan(),
     );
     this.first.set(first);
     this.last.set(last);

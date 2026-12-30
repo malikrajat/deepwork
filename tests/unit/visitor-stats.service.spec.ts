@@ -275,9 +275,7 @@ describe('VisitorStatsService', () => {
 
     await service.loadStats();
 
-    const allTime = sent.find((request) =>
-      (request.params.get('start') ?? '').startsWith('2000-'),
-    );
+    const allTime = sent.find((request) => (request.params.get('start') ?? '').startsWith('2000-'));
     expect(allTime).toBeDefined();
     expect(service.kpis().allTime).toBe(99);
   });
@@ -354,7 +352,9 @@ describe('VisitorStatsService', () => {
   it('names the missing permission when the token cannot read statistics', async () => {
     service = setup();
     respond = (request) =>
-      request.path.includes('/stats/') ? jsonResponse({ error: 'forbidden' }, 403) : defaultRespond(request);
+      request.path.includes('/stats/')
+        ? jsonResponse({ error: 'forbidden' }, 403)
+        : defaultRespond(request);
 
     await service.loadStats();
 

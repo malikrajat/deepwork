@@ -17,7 +17,7 @@ pub fn save(file_name: &str, bytes: &[u8]) -> Result<String, String> {
 
 /// [`save`], but into an explicit folder — the part that has to be testable.
 fn save_in(dir: &Path, file_name: &str, bytes: &[u8]) -> Result<String, String> {
-    std::fs::create_dir_all(&dir)
+    std::fs::create_dir_all(dir)
         .map_err(|err| format!("Cannot open your Downloads folder: {err}"))?;
 
     let path = unique_path(dir, file_name);

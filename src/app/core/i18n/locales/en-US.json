@@ -56,11 +56,64 @@
     "minutes": "{count, plural, one {# minute} other {# minutes}}",
     "days": "{count, plural, one {# day} other {# days}}",
     "sessions": "{count, plural, one {# session} other {# sessions}}",
-    "percentage": "{value, number, percent}"
+    "percentage": "{value, number, percent}",
+    "duration": {
+      "zeroMinutes": "0m",
+      "lessThanMinute": "<1m",
+      "minutes": "{minutes}m",
+      "hours": "{hours}h",
+      "hoursMinutes": "{hours}h {minutes}m",
+      "seconds": "{seconds}s"
+    },
+    "unassigned": "Unassigned",
+    "quadrants": {
+      "urgentImportant": {
+        "label": "Do First",
+        "fullLabel": "Q1 · Do First",
+        "description": "Urgent & Important"
+      },
+      "important": {
+        "label": "Schedule",
+        "fullLabel": "Q2 · Schedule",
+        "description": "Important, Not Urgent"
+      },
+      "urgent": {
+        "label": "Delegate",
+        "fullLabel": "Q3 · Delegate",
+        "description": "Urgent, Not Important"
+      },
+      "neither": {
+        "label": "Eliminate",
+        "fullLabel": "Q4 · Eliminate",
+        "description": "Neither"
+      }
+    },
+    "statuses": {
+      "todo": {
+        "label": "To Do",
+        "short": "To Do",
+        "hint": "Not started"
+      },
+      "inProgress": {
+        "label": "In Progress",
+        "short": "Doing",
+        "hint": "Working on it"
+      },
+      "done": {
+        "label": "Done",
+        "short": "Done",
+        "hint": "Completed"
+      }
+    },
+    "timerTypes": {
+      "work": "Focus Session",
+      "shortBreak": "Short Break",
+      "longBreak": "Long Break"
+    }
   },
   "language": {
     "sectionTitle": "Language & region",
-    "subtitle": "Choose the language used across DeepWork, its local AI outputs and the desktop shell. Every pack is bundled and works offline.",
+    "subtitle": "Choose the language used for navigation, Settings, notifications and local AI outputs. Page-by-page translations are being added; every pack is bundled and works offline.",
     "label": "Display language",
     "systemOption": "System default ({locale})",
     "detected": "Operating system language: {locale}",
@@ -139,33 +192,7 @@
       "silent": "Silent"
     }
   },
-  "pages": {
-    "goals": {
-      "eyebrow": "DeepWork focus",
-      "title": "Goals",
-      "subtitle": "Extract core professional and personal goals from your activities, notes and task logs — then structure them into protected, uninterrupted focus."
-    },
-    "breakdown": {
-      "eyebrow": "DeepWork focus",
-      "title": "Breakdown & schedule",
-      "subtitle": "Decompose goals into scheduled action blocks with clear dependencies, cadence and live timeline validation — short goals skip milestones and become daily or multi-day blocks directly."
-    },
-    "progress": {
-      "eyebrow": "Progress & velocity",
-      "title": "Progress & adaptive rescheduling",
-      "subtitle": "Roll up progress across goals, tasks and subtasks, compare actual velocity with planned targets, project future finish dates, and adapt schedules around disruptions with proactive check-ins, tailored routines and evidence-based tips."
-    },
-    "voice": {
-      "eyebrow": "On-device language",
-      "title": "Offline voice & multi-language dictation",
-      "subtitle": "Local speech recognition, real-time dictation, custom DeepWork vocabulary and offline translation — every audio frame, model and transcript stays on this device."
-    },
-    "settings": {
-      "eyebrow": "Tune it",
-      "title": "Settings",
-      "subtitle": "Timer, reminders, wellbeing and everything stored on this device"
-    }
-  },
+  "pages": {},
   "ai": {
     "status": {
       "todo": "[TODO]",
@@ -193,6 +220,30 @@
       "milestone": "Milestone",
       "focusAlignment": "Focus alignment",
       "deepWorkHours": "Deep-work hours"
+    }
+  },
+  "quiet": {
+    "pausedUntil": "Paused {until}",
+    "mutedUntil": "Sound muted until {until}",
+    "focusOn": "Focus mode on",
+    "remindersOn": "Reminders on",
+    "toasts": {
+      "paused": "Paused",
+      "pausedFor": "Paused for {minutes} min",
+      "pausedBody": "Timer and reminders are paused until you resume. Every surface has the same Resume.",
+      "pausedUntilBody": "Back at {until}. Reminders are held until then.",
+      "resumed": "Resumed",
+      "backToFocus": "Back to focus.",
+      "backToBreak": "Back to break.",
+      "backToFocusHeld": "Back to focus. {count, plural, =1 {1 held reminder} other {# held reminders}} will arrive with the next one.",
+      "backToBreakHeld": "Back to break. {count, plural, =1 {1 held reminder} other {# held reminders}} will arrive with the next one.",
+      "mutedTitle": "Reminder sound muted",
+      "mutedBody": "Sound muted until {until}. Reminders still appear.",
+      "unmutedTitle": "Sound is back on",
+      "unmutedBody": "Reminders will ring again when they arrive.",
+      "timerResumed": "Timer resumed",
+      "pauseOverFocus": "Pause over — back to focus.",
+      "pauseOverBreak": "Pause over — back to break."
     }
   }
 }

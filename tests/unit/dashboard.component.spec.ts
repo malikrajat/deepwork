@@ -1,20 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { readComponent } from './component-source.helper';
+
+const dashboardSource = () => readComponent('src/app/pages/dashboard/dashboard.component.ts');
 
 describe('DashboardComponent (file presence)', () => {
   it('source file should exist and export class', () => {
-    const p = resolve(__dirname, '../../src/app/pages/dashboard/dashboard.component.ts');
-    const src = readFileSync(p, 'utf8');
+    const src = dashboardSource();
     expect(src.includes('export class DashboardComponent')).toBe(true);
   });
 });
 
 describe('DashboardComponent (start button label logic)', () => {
-  const src = readFileSync(
-    resolve(__dirname, '../../src/app/pages/dashboard/dashboard.component.ts'),
-    'utf8',
-  );
+  const src = dashboardSource();
 
   /**
    * How many times the template spells out `text`, allowing for however Prettier
@@ -31,33 +28,31 @@ describe('DashboardComponent (start button label logic)', () => {
     return (src.match(new RegExp(pattern, 'g')) ?? []).length;
   };
 
-  const startLabel = "timer.timerType() === 'work' ? 'Start Focus' : 'Start Break'";
+  const startLabel = '{{ startLabel() }}';
 
-  it('shows "Start Focus" when timer type is work and not paused mid-session', () => {
-    // The template must use timerType() === 'work' to show 'Start Focus'
-    expect(occurrences(startLabel)).toBeGreaterThan(0);
+  it('chooses the start label through the localized computed label', () => {
+    // The template reads the signal that picks between the localized keys.
+    expect(occurrences(startLabel)).toBe(2);
+    expect(src).toContain("'pages.dashboard.timer.startFocus'");
+    expect(src).toContain("'pages.dashboard.timer.startBreak'");
+    expect(src).toContain("'pages.dashboard.timer.resume'");
   });
 
   it('shows "Start Break" label branch for break timer types', () => {
-    expect(src).toContain("'Start Break'");
+    expect(src).toContain("'pages.dashboard.timer.startBreak'");
   });
 
   it('shows "Resume" when remaining seconds is less than total duration', () => {
-    expect(
-      occurrences("timer.remainingSeconds() < timer.totalDuration() ? 'Resume'"),
-    ).toBeGreaterThan(0);
+    expect(src).toContain('if (this.timer.remainingSeconds() < this.timer.totalDuration())');
   });
 
-  it('the start button label expression appears in both main and fullscreen controls', () => {
+  it('the start button label appears in both main and fullscreen controls', () => {
     expect(occurrences(startLabel)).toBe(2);
   });
 });
 
 describe('DashboardComponent (text encoding)', () => {
-  const src = readFileSync(
-    resolve(__dirname, '../../src/app/pages/dashboard/dashboard.component.ts'),
-    'utf8',
-  );
+  const src = dashboardSource();
 
   /**
    * The dashboard is UTF-8 like every other source file. A checkout or a script
@@ -86,10 +81,7 @@ describe('DashboardComponent (text encoding)', () => {
  * down, because both halves are invisible in a screenshot of a tall window.
  */
 describe('DashboardComponent (the clock card never scrolls)', () => {
-  const src = readFileSync(
-    resolve(__dirname, '../../src/app/pages/dashboard/dashboard.component.ts'),
-    'utf8',
-  );
+  const src = dashboardSource();
 
   /** The declarations of a CSS rule, so prose in a comment cannot satisfy a check. */
   function ruleBody(selector: string): string {
@@ -133,10 +125,7 @@ describe('DashboardComponent (the clock card never scrolls)', () => {
  * off after four rows while the badge counted twenty.
  */
 describe('DashboardComponent (live activity rail)', () => {
-  const src = readFileSync(
-    resolve(__dirname, '../../src/app/pages/dashboard/dashboard.component.ts'),
-    'utf8',
-  );
+  const src = dashboardSource();
 
   function ruleBody(selector: string): string {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

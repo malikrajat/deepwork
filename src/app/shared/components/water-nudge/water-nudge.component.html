@@ -1,0 +1,45 @@
+@if (!ui.isMiniMode()) {
+  @if (reminder.nudge(); as nudge) {
+    <div class="nudge-layer">
+      <section
+        class="nudge-card"
+        role="alertdialog"
+        aria-modal="false"
+        aria-labelledby="water-nudge-title"
+        aria-describedby="water-nudge-body"
+        [attr.data-id]="nudge.id"
+      >
+        <div class="nudge-head">
+          <div class="nudge-icon">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 2.7 6.9 8.4a7 7 0 1 0 10.2 0z" />
+            </svg>
+          </div>
+          <div class="nudge-text">
+            <span class="nudge-eyebrow">Water reminder</span>
+            <h2 class="nudge-title" id="water-nudge-title">{{ nudge.title }}</h2>
+            <p class="nudge-body" id="water-nudge-body">{{ nudge.body }}</p>
+          </div>
+        </div>
+
+        <p class="nudge-quote">{{ nudge.quote }}</p>
+
+        <div class="nudge-actions">
+          <button type="button" class="nudge-btn primary" (click)="answer('yes')">
+            Yes, I drank {{ nudge.glassLabel }}
+          </button>
+          <button type="button" class="nudge-btn" (click)="answer('no')">Not now</button>
+        </div>
+      </section>
+    </div>
+  }
+}

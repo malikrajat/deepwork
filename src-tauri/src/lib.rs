@@ -490,34 +490,6 @@ fn sync_tray_prefs(app: &AppHandle, window: Option<&WebviewWindow>) {
     }
 }
 
-/// How long the frontend gets to turn a minimise into the mini widget before the
-/// window is parked in the tray instead.
-const WIDGET_RESPONSE_GRACE_MS: u64 = 2_500;
-
-/// Asks the frontend to reshape the window into the mini widget.
-///
-/// Windows reports the minimise button as a 0x0 resize, and the window has to be
-/// un-minimised before it can be reshaped, so the work belongs to the Angular
-/// layer (`UiService.enterMiniMode`). If that never happens — a webview that has
-/// not finished booting, or a reload — the window would be left minimized and
-/// invisible, so the old "minimize goes to the tray" behaviour is kept as a
-/// fallback: by the time this runs, a handled minimise is no longer minimized.
-fn request_mini_widget(window: &tauri::Window) {
-    let _ = window.emit("deepwork:minimize", ());
-
-    let fallback = window.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(WIDGET_RESPONSE_GRACE_MS));
-        if fallback.is_minimized().unwrap_or(false) {
-            log::warn!("minimize: no mini widget response, hiding to the tray");
-            let _ = fallback.hide();
-            if let Some(main) = fallback.app_handle().get_webview_window("main") {
-                set_webview_memory_target(&main, true);
-            }
-        }
-    });
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Commands exposed to the Angular layer
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1816,13 +1788,13 @@ pub fn run() {
                                     // Read and written natively, so both the
                                     // question and the answer are about the
                                     // window rather than about a cached flag.
-                                    let next = !is_topmost_now(&w);
-                                    if apply_always_on_top(&w, next).is_ok() {
+                                    let next = !is_topmost_now(w);
+                                    if apply_always_on_top(w, next).is_ok() {
                                         // The tick follows the window, not the
                                         // request: while the widget is up,
                                         // asking for "off" leaves it on top on
                                         // purpose, and the menu has to say so.
-                                        let real = is_topmost_now(&w);
+                                        let real = is_topmost_now(w);
                                         always_on_top_i.set_checked(real).ok();
                                         emit(if real { "aot:on" } else { "aot:off" });
                                     }
@@ -1889,26 +1861,9 @@ pub fn run() {
                     window.app_handle().exit(0);
                 }
             }
-            // The system minimise button should shrink DeepWork into the mini
-            // widget rather than bury the timer in the tray: Windows reports a
-            // minimise as a 0x0 resize, which the frontend turns into the widget.
-            //
-            // Windows is the only platform this app does it on. The 0x0 is what
-            // the taskbar's minimise button sends there and nothing else, while
-            // elsewhere it can also describe a window that was merely un-mapped
-            // or moved off-screen — and the widget is the only window in this app
-            // without a title bar. On macOS the traffic lights are the user's, and
-            // taking the frame away on a minimise is exactly how a window ends up
-            // with no close, minimise or zoom controls and no way back. The
-            // desktop's own minimise is left alone there; the widget is still
-            // reachable from the app's own control when the user asks for it.
-            WindowEvent::Resized(size) => {
-                let looks_minimised = size.width == 0 && size.height == 0;
-                if cfg!(windows) && looks_minimised {
-                    log::info!(target: logging::SYSTEM, "window minimised: turning into the mini widget");
-                    request_mini_widget(window);
-                }
-            }
+            // A system minimise is the user's instruction to leave the window
+            // alone. It stays minimised; the mini widget remains available only
+            // from the app's own explicit control.
             // The window has gone for good: the watcher holding it stops rather
             // than outliving what it was watching.
             WindowEvent::Destroyed => {

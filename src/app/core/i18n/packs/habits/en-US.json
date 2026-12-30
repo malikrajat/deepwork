@@ -1,0 +1,57 @@
+{
+  "pages": {
+    "habits": {
+      "eyebrow": "Rituals",
+      "title": "Habits",
+      "subtitle": "Build consistency, one day at a time",
+      "subtitleWithProgress": "{done} of {total} checked in today · {average}% over 30 days",
+      "stats": {
+        "avgTooltip": "Average of every habit's completion rate over the last 30 days",
+        "avgLabel": "30-day consistency",
+        "streakTooltip": "Your longest running check-in streak right now",
+        "streakLabel": "best active streak",
+        "checkInsTooltip": "Check-ins recorded in the last 30 days across all habits",
+        "checkInsLabel": "check-ins · 30d",
+        "checkInAll": "Check in all",
+        "checkInAllTooltip": "Check in every habit you have not marked today"
+      },
+      "filters": {
+        "aria": "Filter habits",
+        "all": "All {count}",
+        "open": "Still to do {count}",
+        "risk": "At risk {count}"
+      },
+      "form": {
+        "namePlaceholder": "New habit name...",
+        "nameRequired": "A habit needs a name",
+        "iconPlaceholder": "✓",
+        "add": "Add"
+      },
+      "reading": {
+        "base": "You are keeping {count, plural, one {# habit} other {# habits}} at {average}% over the last {days} days ({checkIns} check-ins).",
+        "anchor": "{name} is your anchor habit at {percent}%.",
+        "weakest": "{name} sits at {percent}% — shrink the target before you lose the streak.",
+        "streak": "Longest active streak: {count, plural, one {# day} other {# days}}."
+      },
+      "card": {
+        "delete": "Delete habit",
+        "dayStreak": "day streak",
+        "best": "best {count}d",
+        "bestTooltip": "Your longest run for this habit",
+        "doneToday": "✓ Done today",
+        "checkIn": "Check in",
+        "stripTooltip": "Last {days} days · {completed} completed",
+        "stripStart": "30 days ago",
+        "stripToday": "today",
+        "allTime": "{count, plural, one {# check-in} other {# check-ins}} all-time"
+      },
+      "empty": {
+        "title": "No habits yet",
+        "description": "Add your first habit above to start tracking streaks.",
+        "filterTitle": "Nothing in this filter",
+        "filterDescription": "Every habit is outside the view you picked.",
+        "showAll": "Show all habits"
+      }
+    }
+  }
+}

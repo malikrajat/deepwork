@@ -46,7 +46,6 @@ function taskOf(overrides: Partial<Task> = {}): Task {
     todayOrderDate: null,
     createdAt: '2026-09-20T09:05:00.000Z',
     completedAt: null,
-    updatedAt: null,
     ...overrides,
   };
 }
@@ -156,7 +155,7 @@ describe('task export: the file itself', () => {
   const rows = [
     { title: 'Plain', tags: 'work' },
     { title: 'Says "hi", twice', tags: 'a, b' },
-    { title: 'No tags' },
+    { title: 'No tags', tags: '' },
   ];
   const columns = [
     { key: 'title' as const, label: 'Task' },
@@ -246,8 +245,8 @@ describe('task export: one row per task', () => {
       onTodayList: 'Yes',
       taskId: 't1',
     });
-    expect(String(row.quadrant)).toContain('Q2');
-    expect(String(row.ageDays)).toBe('1');
+    expect(String(row['quadrant'])).toContain('Q2');
+    expect(String(row['ageDays'])).toBe('1');
   });
 
   it('does not report a star from another day as being on today’s list', () => {
@@ -258,14 +257,14 @@ describe('task export: one row per task', () => {
       TODAY,
     );
 
-    expect(row.onTodayList).toBe('No');
+    expect(row['onTodayList']).toBe('No');
   });
 
   it('flags an overdue task and counts the days it is late', () => {
     const row = buildTaskRow(taskOf({ deadline: '2026-09-19' }), 'deadline', {}, TODAY);
 
-    expect(row.overdue).toBe('Yes');
-    expect(row.daysToDeadline).toBe(-2);
+    expect(row['overdue']).toBe('Yes');
+    expect(row['daysToDeadline']).toBe(-2);
   });
 
   it('leaves the date columns empty for a task with no such date', () => {
@@ -302,8 +301,12 @@ describe('task export: one row per task', () => {
       { frequency: 'monthly', interval: 1, days: [15] },
     ].map((recurrence) =>
       String(
-        buildTaskRow(taskOf({ recurrence: recurrence as Task['recurrence'] }), 'created', {}, TODAY)
-          .repeat,
+        buildTaskRow(
+          taskOf({ recurrence: recurrence as Task['recurrence'] }),
+          'created',
+          {},
+          TODAY,
+        )['repeat'],
       ),
     );
 
@@ -474,7 +477,7 @@ describe('task export: the summary block', () => {
       new Date(2026, 8, 21, 18, 30),
     );
 
-    const value = (label: string) => rows.find((row) => row.date === label)?.day;
+    const value = (label: string) => rows.find((row) => row['date'] === label)?.['day'];
 
     expect(rows[0]).toEqual({});
     expect(rows[1]).toEqual({ date: 'Summary' });
@@ -487,6 +490,6 @@ describe('task export: the summary block', () => {
     expect(value('Focus minutes')).toBe(75);
     expect(value('Date range')).toBe('All time');
     expect(value('Counted by')).toBe('created date');
-    expect(String(rows.at(-1)?.day)).toContain(TODAY);
+    expect(String(rows.at(-1)?.['day'])).toContain(TODAY);
   });
 });

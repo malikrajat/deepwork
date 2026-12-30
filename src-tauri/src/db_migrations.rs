@@ -138,6 +138,16 @@ pub const MIGRATIONS: &[(i64, &str, &str)] = &[
         "store offline locale preference and localised AI payloads",
         include_str!("../migrations/017_add_localization.sql"),
     ),
+    (
+        18,
+        "remove unused localised AI payload cache",
+        include_str!("../migrations/018_remove_unused_localized_outputs.sql"),
+    ),
+    (
+        19,
+        "make carry forward unfinished tasks opt-in",
+        include_str!("../migrations/019_carry_forward_opt_in.sql"),
+    ),
 ];
 
 /// The list the SQL plugin is configured with.
@@ -146,8 +156,8 @@ pub fn migrations() -> Vec<Migration> {
         .iter()
         .map(|(version, description, sql)| Migration {
             version: *version,
-            description: (*description).into(),
-            sql: (*sql).into(),
+            description,
+            sql,
             kind: MigrationKind::Up,
         })
         .collect()
@@ -241,6 +251,9 @@ mod platform {
     impl Drop for Connection {
         fn drop(&mut self) {
             if !self.0.is_null() {
+                // SAFETY: `self.0` came from `sqlite3_open_v2` and is non-null;
+                // no prepared statements or other owned handles survive the
+                // short-lived repair connection.
                 unsafe {
                     sqlite3_close(self.0);
                 }
@@ -253,6 +266,8 @@ mod platform {
             .map_err(|_| "the database path contains a NUL byte".to_string())?;
 
         let mut handle = std::ptr::null_mut();
+        // SAFETY: `file` is a live NUL-terminated C string for this call, the
+        // output pointer is valid, and a null VFS selects SQLite's default.
         let opened = unsafe {
             sqlite3_open_v2(
                 file.as_ptr(),
@@ -270,6 +285,8 @@ mod platform {
         let connection = Connection(handle);
         // Another copy of the app should never be running (single-instance), but
         // a scanner or a backup tool can hold the file for a moment.
+        // SAFETY: `connection.0` is the live handle opened above; the call only
+        // updates its busy timeout.
         unsafe {
             sqlite3_busy_timeout(connection.0, 2_000);
         }
@@ -310,6 +327,9 @@ mod platform {
             .map_err(|_| "a repair statement contained a NUL byte".to_string())?;
         let mut error_message: *mut c_char = std::ptr::null_mut();
 
+        // SAFETY: `connection.0` is a live SQLite handle, `sql` is a live
+        // NUL-terminated string, and the remaining arguments are null/valid
+        // output pointers as documented by `sqlite3_exec`.
         let result = unsafe {
             sqlite3_exec(
                 connection.0,
@@ -321,15 +341,20 @@ mod platform {
         };
 
         if result == SQLITE_OK {
+            // SAFETY: called only on the live connection handle.
             return Ok(unsafe { sqlite3_changes(connection.0) });
         }
 
         let message = if error_message.is_null() {
             format!("sqlite error {result}")
         } else {
+            // SAFETY: SQLite returned a non-null error string allocated with
+            // `sqlite3_malloc`, valid until `sqlite3_free` below.
             let text = unsafe { CStr::from_ptr(error_message) }
                 .to_string_lossy()
                 .into_owned();
+            // SAFETY: frees the buffer SQLite allocated for `error_message`
+            // exactly once; it is never used after this call.
             unsafe {
                 sqlite3_free(error_message as *mut c_void);
             }

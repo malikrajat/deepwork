@@ -31,7 +31,9 @@ test.describe('Task import from spreadsheet', () => {
 
     // Only the two valid rows are imported.
     await page.getByRole('button', { name: 'Import 2 task(s)' }).click();
-    await expect(page.locator('.done-state h3')).toContainText('2 task(s) added', { timeout: 8000 });
+    await expect(page.locator('.done-state h3')).toContainText('2 task(s) added', {
+      timeout: 8000,
+    });
     await page.getByRole('button', { name: 'Done', exact: true }).click();
     await expect(page.locator('.import-modal')).not.toBeVisible();
 
@@ -66,12 +68,16 @@ test.describe('Task import from spreadsheet', () => {
     await expect(page.locator('.page-title')).toHaveText('Tasks', { timeout: 8000 });
 
     await page.getByRole('button', { name: 'Import', exact: true }).click();
-    await page
-      .locator('.import-modal input[type="file"]')
-      .setInputFiles({ name: 'future.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') });
+    await page.locator('.import-modal input[type="file"]').setInputFiles({
+      name: 'future.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csv, 'utf8'),
+    });
     await expect(page.locator('.import-modal tbody tr')).toHaveCount(1, { timeout: 5000 });
     await page.getByRole('button', { name: 'Import 1 task(s)' }).click();
-    await expect(page.locator('.done-state h3')).toContainText('1 task(s) added', { timeout: 8000 });
+    await expect(page.locator('.done-state h3')).toContainText('1 task(s) added', {
+      timeout: 8000,
+    });
     await page.getByRole('button', { name: 'Done', exact: true }).click();
 
     // The Tasks page opens the section it landed in, so the row is visible...
@@ -96,17 +102,67 @@ test.describe('Task import from spreadsheet', () => {
     await expect(page.locator('.page-title')).toHaveText('Tasks', { timeout: 8000 });
 
     await page.getByRole('button', { name: 'Import', exact: true }).click();
-    await page
-      .locator('.import-modal input[type="file"]')
-      .setInputFiles({
-        name: 'owner-list.csv',
-        mimeType: 'text/csv',
-        buffer: Buffer.from('Owner,Sprint\nme,12\n', 'utf8'),
-      });
+    await page.locator('.import-modal input[type="file"]').setInputFiles({
+      name: 'owner-list.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('Owner,Sprint\nme,12\n', 'utf8'),
+    });
 
     await expect(page.locator('.import-modal .alert')).toContainText('No Title column found', {
       timeout: 5000,
     });
+  });
+
+  test('lets the user untick a row and edit Priority, Quadrant and Repeat before importing', async ({
+    page,
+  }) => {
+    const unique = `Edited import ${Date.now()}`;
+    const skipped = `Skipped import ${Date.now()}`;
+    const csv = [
+      'Title,Priority,Quadrant,Repeat',
+      `"${unique}","P4","Unassigned","No repeat"`,
+      `"${skipped}","P2","Urgent","Daily"`,
+    ].join('\n');
+
+    await page.goto('/tasks');
+    await expect(page.locator('.page-title')).toHaveText('Tasks', { timeout: 8000 });
+    await page.getByRole('button', { name: 'Import', exact: true }).click();
+    await page.locator('.import-modal input[type="file"]').setInputFiles({
+      name: 'edit.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(csv, 'utf8'),
+    });
+
+    const editRow = page.locator('.import-modal tbody tr').filter({ hasText: unique });
+    const skipRow = page.locator('.import-modal tbody tr').filter({ hasText: skipped });
+    await expect(editRow).toBeVisible({ timeout: 5000 });
+
+    // Every valid row starts ticked; unticking removes it from the import.
+    await expect(editRow.locator('input[type="checkbox"]')).toBeChecked();
+    await expect(skipRow.locator('input[type="checkbox"]')).toBeChecked();
+    await skipRow.locator('input[type="checkbox"]').uncheck();
+
+    await editRow.locator('select[aria-label^="Priority"]').selectOption('1');
+    await editRow.locator('select[aria-label^="Quadrant"]').selectOption('urgent-important');
+    await editRow.locator('select[aria-label^="Repeat"]').selectOption('weekly');
+
+    await expect(page.getByRole('button', { name: 'Import 1 task(s)' })).toBeEnabled();
+    await page.getByRole('button', { name: 'Import 1 task(s)' }).click();
+    await expect(page.locator('.done-state h3')).toContainText('1 task(s) added', {
+      timeout: 8000,
+    });
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+
+    const importedCard = cardIn(page, 'todo', unique);
+    await expect(importedCard).toBeVisible({ timeout: 5000 });
+    await expect(importedCard.locator('.priority-badge')).toHaveText('P1');
+    await expect(importedCard.locator('.meta-badge.quadrant')).toContainText('Do First');
+    await expect(importedCard.locator('.meta-badge.recurring')).toContainText('weekly');
+    await expect(page.locator('.task-card', { hasText: skipped })).toHaveCount(0);
+
+    // Cleanup.
+    await importedCard.locator('button.delete').click();
+    await expect(importedCard).not.toBeVisible({ timeout: 5000 });
   });
 
   test('offers the Excel template download', async ({ page }) => {

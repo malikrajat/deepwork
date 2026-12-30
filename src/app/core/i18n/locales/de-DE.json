@@ -56,11 +56,64 @@
     "minutes": "{count, plural, one {# Minute} other {# Minuten}}",
     "days": "{count, plural, one {# Tag} other {# Tage}}",
     "sessions": "{count, plural, one {# Sitzung} other {# Sitzungen}}",
-    "percentage": "{value, number, percent}"
+    "percentage": "{value, number, percent}",
+    "duration": {
+      "zeroMinutes": "0 Min.",
+      "lessThanMinute": "<1 Min.",
+      "minutes": "{minutes} Min.",
+      "hours": "{hours} Std.",
+      "hoursMinutes": "{hours} Std. {minutes} Min.",
+      "seconds": "{seconds} Sek."
+    },
+    "unassigned": "Nicht zugeordnet",
+    "quadrants": {
+      "urgentImportant": {
+        "label": "Sofort erledigen",
+        "fullLabel": "Q1 · Sofort erledigen",
+        "description": "Dringend & wichtig"
+      },
+      "important": {
+        "label": "Planen",
+        "fullLabel": "Q2 · Planen",
+        "description": "Wichtig, nicht dringend"
+      },
+      "urgent": {
+        "label": "Delegieren",
+        "fullLabel": "Q3 · Delegieren",
+        "description": "Dringend, nicht wichtig"
+      },
+      "neither": {
+        "label": "Streichen",
+        "fullLabel": "Q4 · Streichen",
+        "description": "Weder noch"
+      }
+    },
+    "statuses": {
+      "todo": {
+        "label": "Offen",
+        "short": "Offen",
+        "hint": "Noch nicht begonnen"
+      },
+      "inProgress": {
+        "label": "In Arbeit",
+        "short": "In Arbeit",
+        "hint": "Wird bearbeitet"
+      },
+      "done": {
+        "label": "Erledigt",
+        "short": "Erledigt",
+        "hint": "Abgeschlossen"
+      }
+    },
+    "timerTypes": {
+      "work": "Fokussitzung",
+      "shortBreak": "Kurze Pause",
+      "longBreak": "Lange Pause"
+    }
   },
   "language": {
     "sectionTitle": "Sprache & Region",
-    "subtitle": "Wählen Sie die Sprache für DeepWork, die lokalen KI-Ausgaben und die Desktop-Oberfläche. Alle Pakete sind enthalten und funktionieren offline.",
+    "subtitle": "W?hlen Sie die Sprache f?r Navigation, Einstellungen, Benachrichtigungen und lokale KI-Ausgaben. Seiteninhalte werden schrittweise ?bersetzt; alle Pakete sind offline enthalten.",
     "label": "Anzeigesprache",
     "systemOption": "Systemstandard ({locale})",
     "detected": "Sprache des Betriebssystems: {locale}",
@@ -139,33 +192,7 @@
       "silent": "Stumm"
     }
   },
-  "pages": {
-    "goals": {
-      "eyebrow": "Makro-KI",
-      "title": "Ziele",
-      "subtitle": "Verwandeln Sie Aufgaben, Fokus-Sitzungen, Notizen und Aktivitätsprotokolle in strukturierte Ziele — vollständig auf diesem Gerät extrahiert und validiert."
-    },
-    "breakdown": {
-      "eyebrow": "Makro-KI",
-      "title": "Aufteilung & Zeitplan",
-      "subtitle": "Zerlegen Sie Ziele in datierte Aktionsblöcke, reservieren Sie DeepWork-Fokus-Sitzungen und validieren Sie jede Abhängigkeit offline."
-    },
-    "progress": {
-      "eyebrow": "Makro-KI",
-      "title": "Fortschritt & adaptive Umplanung",
-      "subtitle": "Fassen Sie Fortschritte zusammen, vergleichen Sie das Tempo mit dem Plan, passen Sie Fristen an Störungen an und erhalten Sie lokale Produktivitätstipps."
-    },
-    "voice": {
-      "eyebrow": "Nur auf dem Gerät",
-      "title": "Offline-Spracheingabe & mehrsprachiges Diktieren",
-      "subtitle": "Lokale Spracherkennung, Echtzeit-Diktat, benutzerdefiniertes DeepWork-Vokabular und Offline-Übersetzung — jede Audiospur, jedes Modell und jedes Transkript bleibt auf diesem Gerät."
-    },
-    "settings": {
-      "eyebrow": "Anpassen",
-      "title": "Einstellungen",
-      "subtitle": "Timer, Erinnerungen, Wohlbefinden und alles, was auf diesem Gerät gespeichert ist"
-    }
-  },
+  "pages": {},
   "ai": {
     "status": {
       "todo": "[OFFEN]",
@@ -193,6 +220,30 @@
       "milestone": "Meilenstein",
       "focusAlignment": "Fokus-Ausrichtung",
       "deepWorkHours": "Deep-Work-Stunden"
+    }
+  },
+  "quiet": {
+    "pausedUntil": "Pausiert bis {until}",
+    "mutedUntil": "Ton stummgeschaltet bis {until}",
+    "focusOn": "Fokusmodus an",
+    "remindersOn": "Erinnerungen an",
+    "toasts": {
+      "paused": "Pausiert",
+      "pausedFor": "Für {minutes} Min. pausiert",
+      "pausedBody": "Timer und Erinnerungen sind pausiert, bis Sie fortsetzen. Überall gibt es dasselbe Fortsetzen.",
+      "pausedUntilBody": "Zurück um {until}. Erinnerungen werden bis dahin zurückgehalten.",
+      "resumed": "Fortgesetzt",
+      "backToFocus": "Zurück zum Fokus.",
+      "backToBreak": "Zurück zur Pause.",
+      "backToFocusHeld": "Zurück zum Fokus. {count, plural, =1 {1 zurückgehaltene Erinnerung} other {# zurückgehaltene Erinnerungen}} kommen mit der nächsten.",
+      "backToBreakHeld": "Zurück zur Pause. {count, plural, =1 {1 zurückgehaltene Erinnerung} other {# zurückgehaltene Erinnerungen}} kommen mit der nächsten.",
+      "mutedTitle": "Erinnerungston stummgeschaltet",
+      "mutedBody": "Ton stummgeschaltet bis {until}. Erinnerungen erscheinen weiterhin.",
+      "unmutedTitle": "Ton ist wieder an",
+      "unmutedBody": "Erinnerungen klingeln wieder, sobald sie eintreffen.",
+      "timerResumed": "Timer fortgesetzt",
+      "pauseOverFocus": "Pause vorbei — zurück zum Fokus.",
+      "pauseOverBreak": "Pause vorbei — zurück zur Pause."
     }
   }
 }

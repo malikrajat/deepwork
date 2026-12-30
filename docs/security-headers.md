@@ -13,7 +13,7 @@ works on the Pages project. The values below are what a scanner such as
 | Header                      | Value                                                  | What it stops                                  |
 | --------------------------- | ------------------------------------------------------ | ---------------------------------------------- |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains`                  | A downgrade to plain HTTP, and the cookie/redirect tricks that follow it |
-| `Content-Security-Policy`   | an allowlist of exactly what the app loads             | A script, frame or request from any other origin |
+| `Content-Security-Policy`   | an allowlist split into app (`/*`) and guide (`/guides/*`) policies | A script, frame or request from any other origin |
 | `X-Frame-Options`           | `DENY`                                                 | Somebody framing the app and click-jacking it   |
 | `Cross-Origin-Opener-Policy` | `same-origin-allow-popups`                            | Cross-window opener attacks while keeping consent/captcha popups working |
 | `Permissions-Policy`        | `camera=()`, `microphone=()`, `geolocation=()`, …      | A dependency (or an injected script) using device APIs the app never needs |
@@ -23,50 +23,75 @@ strict-origin-when-cross-origin` are repeated there too. Pages sends both on its
 own, but declaring them keeps the file the single answer to "what does this site
 send?" and means a move to another host loses nothing.
 
-## Two CSPs, one app
+## Per-path web CSPs and the desktop CSP
 
-The web build uses [`public/_headers`](../public/_headers). The packaged
-desktop app does **not** read that file — Tauri injects its own policy from
-`src-tauri/tauri.conf.json`, which allows only the local assets plus GitHub's
-release API and the contact form's Web3Forms/hCaptcha origins. Google Tag
-Manager is loaded by `src/analytics.ts` only in the website build (the
-bootstrap returns immediately when `__TAURI_INTERNALS__` exists), so the desktop
-policy has no Google origins and the desktop app makes no analytics requests.
+The web build uses [`public/_headers`](../public/_headers) with two rules:
+`/*` is the strict policy for the Angular app, and `/guides/*` is the
+AdSense-capable policy for the six static guide articles. The packaged desktop
+app does **not** read that file — Tauri injects its own policy from
+`src-tauri/tauri.conf.json`, which allows only local assets, the local IPC
+bridge and GitHub's release API. It has no third-party script origins: the
+contact form, hCaptcha and Web3Forms load only in the browser build, while the
+desktop Contact page links to the website form instead. Google Tag Analytics 4
+(`gtag.js`) is loaded directly by `src/analytics.ts` only in the website build
+(the bootstrap returns immediately when `__TAURI_INTERNALS__` exists), so the
+desktop policy has no Google origins and the desktop app makes no analytics
+requests. No Google Tag Manager container is loaded.
 The web bootstrap also sets Google Consent Mode v2 defaults to `denied` until
 the site's certified consent flow updates them.
 
+Cloudflare Pages combines every matching rule's headers in file order and joins
+duplicate header names with a comma. Because both `/*` and `/guides/*` match a
+guide URL, the guide rule uses Cloudflare's `! Content-Security-Policy` detach
+before setting the guide CSP; without it, the two policies would be joined and
+the stricter app policy would also apply to the guide pages. Other security
+headers (HSTS, `X-Frame-Options`, `Permissions-Policy`, COOP, nosniff and
+Referrer-Policy) are set once on `/*` and inherited by both.
+
 ## Why the web CSP has `'unsafe-inline'`
 
-Two things in the website build need it, and neither can be given a hash or a nonce:
+The two policies have separate reasons:
 
-- **Google Tag Manager injects its container as an inline `<script>`.** A static
-  host build cannot mint a per-response nonce, and the injected code is not known
-  when the page is built, so no hash can describe it either.
-- **Angular writes component styles into `<style>` elements at runtime**, so
-  `style-src` needs `'unsafe-inline'` by construction.
+- **App (`/*`) `script-src` needs `'unsafe-inline'` for the three static inline
+  boot scripts in `src/index.html`** (PWA install-prompt capture, pre-paint
+  theme application and service-worker registration). A static host cannot mint
+  a per-response nonce, and hashes for them would need build-time `_headers`
+  generation; the origin allowlist still restricts external scripts. App routes
+  deliberately have **no** AdSense origins.
+- **App `style-src` needs `'unsafe-inline'`** because Angular writes component
+  styles into `<style>` elements at runtime.
+- **Guide (`/guides/*`) `script-src` needs `'unsafe-inline'`** for the AdSense
+  setup and the inline JSON-LD blocks in the static pages; its allowlist adds
+  the AdSense script, frame, image and consent origins only on those pages.
 
-The origin list is still doing the work that matters: a script from anywhere
-outside the allowlist is refused. `'unsafe-eval'` is deliberately absent and
-`scripts/check-headers.mjs` fails if it is ever added.
+`'unsafe-eval'` is deliberately absent from both policies and
+`scripts/check-headers.mjs` fails if it is ever added. The checker evaluates the
+rules in file order with Pages' combination/detach semantics and fails if
+AdSense-only origins leak into the app `script-src`/`frame-src` or if the guide
+rule loses its AdSense allowlist.
 
 ## Adding a vendor
 
-Every origin in the policy is there because this app loads something from it:
+Every origin in the policies is there because something loads from it:
 
-| Origin                                   | Used for                                              |
-| ---------------------------------------- | ----------------------------------------------------- |
-| `www.googletagmanager.com`, `*.google-analytics.com`, `*.analytics.google.com` | Google Tag Manager and the GA4 property it loads |
-| `gc.zgo.at`, `*.goatcounter.com`         | The visitor counter: the pinned script and where pageviews go |
-| `js.hcaptcha.com`, `*.hcaptcha.com`      | The contact form's captcha: script, iframe, assets, styles |
-| `api.web3forms.com`                      | Where the contact form posts                          |
-| `api.github.com`                         | The release feed behind the download list             |
-| `data:`, `blob:`                         | The select control's inline SVG, and CSV/Excel/JSON exports |
+| Origin                                   | Policy        | Used for                                              |
+| ---------------------------------------- | ------------- | ----------------------------------------------------- |
+| `www.googletagmanager.com`, `*.google-analytics.com`, `*.analytics.google.com` | App | Google Analytics 4 (`gtag.js`) and its collection endpoints |
+| `gc.zgo.at`, `*.goatcounter.com`         | App           | The visitor counter: the pinned script and where pageviews go |
+| `js.hcaptcha.com`, `*.hcaptcha.com`      | App           | The contact form's captcha: script, iframe, assets, styles |
+| `api.web3forms.com`                      | App           | Where the contact form posts                          |
+| `api.github.com`                         | App           | The release feed behind the download list             |
+| `static.cloudflareinsights.com`, `cloudflareinsights.com` | App + Guides | Cloudflare Web Analytics, injected by the host |
+| `pagead2.googlesyndication.com`, `*.googlesyndication.com`, `*.googleadservices.com`, `adservice.google.com`, `*.doubleclick.net`, `*.google.com`, `*.adtrafficquality.google`, `fundingchoicesmessages.google.com` | Guides | Google AdSense and its consent message |
+| `data:`, `blob:`                         | App + Guides  | The select control's inline SVG, and CSV/Excel/JSON exports |
 
-A new one belongs in the directive that matches how it is used — `script-src`
-for a script, `connect-src` for `fetch`/XHR/beacons, `img-src` for pixels — and
-in the comment at the top of `_headers` that says why. Then check the browser
-console: a blocked request names the directive it violated and the origin it
-wanted, which is the whole diagnosis.
+A new origin belongs in the directive that matches how it is used —
+`script-src` for a script, `connect-src` for `fetch`/XHR/beacons, `img-src`
+for pixels — in the policy that actually needs it (app, guides, or both), and
+in the comment at the top of `_headers` that says why. Then run
+`npm run check:headers` and check the browser console: a blocked request names
+the directive it violated and the origin it wanted, which is the whole
+diagnosis.
 
 ## Checking it
 
@@ -77,16 +102,20 @@ npm run check:headers
 ```
 
 Against the deployed site — the only way to know whether the host is really
-sending them:
+sending them — check both the app root and a guide page:
 
 ```bash
 npm run check:headers -- --url https://app.deepwork.rajatmalik.dev/
+npm run check:headers -- --url https://app.deepwork.rajatmalik.dev/guides/pomodoro-technique.html
 curl -sI https://app.deepwork.rajatmalik.dev/ | grep -iE 'strict-transport|content-security|x-frame|permissions-policy'
+curl -sI https://app.deepwork.rajatmalik.dev/guides/pomodoro-technique.html | grep -iE 'strict-transport|content-security|x-frame|permissions-policy'
 ```
 
 The check reads the headers off the live response and judges each value the same
 way it judges the file, so a host that ignores `_headers` fails here rather than
-passing silently.
+passing silently. Confirm from the `curl` output that the app response's
+`Content-Security-Policy` has no AdSense origins and the guide response has
+exactly one CSP containing the AdSense allowlist.
 
 ## Two things a header change cannot undo
 
@@ -119,3 +148,52 @@ matter what this repository contains.
 Once the domain has moved, the GitHub Pages deployment in
 [`deploy.yml`](../.github/workflows/deploy.yml) is publishing a site nobody
 visits, and can be removed.
+
+## Owner runbook: moving the domain and splitting the CSP per path
+
+The per-path split is implemented in `public/_headers` and statically validated
+by `scripts/check-headers.mjs`; the DNS/hosting move and live verification are
+owner-only and have **not** been executed from the repository. The site is
+still served by GitHub Pages until the steps below are done in the Cloudflare
+dashboard and DNS.
+
+1. **Attach the custom domain to the Pages project.** In Cloudflare
+   **Workers & Pages → the project → Custom domains**, add
+   `app.deepwork.rajatmalik.dev` and accept the DNS change (this replaces the
+   CNAME that currently points at `malikrajat.github.io`). Wait for the
+   certificate to become active.
+2. **Verify the real response headers and deep links.** From a machine outside
+   the dashboard, with a fresh production build:
+
+   ```bash
+   npm run build
+   npm run check:headers -- --url https://app.deepwork.rajatmalik.dev/
+   npm run check:headers -- --url https://app.deepwork.rajatmalik.dev/guides/pomodoro-technique.html
+   curl -sI https://app.deepwork.rajatmalik.dev/ | grep -iE 'strict-transport|content-security|x-frame|permissions-policy'
+   curl -sI https://app.deepwork.rajatmalik.dev/guides/pomodoro-technique.html | grep -iE 'strict-transport|content-security|x-frame|permissions-policy'
+   ```
+
+   Also open `/tasks`, `/guides/` and `/guides/pomodoro-technique.html`
+   directly (not via in-app navigation) to confirm SPA routes still resolve and
+   the static guides are still served.
+3. **Verify the split on the live host.** The two rules are already in
+   `public/_headers`; no file edit is needed unless the live response exposes a
+   problem:
+   - `/*` — strict app policy with no AdSense origins, keeping `'unsafe-inline'`
+     in `script-src` for the three static inline boot scripts in
+     `src/index.html` and in `style-src` for Angular's runtime `<style>`
+     elements. Hashes/nonces for the boot scripts would require build-time
+     `_headers` generation and are a future hardening step.
+   - `/guides/*` — detaches the app CSP with `! Content-Security-Policy` and
+     sets the AdSense-capable guide policy (Cloudflare Pages combines matching
+     rules and joins duplicate header names, so the detach is required).
+   - Confirm from the live `curl` output that the app response carries one CSP
+     without AdSense origins, and the guide response carries one CSP with the
+     AdSense allowlist plus the inherited security headers. If Cloudflare
+     returns two joined policies on the guide page, stop and check that the
+     `! Content-Security-Policy` line is present before the guide policy in the
+     deployed `_headers`.
+4. **Retire the old deployment.** After a full release cycle on Pages, remove
+   the GitHub Pages deployment job from `.github/workflows/deploy.yml`, update
+   [`docs/deployment.md`](deployment.md), and replace the `404.html` shell copy
+   with the host's SPA fallback if Cloudflare Pages is configured for it.

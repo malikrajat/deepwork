@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { DEFAULT_SETTINGS } from '../../src/app/core/models/settings.model';
 
 const { invokeMock, listenMock, handlers } = vi.hoisted(() => {
-  (globalThis as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+  (globalThis as unknown as Record<string, unknown>)['__TAURI_INTERNALS__'] = {};
   return {
     invokeMock: vi.fn(),
     listenMock: vi.fn(),
@@ -54,7 +54,7 @@ describe('I18nService Tauri synchronisation', () => {
 
   afterEach(() => {
     TestBed.resetTestingModule();
-    (globalThis as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {};
+    (globalThis as unknown as Record<string, unknown>)['__TAURI_INTERNALS__'] = {};
   });
 
   it('detects the OS locale through the native command, maps it and emits locale events', async () => {

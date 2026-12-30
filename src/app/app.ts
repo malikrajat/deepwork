@@ -44,6 +44,7 @@ import { LogService } from './core/services/log.service';
 import { VisitorCounterService } from './core/services/visitor-counter.service';
 import { QuietService } from './core/services/quiet.service';
 import { I18nService } from './core/services/i18n.service';
+import { VoiceFieldOverlayService } from './core/services/voice-field-overlay.service';
 
 const PAGE_ROUTES = [
   '',
@@ -148,6 +149,8 @@ export class App implements OnInit {
   private readonly voice = inject(VoiceService);
   /** The dictation session toggled by the global Ctrl/Cmd+Shift+V shortcut. */
   private readonly speech = inject(SpeechService);
+  /** Adds the voice-typing microphone to every editable text field. */
+  private readonly voiceFields = inject(VoiceFieldOverlayService);
 
   /**
    * True while the window is too narrow for the sidebar to sit beside the
@@ -188,6 +191,7 @@ export class App implements OnInit {
   sidebarCollapsed = signal(false);
 
   ngOnInit(): void {
+    this.voiceFields.start();
     this.db.init().then(async () => {
       await this.settingsService.loadSettings();
       // The pages of the database itself, once it is open — the desktop-side

@@ -1,0 +1,184 @@
+:host {
+  display: block;
+}
+.group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-md, 16px);
+  padding-bottom: var(--space-sm, 8px);
+  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+}
+.group-header svg {
+  opacity: 0.5;
+}
+.setting-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+}
+.folder-row {
+  align-items: flex-start;
+}
+.log-path {
+  max-width: 320px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: right;
+  overflow-wrap: anywhere;
+  color: var(--color-text-muted);
+}
+.log-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0 4px;
+}
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  background: rgba(139, 92, 246, 0.06);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.action-btn:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.12);
+  border-color: rgba(139, 92, 246, 0.4);
+}
+.action-btn.primary {
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.35);
+}
+.action-btn.primary:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: rgba(139, 92, 246, 0.6);
+}
+.action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.action-btn:focus-visible {
+  outline: 2px solid rgba(139, 92, 246, 0.8);
+  outline-offset: 2px;
+}
+.log-status {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  min-height: 1.1em;
+}
+.log-status .is-error {
+  color: #fca5a5;
+}
+.memory-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(139, 92, 246, 0.06);
+  border: 1px solid rgba(139, 92, 246, 0.14);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.memory-label {
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.memory-value {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+.log-files {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+}
+.log-file {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+.log-file code {
+  flex: 0 0 108px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--color-text-primary);
+}
+.log-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+.support-hint .support-link {
+  color: var(--color-accent-primary, #a78bfa);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.support-hint .support-link:focus-visible {
+  outline: 2px solid rgba(139, 92, 246, 0.8);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ===== Phone layout =====
+
+   The folder path is the longest string on this panel and the only one with
+   no space in it, so it takes the row to itself rather than sharing it with
+   its own label at 240px. The file list drops the 108px filename column for
+   the same reason in reverse: side by side, the sentence that says what each
+   file is for is left about a hundred pixels to do it in. Both buttons —
+   the ones that open the folder and copy the diagnostics — become thumb
+   targets. */
+@media (max-width: 640px) {
+  .folder-row {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: 4px;
+  }
+  .log-path {
+    max-width: 100%;
+    min-width: 0;
+    text-align: left;
+  }
+  .log-file {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .log-file code {
+    flex: 0 0 auto;
+  }
+  .action-btn {
+    min-height: 44px;
+  }
+}

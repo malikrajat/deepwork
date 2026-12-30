@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { readComponent } from './component-source.helper';
 
 const root = resolve(__dirname, '../..');
 const read = (relative: string): string => readFileSync(resolve(root, relative), 'utf8');
 
 describe('Offline voice & multi-language dictation feature', () => {
-  const component = read('src/app/pages/voice/voice.component.ts');
-  const overlay = read('src/app/shared/components/voice-overlay/voice-overlay.component.ts');
+  const component = readComponent('src/app/pages/voice/voice.component.ts');
+  const overlay = readComponent(
+    'src/app/shared/components/voice-overlay/voice-overlay.component.ts',
+  );
   const speech = read('src/app/core/services/speech.service.ts');
   const voiceService = read('src/app/core/services/voice.service.ts');
   const bridge = read('src/app/core/services/voice-bridge.service.ts');
@@ -17,53 +20,51 @@ describe('Offline voice & multi-language dictation feature', () => {
   const migration = read('src-tauri/migrations/016_add_voice_tables.sql');
   const spec = read('specs/022-offline-voice-dictation/spec.md');
 
-  it('exposes the voice studio page with every requested surface', () => {
+  it('keeps the voice page to dictation, translation, vocabulary and folded user settings', () => {
+    const template = read('src/app/pages/voice/voice.component.html');
     expect(component).toContain('export class VoiceComponent');
     expect(component).not.toContain('standalone: true');
-    for (const marker of [
-      'Offline voice &amp; multi-language dictation',
-      'Local runtime status',
-      'Live dictation pad',
-      'Offline pipeline tester',
-      'Local multi-language translation',
-      'Custom vocabulary &amp; domain adaptation',
-      'Local speech engines, quantization &amp; DSP',
-      'Zero-cloud privacy, cache &amp; history',
-      'Accessibility, commands &amp; hands-free triggers',
-      'voice-status',
+    expect(component).toContain("import '../../core/i18n/packs/voice'");
+    for (const id of [
       'voice-dictation',
-      'voice-pipeline',
       'voice-translation',
       'voice-vocabulary',
-      'voice-engine',
       'voice-privacy',
       'voice-accessibility',
-      'Ctrl/Cmd+Shift+V',
-      'INT8',
-      'FP16',
-      'CoreML',
-      'NNAPI',
-      'Vulkan',
-      'Whisper.cpp',
-      'Vosk',
-      'air-gapped',
-      'XChaCha20',
-      'DWF1',
-      'Haptic cues',
-      'Floating waveform overlay',
-      'Hands-free task',
-      'voice-activated',
-      'model pack',
     ]) {
-      expect(component, marker).toContain(marker);
+      expect(template, id).toContain(`id="${id}"`);
     }
-    expect(component).toContain('<app-mic-button owner="voice-pad"');
+    for (const key of [
+      'pages.voice.dictation.title',
+      'pages.voice.translation.title',
+      'pages.voice.vocabulary.title',
+      'pages.voice.privacy.title',
+      'pages.voice.accessibility.title',
+    ]) {
+      expect(template, key).toContain(key);
+    }
+    // Developer-facing runtime, pipeline, engine and diagnostic cards were the
+    // clutter the page was asked to remove.
+    for (const removed of [
+      'voice-status',
+      'voice-pipeline',
+      'voice-engine',
+      'runtimePath',
+      'latency-bar',
+      'engine-grid',
+      'language-grid',
+    ]) {
+      expect(template, removed).not.toContain(removed);
+    }
+    expect(template).toContain('<app-mic-button');
+    expect(template).toContain('owner="voice-pad"');
+    expect(template).toContain('vocab-form-simple');
     expect(component).not.toContain('processAudioFrame');
-    expect(component).toContain('runStudio()');
     expect(component).toContain('runTranslation()');
   });
 
   it('renders a universal overlay with waveform, live preview, translation and states', () => {
+    const sharedPack = read('src/app/core/i18n/packs/shared/en-US.json');
     expect(overlay).toContain('export class VoiceOverlayComponent');
     for (const marker of [
       'app-voice-overlay',
@@ -73,30 +74,36 @@ describe('Offline voice & multi-language dictation feature', () => {
       'overlay-translation',
       'overlay-intent',
       'overlay-error',
-      'On-device only',
-      'Listening',
-      'Processing',
-      'Completed',
-      'Error',
       'aria-live="polite"',
       'role="status"',
       'prefers-reduced-motion',
       'voice.dismissOverlay()',
       'speech.stop()',
-      'Copy',
-      'Voice studio',
+      'state-listening',
+      'state-completed',
+      'state-error',
     ]) {
       expect(overlay, marker).toContain(marker);
     }
-    expect(overlay).toContain('state-listening');
-    expect(overlay).toContain('state-completed');
-    expect(overlay).toContain('state-error');
+    for (const marker of [
+      'On-device only',
+      'Listening',
+      'Processing',
+      'Completed',
+      'Error',
+      'Copy',
+      'Voice studio',
+    ]) {
+      expect(sharedPack, marker).toContain(marker);
+    }
   });
 
   it('wires the page, overlay, shortcut and command palette into the shell', () => {
     const routes = read('src/app/app.routes.ts');
-    const sidebar = read('src/app/shared/components/sidebar/sidebar.component.ts');
-    const palette = read('src/app/shared/components/command-palette/command-palette.component.ts');
+    const sidebar = readComponent('src/app/shared/components/sidebar/sidebar.component.ts');
+    const palette = readComponent(
+      'src/app/shared/components/command-palette/command-palette.component.ts',
+    );
     const appTs = read('src/app/app.ts');
     const appHtml = read('src/app/app.html');
     const appConfig = read('src/app/app.config.ts');
@@ -120,7 +127,10 @@ describe('Offline voice & multi-language dictation feature', () => {
     expect(speech).toContain('.transcribe(');
     expect(speech).toContain('capture.start');
     expect(speech).toContain('modelMissingFailure');
-    expect(speech).toContain('Nothing was sent to a cloud service');
+    expect(speech).toContain('modelMissing.tail');
+    expect(read('src/app/core/i18n/packs/shared/en-US.json')).toContain(
+      'Nothing was sent to a cloud service',
+    );
     expect(voiceService).toContain('refreshNativeStatus');
     expect(voiceService).toContain('cacheAudioPayload');
     expect(voiceService).toContain('seedAllDictionaryPacks');
@@ -145,7 +155,7 @@ describe('Offline voice & multi-language dictation feature', () => {
       'src/app/core/utils/voice-vocabulary.util.ts',
       'src/app/pages/voice/voice.component.ts',
       'src/app/shared/components/voice-overlay/voice-overlay.component.ts',
-    ].map(read);
+    ].map((file) => (file.endsWith('.component.ts') ? readComponent(file) : read(file)));
     for (const source of voiceSources) {
       expect(source).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|new WebSocket|axios/);
       expect(source).not.toMatch(/https?:\/\//);

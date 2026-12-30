@@ -33,13 +33,20 @@ Chromium pages that every WebView2 app on the machine has loaded once.
 Measured rather than assumed, because "make the routes lazy" was the first
 suggestion and it was already true:
 
-- **Every route is lazy.** All eleven entries in `app.routes.ts` use
-  `loadComponent` with a dynamic import; nothing but `app.routes.ts` references a
-  page at all.
-- **The initial bundle is 68 kB** and does not contain the pages: the matrix
-  page's own strings ("Eisenhower") are absent from it, and there are 40+ chunks
-  beside it that load as they are visited. What a reader sees in a build log is
-  the *list* of chunks, which reads like everything loading at once.
+- **Every route is lazy.** All twenty `loadComponent` entries in `app.routes.ts` use
+  a dynamic import; nothing but `app.routes.ts` references a page at all.
+- **The initial bundle is 1.05 MB raw (257.65 kB transfer)** as of the
+  2026-12-26 build — 1.02 MB for `main` (252.16 kB transfer) plus 26.58 kB for
+  the global stylesheet — and does not contain the page components or their
+  translated copy: the other 57 JavaScript files are lazy or shared chunks that
+  load as they are visited. Page and legal copy lives in lazy locale packs
+  (`src/app/core/i18n/packs/<page>/` and `legal/`) registered by the route that
+  imports it; the initial locale catalogues carry only shared shell/quiet
+  vocabulary and the generated-output phrase bank. The Angular + CDK +
+  signals-forms shell plus those shared strings are why the initial bundle is
+  that size, and `angular.json` carries a 1.2 MB warning / 1.5 MB error budget
+  so it cannot grow silently. What a reader sees in a build log is the *list*
+  of chunks, which reads like everything loading at once.
 - **No service worker in the desktop build.** `index.html` registers one only
   outside Tauri.
 - **The frontend log is bounded**: 300 entries, repeats folded, 4,000 characters

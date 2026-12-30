@@ -1,0 +1,270 @@
+{
+  "pages": {
+    "goals": {
+      "eyebrow": "DeepWork focus",
+      "title": "Goals",
+      "subtitle": "Extract core professional and personal goals from your activities, notes and task logs — then structure them into protected, uninterrupted focus.",
+      "quickSubtitle": "Define the outcome, then split it into clear steps.",
+      "header": {
+        "focusAlignment": "focus alignment",
+        "activeGoals": "active goals",
+        "needAttention": "need attention",
+        "breakdown": "Breakdown",
+        "newGoal": "New goal"
+      },
+      "flow": {
+        "aria": "Goal planning steps",
+        "goals": "Define the goal",
+        "goalsHint": "Name the outcome and its dates",
+        "breakdown": "Break it down",
+        "breakdownHint": "Turn the goal into smaller steps",
+        "schedule": "Protect focus time",
+        "scheduleHint": "Place those steps on your calendar"
+      },
+      "legend": {
+        "aria": "Goal status chips",
+        "title": "Status chips",
+        "on-track": {
+          "label": "On Track",
+          "description": "Active, on pace and free of timeline overlaps."
+        },
+        "at-risk": {
+          "label": "At Risk / Overlap Warning",
+          "description": "Behind schedule, or colliding with a focus block, parent or sibling."
+        },
+        "blocked": {
+          "label": "Blocked / Overdue",
+          "description": "The timeline is invalid or the target date has already passed."
+        },
+        "planned": {
+          "label": "Planned",
+          "description": "A future kickoff, or a goal starting today with no progress yet."
+        },
+        "completed": {
+          "label": "Completed",
+          "description": "The goal is closed."
+        }
+      },
+      "form": {
+        "editTitle": "Edit goal",
+        "newTitle": "New goal",
+        "note": "Every structured field is kept: dates, cadence, breakdown method, parent link and timeline rules.",
+        "quickNote": "Name the outcome, set the dates, and add smaller steps if you already know them.",
+        "nameHelp": "Write the result you want, not just an activity.",
+        "domainHelp": "Choose where this goal belongs in your life.",
+        "steps": "Smaller steps (optional)",
+        "stepsPlaceholder": "Draft the proposal\nReview it with the team\nPublish the launch",
+        "stepsHelp": "One step per line. These become your checklist and the building blocks on Breakdown. You can add them later.",
+        "moreOptions": "Repeat schedule and grouping",
+        "moreHint": "Optional — keep it simple unless you need a rhythm or a parent goal.",
+        "scheduleHelp": "How often you plan to work on this goal. Weekly days are optional.",
+        "parentHelp": "Choose a parent only when this goal is one piece of a larger goal.",
+        "linksHelp": "Link related tasks so Breakdown can check their dates and focus blocks.",
+        "closeAria": "Close goal form",
+        "name": "Goal name",
+        "namePlaceholder": "e.g. Ship the next product milestone",
+        "domain": "Area of life",
+        "domainOptions": {
+          "professional": "Professional",
+          "personal": "Personal"
+        },
+        "breakdown": "How should Breakdown split the work?",
+        "breakdownLabels": {
+          "focus-blocks": "Deep-work block plan",
+          "weekly-sprints": "Weekly sprints",
+          "milestones": "Milestone ladder",
+          "checklist": "Sequential checklist"
+        },
+        "breakdownHints": {
+          "focus-blocks": "Short milestones, each sized for one protected DeepWork block.",
+          "weekly-sprints": "A weekly outcome and review checkpoint for each sprint.",
+          "milestones": "Milestones spread evenly from start to finish, reviewed as you go.",
+          "checklist": "A batched checklist for shallow work, cleared in one slot."
+        },
+        "startDate": "Start Date",
+        "endDate": "End Date",
+        "frequency": "Check-in rhythm",
+        "frequencyOptions": {
+          "daily": "Daily",
+          "weekly": "Weekly",
+          "custom": "Custom"
+        },
+        "repeatEvery": "Repeat every",
+        "intervalSuffix": {
+          "day": "day",
+          "days": "days",
+          "week": "week",
+          "weeks": "weeks",
+          "cycle": "cycle",
+          "cycles": "cycles"
+        },
+        "weekdays": "Weekly focus days",
+        "cadenceDetail": "Rhythm note",
+        "optional": "optional",
+        "cadencePlaceholders": {
+          "daily": "e.g. Every morning before opening inbox",
+          "weekly": "e.g. 3 deep-work blocks per week",
+          "custom": "e.g. Every other Saturday morning"
+        },
+        "parentId": "Part of a larger goal",
+        "parentTopLevel": "No — this is a top-level goal",
+        "why": "Why it matters",
+        "whyPlaceholder": "The outcome or evidence that makes this a focus priority",
+        "taskPicker": "Link related tasks ({count} selected)",
+        "taskPickerEmpty": "No DeepWork tasks exist yet. Linked tasks let the validator spot scheduled focus blocks that fall outside this goal’s dates or collide with another goal.",
+        "done": "Done",
+        "saveChanges": "Save changes",
+        "createGoal": "Create goal",
+        "cancel": "Cancel"
+      },
+      "extraction": {
+        "title": "Goal extraction",
+        "note": "Reads tasks, focus sessions, journal notes, habits and planned blocks — on this machine, with rules and no model.",
+        "disclosureTitle": "Add goals from notes and records",
+        "disclosureMeta": "Optional — paste an activity log, or use the records already on this device.",
+        "offlinePill": "Offline rules",
+        "pasteLabel": "Paste notes, activity logs or task logs",
+        "pastePlaceholder": "Paste your own notes, task logs or activity logs here…",
+        "hint": "Task lines: {task}, {todo}, {tag}, {important}, {due}. Activity lines: {deepWork}, {pomodoros}. Other lines are read as notes.",
+        "includeRecords": "Include my DeepWork records",
+        "signalsOnDevice": "({count} signals on this device)",
+        "extract": "Extract goals",
+        "clearResults": "Clear results",
+        "staleNote": "Sources changed — extract again to refresh the suggestions.",
+        "sideAria": "Local records available to extraction",
+        "sideTitle": "In your DeepWork records",
+        "sources": {
+          "tasks": {
+            "title": "Task logs",
+            "detail": "deadlines, priority, quadrants, recurrence and tags."
+          },
+          "activities": {
+            "title": "Activities",
+            "detail": "work sessions, interruptions and planned DeepWork blocks."
+          },
+          "notes": {
+            "title": "Notes & rituals",
+            "detail": "journal sentences and habit names."
+          }
+        },
+        "sideFoot": "Nothing is uploaded. Extraction is arithmetic over these records and any text you paste.",
+        "result": {
+          "focusAlignment": "Focus alignment",
+          "aria": "Focus alignment {score} percent, {grade}",
+          "tasks": "{count, plural, one {# task} other {# tasks}} ({open} open)",
+          "sessions": "{count, plural, one {# session} other {# sessions}} · {minutes} min",
+          "notes": "{count, plural, one {# note} other {# notes}}",
+          "habits": "{count, plural, one {# habit} other {# habits}}",
+          "focusBlocks": "{count, plural, one {# planned block} other {# planned blocks}}",
+          "priorities": "Immediate priorities",
+          "prioritiesHint": "Ranked by deadline, leverage, alignment and timeline risk",
+          "priorityScoreAria": "Priority score",
+          "emptyTitle": "No clear goal signals yet",
+          "emptyBody": "Add a task, finish a focus session, write a journal note or paste an activity log with a few lines. Focus goals need at least one strong signal."
+        }
+      },
+      "suggested": {
+        "title": "Suggested goals",
+        "note": "Structured preview. Track the ones worth protecting, then expand any card for sub-tasks, auto-validation rules and evidence.",
+        "quickNote": "Review these suggestions. Add the ones worth protecting to your goals.",
+        "trackAll": "Track all ({count})",
+        "extracted": "Extracted",
+        "alignment": "alignment · {grade}",
+        "scoreAria": "Focus alignment {score} percent",
+        "disclosure": "Steps and checks",
+        "disclosureMeta": "{milestones} steps · {issues}",
+        "milestonesTitle": "Smaller steps",
+        "rulesTitle": "Auto-Validation Rules (Timeline Overlaps)",
+        "validationOk": "Start Date ≤ End Date. No overlapping DeepWork blocks, parent-range conflicts or sibling overlaps.",
+        "why": "Why this goal",
+        "linkedTasks": "Linked tasks:",
+        "trackedState": "Tracked in your goals",
+        "trackGoal": "Track goal",
+        "trackAria": "Track goal: {name}",
+        "meta": {
+          "startDate": "Start Date",
+          "endDate": "End Date",
+          "frequency": "Frequency",
+          "breakdown": "Breakdown Method",
+          "parentId": "Relational Parent ID",
+          "topLevel": "Top-level"
+        }
+      },
+      "tracked": {
+        "title": "Tracked goals",
+        "note": "Summary first. Expand any goal for sub-tasks, auto-validation rules and focus evidence.",
+        "quickNote": "Your goals and their progress. Open Breakdown to turn a goal into smaller steps.",
+        "emptyTitle": "No goals tracked yet",
+        "emptyBody": "Extract goals from your records above, or write one by hand. Every goal gets dates, frequency, a breakdown method, a parent link and live timeline validation.",
+        "emptyBodyShort": "Create a goal, then open Breakdown to split it into clear steps and focused time blocks.",
+        "childGoal": "Child goal",
+        "priority": "Priority {rank}",
+        "milestonesDone": "Steps {done}/{total}",
+        "progress": "{progress}% complete · {expected}% of timeline elapsed",
+        "progressAria": "{name} milestone progress",
+        "disclosure": "Steps and progress detail",
+        "disclosureMeta": "{milestones} steps · {issues}",
+        "childGoals": "{count, plural, one {· # child goal} other {· # child goals}}",
+        "milestonesTitle": "Smaller steps",
+        "milestonesEmpty": "No milestones yet. Edit the goal or choose a breakdown method to rebuild its sub-tasks.",
+        "noSteps": "No smaller steps yet. Use Edit to add them, one per line.",
+        "rulesTitle": "Auto-Validation Rules (Timeline Overlaps)",
+        "validationOk": "Start Date ≤ End Date. No overlapping DeepWork blocks, parent-range conflicts or sibling overlaps.",
+        "why": "Why this goal",
+        "whyFallback": "Written by hand to protect a focus priority.",
+        "linkedTasks": "Linked tasks:",
+        "parentGoal": "Parent goal:",
+        "reopen": "Reopen",
+        "reopenAria": "Reopen goal: {name}",
+        "markComplete": "Mark complete",
+        "completeAria": "Mark goal complete: {name}",
+        "edit": "Edit",
+        "editAria": "Edit goal: {name}",
+        "delete": "Delete",
+        "deleteAria": "Delete goal: {name}",
+        "manual": "Manual",
+        "openBreakdown": "Open Breakdown"
+      },
+      "issue": {
+        "blocking": "Blocking",
+        "warning": "Warning",
+        "suggestion": "Suggestion:"
+      },
+      "method": {
+        "title": "How alignment is measured",
+        "note": "Deterministic rules · same records, same answer",
+        "deepWorkRatio": "Deep-work ratio — uninterrupted focus sessions",
+        "taskLeverage": "Task leverage — important / urgent quadrants and priority",
+        "consistency": "Consistency — active and planned focus days",
+        "shallowLoad": "Shallow-load control — batching and fewer interruptions",
+        "foot": "Status chips update live: overdue and invalid timelines turn red, overlap or parent/sibling conflicts turn amber, a future kickoff is blue, and completed goals turn gray."
+      },
+      "errors": {
+        "nameRequired": "Task Name is required. Name the objective as an action.",
+        "invalidDates": "Start Date and End Date must be real calendar days.",
+        "endBeforeStart": "End Date ({end}) is before Start Date ({start}). Move End Date to {start} or later, or move Start Date to {end} or earlier."
+      },
+      "notices": {
+        "updated": "Goal updated: {name}",
+        "added": "Goal added: {name}",
+        "extracted": "{count, plural, one {Extracted # goal from your signals.} other {Extracted # goals from your signals.}}",
+        "noSignals": "No clear goal signals found yet — add a task, session or note line.",
+        "tracking": "Tracking goal: {name}",
+        "trackingMany": "{count, plural, one {Tracking # goal from the suggestions.} other {Tracking # goals from the suggestions.}}",
+        "completed": "Goal completed: {name}",
+        "reopened": "Goal reopened: {name}",
+        "deleted": "Goal deleted: {name}"
+      },
+      "delete": {
+        "title": "Delete this goal?",
+        "message": "“{name}” will be removed. Child goals become top-level, and your linked tasks and focus sessions are not deleted.",
+        "confirm": "Delete goal"
+      },
+      "issues": {
+        "blocking": "{count, plural, one {# blocking issue} other {# blocking issues}}",
+        "warning": "{count, plural, one {# warning} other {# warnings}}",
+        "none": "No conflicts"
+      }
+    }
+  }
+}

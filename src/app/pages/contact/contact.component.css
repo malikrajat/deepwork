@@ -1,0 +1,335 @@
+:host {
+  display: block;
+}
+.page-header {
+  margin-bottom: var(--space-lg);
+  max-width: 820px;
+}
+.page-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.page-subtitle {
+  color: var(--color-text-muted);
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.contact-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+  gap: var(--space-md);
+  align-items: start;
+  max-width: 1180px;
+  padding-bottom: var(--space-xl);
+}
+.card {
+  padding: var(--space-lg);
+  border-radius: 16px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(139, 92, 246, 0.08);
+  transition: border-color 0.3s;
+}
+.card:hover {
+  border-color: rgba(139, 92, 246, 0.15);
+}
+.card-header {
+  margin-bottom: var(--space-md);
+}
+.card-header h2 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.card-subtitle {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.contact-form[hidden] {
+  display: none;
+}
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+.submit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+.submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 22px;
+  border-radius: 10px;
+  border: 1px solid rgba(139, 92, 246, 0.4);
+  background: rgba(139, 92, 246, 0.16);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    opacity 0.2s;
+}
+.submit-btn:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.26);
+  border-color: rgba(139, 92, 246, 0.6);
+}
+.submit-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.desktop-link {
+  width: fit-content;
+  text-decoration: none;
+}
+.submit-btn:focus-visible,
+.ghost-btn:focus-visible {
+  outline: 2px solid var(--color-accent-secondary);
+  outline-offset: 2px;
+}
+.submit-note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.captcha-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  /* The widget is about this tall; reserving it stops the button below
+     from jumping down when the script arrives. */
+  min-height: 78px;
+}
+.captcha-host {
+  max-width: 100%;
+  /* The widget is a fixed-width iframe; on a narrow phone it is a few
+     pixels wider than the card, and clipping that empty edge is better
+     than a page that scrolls sideways. */
+  overflow: hidden;
+}
+.captcha-error,
+.submit-error {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #f87171;
+}
+.submit-error {
+  margin-top: -4px;
+}
+
+.sent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 18px 4px 8px;
+}
+.sent-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  color: var(--color-success);
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  box-shadow: 0 0 24px rgba(52, 211, 153, 0.18);
+}
+.sent h2 {
+  margin-top: var(--space-md);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+}
+.sent-message {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+}
+.sent-note {
+  margin-top: 6px;
+  max-width: 46ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin-top: var(--space-lg);
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(139, 92, 246, 0.24);
+  background: rgba(139, 92, 246, 0.06);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.ghost-btn:hover {
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(139, 92, 246, 0.4);
+}
+
+.email-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(6, 182, 212, 0.07);
+  border: 1px solid rgba(6, 182, 212, 0.25);
+}
+.email-address {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-accent-secondary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.email-address:hover {
+  text-decoration: underline;
+}
+.email-note {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.channel-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-sm);
+}
+.channel-list li {
+  border-bottom: 1px solid var(--glass-border);
+}
+.channel-list li:last-child {
+  border-bottom: none;
+}
+.channel-list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 2px;
+  text-decoration: none;
+  border-radius: 8px;
+  transition: background 0.2s;
+}
+.channel-list a:hover {
+  background: rgba(139, 92, 246, 0.06);
+}
+.channel-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+.channel-value {
+  min-width: 0;
+  text-align: right;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.policy-note {
+  margin-top: var(--space-md);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+.policy-note a {
+  color: var(--color-accent-secondary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.policy-note a:hover {
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 900px) {
+  .contact-layout {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: var(--space-md);
+  }
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .submit-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .submit-btn,
+  .ghost-btn {
+    min-height: 44px;
+    width: 100%;
+  }
+  .channel-list a {
+    min-height: 44px;
+  }
+  .email-address {
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 2560px) {
+  .contact-layout {
+    max-width: 1320px;
+  }
+  .card-header h2 {
+    font-size: 20px;
+  }
+  .card-subtitle,
+  .email-note,
+  .channel-value,
+  .policy-note {
+    font-size: 14px;
+  }
+  .sent-message {
+    font-size: 16px;
+  }
+  .submit-btn,
+  .ghost-btn {
+    font-size: 14px;
+  }
+}

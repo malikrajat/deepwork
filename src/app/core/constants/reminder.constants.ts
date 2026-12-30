@@ -127,3 +127,6 @@ export const REMINDER_SNOOZE_MINUTES = 10;
  * not lost.
  */
 export const REMINDER_REASK_MS = 3 * 60_000;
+
+/** Where standing reminders are remembered, so a restart is not a forgetting. */
+export const REMINDERS_STORAGE_KEY = 'deepwork.standingReminders.v1';

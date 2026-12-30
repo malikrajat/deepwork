@@ -1,10 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { LogService } from './log.service';
-
-/** True when running inside the packaged desktop app (Tauri). */
-function inTauri(): boolean {
-  return typeof globalThis !== 'undefined' && '__TAURI_INTERNALS__' in globalThis;
-}
+import { isDesktopRuntime } from '../utils/platform.util';
 
 /**
  * Opens a link that leaves the app.
@@ -40,7 +36,7 @@ export class ExternalLinkService {
   private readonly log = inject(LogService, { optional: true });
 
   /** True when links have to be handed to the OS rather than to the webview. */
-  readonly isDesktopApp = inTauri();
+  readonly isDesktopApp = isDesktopRuntime();
 
   /**
    * Opens `url` outside the app and reports whether the native path handled it.

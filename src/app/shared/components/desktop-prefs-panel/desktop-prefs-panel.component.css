@@ -1,0 +1,249 @@
+:host {
+  display: block;
+}
+.prefs-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-md, 16px);
+  padding-bottom: var(--space-sm, 8px);
+  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+}
+.prefs-title svg {
+  opacity: 0.5;
+}
+.prefs {
+  display: flex;
+  flex-direction: column;
+}
+.pref-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+}
+.pref-row:last-child {
+  border-bottom: none;
+}
+.pref-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.switch {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 22px;
+  border-radius: 999px;
+  cursor: pointer;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+  position: relative;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.switch .knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-text-muted, #a1a1aa);
+  transition:
+    transform 0.2s,
+    background 0.2s;
+}
+.switch.on {
+  background: rgba(139, 92, 246, 0.35);
+  border-color: rgba(139, 92, 246, 0.6);
+}
+.switch.on .knob {
+  transform: translateX(20px);
+  background: #ede9fe;
+}
+.switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.switch:focus-visible {
+  outline: 2px solid rgba(139, 92, 246, 0.8);
+  outline-offset: 2px;
+}
+
+/* The right-hand side of a row the app cannot switch: a button that
+   explains, or a plain statement that this browser has no such thing. */
+.pref-action {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  background: rgba(139, 92, 246, 0.08);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* The pin row's action. A pill rather than a switch, because it is a
+   request the shell answers rather than a setting the app keeps. */
+.pin-button {
+  flex: 0 0 auto;
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  color: #ede9fe;
+  background: rgba(139, 92, 246, 0.28);
+  border: 1px solid rgba(139, 92, 246, 0.55);
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.pref-action:hover {
+  background: rgba(139, 92, 246, 0.18);
+  border-color: rgba(139, 92, 246, 0.55);
+}
+.pref-action.primary {
+  background: rgba(139, 92, 246, 0.2);
+  border-color: rgba(139, 92, 246, 0.6);
+}
+.pref-action.on {
+  background: rgba(6, 182, 212, 0.16);
+  border-color: rgba(6, 182, 212, 0.5);
+}
+.pref-unavailable {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.pin-button:hover:not(:disabled) {
+  background: rgba(139, 92, 246, 0.42);
+}
+.pin-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.pin-button:focus-visible {
+  outline: 2px solid rgba(139, 92, 246, 0.8);
+  outline-offset: 2px;
+}
+.pref-state {
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted, #a1a1aa);
+}
+
+.pref-error {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #fca5a5;
+}
+.pref-footnote {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-muted, #a1a1aa);
+}
+.pref-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted, #a1a1aa);
+}
+.pref-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--color-text-muted, #a1a1aa);
+}
+.pref-list li::before {
+  content: '·';
+  margin-right: 7px;
+  color: var(--color-accent-primary, #a78bfa);
+}
+.pref-list-name {
+  color: var(--color-text-secondary, #cfcbe6);
+  font-weight: 600;
+}
+.pref-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--color-accent-primary, #a78bfa);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* ===== Narrow layout =====
+   Below 900px the info tip stops being the anchor for its own popover — a
+   272px card hung off an 18px button is off the left of a narrow screen —
+   and the popover spans whichever positioned box it is drawn in instead.
+   This is the other half of that: the row and the footnote the tips are
+   opened from become that box, so the explanation lands as a band under the
+   setting it belongs to. 'position: relative' with no offsets draws nothing
+   and moves nothing; it only says what the popover is measured against. */
+@media (max-width: 900px) {
+  .pref-row,
+  .pref-footnote {
+    position: relative;
+  }
+}
+
+/* ===== Phone layout =====
+   A thumb is not a mouse. The switch keeps the 42x22 pill it is drawn as —
+   a taller box would leave its 16px knob in the corner of the track rather
+   than on it — and takes the 44px a finger needs from an invisible box
+   around the switch instead. A row whose right-hand side is a button wraps
+   rather than crushing its label: an "Install DeepWork" button beside a
+   two-word label on a 320px screen is nine characters of label. */
+@media (max-width: 640px) {
+  .pref-row {
+    padding: 12px 0;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .pref-label {
+    min-width: 0;
+  }
+  .switch::before {
+    content: '';
+    position: absolute;
+    inset: -11px;
+  }
+  .pref-action {
+    flex: 1 1 100%;
+    min-height: 44px;
+  }
+}

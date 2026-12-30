@@ -1,0 +1,545 @@
+<!-- Offline voice & multi-language dictation -->
+<app-page-header
+  [eyebrow]="i18n.t('pages.voice.eyebrow', 'On-device language')"
+  [title]="i18n.t('pages.voice.title', 'Offline voice & multi-language dictation')"
+  [subtitle]="i18n.t('pages.voice.subtitleShort')"
+/>
+
+@if (voice.notice()) {
+  <p class="notice" role="status">{{ voice.notice() }}</p>
+}
+
+<section id="voice-dictation" class="panel" aria-labelledby="voice-dictation-title">
+  <div class="panel-head">
+    <div>
+      <h2 id="voice-dictation-title" class="panel-title">
+        {{ i18n.t('pages.voice.dictation.title') }}
+      </h2>
+      <p class="panel-note">{{ i18n.t('pages.voice.dictation.quickNote') }}</p>
+    </div>
+    <a class="btn ghost" routerLink="/tasks">{{ i18n.t('pages.voice.dictation.openTasks') }}</a>
+  </div>
+
+  <div class="dictation-toolbar">
+    <label class="inline-field">
+      {{ i18n.t('pages.voice.dictation.language') }}
+      <select
+        [value]="voice.preferences().language"
+        (change)="setLanguage($event)"
+        [attr.aria-label]="i18n.t('pages.voice.dictation.languageAria')"
+      >
+        @for (language of languages; track language.code) {
+          <option
+            [value]="language.code"
+            [selected]="language.code === voice.preferences().language"
+          >
+            {{ languageName(language.code) }} · {{ language.nativeName }}
+          </option>
+        }
+      </select>
+    </label>
+
+    @if (voice.isDesktop) {
+      <label class="inline-field">
+        {{ i18n.t('pages.voice.dictation.microphone') }}
+        <select
+          [value]="voice.preferences().microphoneId"
+          (change)="setMicrophone($event)"
+          (mousedown)="refreshMicrophones()"
+          [attr.aria-label]="i18n.t('pages.voice.dictation.microphoneAria')"
+        >
+          <option value="auto" [selected]="voice.preferences().microphoneId === 'auto'">
+            {{ i18n.t('pages.voice.dictation.microphoneAuto') }}
+          </option>
+          @for (microphone of microphones(); track microphone.id) {
+            <option
+              [value]="microphone.id"
+              [selected]="microphone.id === voice.preferences().microphoneId"
+            >
+              {{ microphone.label }}
+            </option>
+          }
+        </select>
+      </label>
+    }
+
+    <label class="check-row">
+      <input
+        type="checkbox"
+        [checked]="voice.preferences().translationEnabled"
+        (change)="onBooleanChange('translationEnabled', $event)"
+      />
+      {{ i18n.t('pages.voice.dictation.translateWhile') }}
+    </label>
+    <label class="inline-field">
+      {{ i18n.t('pages.voice.dictation.translateTo') }}
+      <select
+        [value]="voice.preferences().translationTarget"
+        (change)="setVoiceTarget($event)"
+        [attr.aria-label]="i18n.t('pages.voice.dictation.translateTargetAria')"
+      >
+        @for (language of languages; track language.code) {
+          <option
+            [value]="language.code"
+            [selected]="language.code === voice.preferences().translationTarget"
+          >
+            {{ languageName(language.code) }}
+          </option>
+        }
+      </select>
+    </label>
+    <app-mic-button
+      owner="voice-pad"
+      [label]="i18n.t('pages.voice.dictation.dictate')"
+      (dictation)="insertIntoPad($event)"
+    />
+  </div>
+
+  @if (capture.activeDeviceLabel()) {
+    <p class="panel-note" aria-live="polite">
+      {{
+        i18n.t('pages.voice.dictation.microphoneInUse', {
+          label: capture.activeDeviceLabel(),
+        })
+      }}
+    </p>
+  }
+
+  <label class="field-label" for="voicePad">
+    {{ i18n.t('pages.voice.dictation.padLabel') }}
+  </label>
+  <textarea
+    #padInput
+    id="voicePad"
+    class="pad-input"
+    rows="6"
+    [dir]="padDirection()"
+    [value]="padText()"
+    (input)="onPadInput($event)"
+    [placeholder]="i18n.t('pages.voice.dictation.padPlaceholder')"
+  ></textarea>
+  <div class="pad-actions">
+    <button class="btn" type="button" (click)="usePadForTranslation()">
+      {{ i18n.t('pages.voice.dictation.translatePad') }}
+    </button>
+    <button class="btn" type="button" (click)="copyPad()" [disabled]="!padText()">
+      {{ i18n.t('pages.voice.dictation.copyPad') }}
+    </button>
+    <button class="btn ghost" type="button" (click)="clearPad()">
+      {{ i18n.t('pages.voice.dictation.clearPad') }}
+    </button>
+    @if (speech.listening() || speech.starting()) {
+      <button class="btn btn-danger" type="button" (click)="speech.stop()">
+        {{ i18n.t('pages.voice.dictation.stop') }}
+      </button>
+    }
+  </div>
+
+  @if (
+    speech.listening() ||
+    speech.starting() ||
+    voice.interim() ||
+    voice.transcript() ||
+    voice.translated() ||
+    voice.lastIntent() ||
+    voice.commandsApplied().length ||
+    speech.error()
+  ) {
+    <div class="live-preview" aria-live="polite">
+      @if (speech.listening() || speech.starting()) {
+        <div class="preview-row">
+          <span class="preview-label">{{ i18n.t('pages.voice.dictation.stateLabel') }}</span>
+          <span>
+            <span [class]="'voice-chip state-' + voice.sessionState()">
+              <span class="chip-dot" aria-hidden="true"></span
+              >{{ stateLabel(voice.sessionState()) }}
+            </span>
+            <span class="mono-note">{{ speech.engineLabel() }}</span>
+          </span>
+        </div>
+      }
+      @if (voice.interim()) {
+        <div class="preview-row">
+          <span class="preview-label">{{ i18n.t('pages.voice.dictation.interimLabel') }}</span>
+          <span class="preview-value">{{ voice.interim() }}</span>
+        </div>
+      }
+      @if (voice.transcript()) {
+        <div class="preview-row">
+          <span class="preview-label">{{ i18n.t('pages.voice.dictation.transcriptLabel') }}</span>
+          <span class="preview-value">{{ voice.transcript() }}</span>
+        </div>
+      }
+      @if (voice.translated()) {
+        <div class="preview-row">
+          <span class="preview-label">{{ i18n.t('pages.voice.dictation.translationLabel') }}</span>
+          <span class="preview-value is-translation">{{ voice.translated() }}</span>
+        </div>
+      }
+      @if (voice.lastIntent(); as intent) {
+        @if (intent.kind !== 'dictate') {
+          <div class="preview-row">
+            <span class="preview-label">{{ i18n.t('pages.voice.dictation.intentLabel') }}</span>
+            <span class="intent-line">{{ describeIntent(intent) }}</span>
+          </div>
+        }
+      }
+      @if (voice.commandsApplied().length) {
+        <div class="preview-row">
+          <span class="preview-label">{{ i18n.t('pages.voice.dictation.commandsLabel') }}</span>
+          <span class="tag-row">
+            @for (command of voice.commandsApplied(); track command) {
+              <span class="mini-tag">{{ command }}</span>
+            }
+          </span>
+        </div>
+      }
+      @if (speech.error(); as failure) {
+        <p class="warning-line" role="alert">
+          <strong>{{ failure.title }}:</strong> {{ failure.message }}
+        </p>
+      }
+    </div>
+  }
+</section>
+
+<section id="voice-translation" class="panel" aria-labelledby="voice-translation-title">
+  <div class="panel-head">
+    <div>
+      <h2 id="voice-translation-title" class="panel-title">
+        {{ i18n.t('pages.voice.translation.title') }}
+      </h2>
+      <p class="panel-note">{{ i18n.t('pages.voice.translation.quickNote') }}</p>
+    </div>
+  </div>
+
+  <div class="translate-controls">
+    <label class="inline-field">
+      {{ i18n.t('pages.voice.translation.from') }}
+      <select
+        [value]="translateSource()"
+        (change)="setTranslateSource($event)"
+        [attr.aria-label]="i18n.t('pages.voice.translation.fromAria')"
+      >
+        <option value="auto" [selected]="translateSource() === 'auto'">
+          {{ i18n.t('pages.voice.translation.autoDetect') }}
+        </option>
+        @for (language of languages; track language.code) {
+          <option [value]="language.code" [selected]="language.code === translateSource()">
+            {{ languageName(language.code) }} · {{ language.nativeName }}
+          </option>
+        }
+      </select>
+    </label>
+    <button class="btn ghost" type="button" (click)="swapTranslationLanguages()">
+      {{ i18n.t('pages.voice.translation.swap') }}
+    </button>
+    <label class="inline-field">
+      {{ i18n.t('pages.voice.translation.to') }}
+      <select
+        [value]="translateTarget()"
+        (change)="setWorkbenchTarget($event)"
+        [attr.aria-label]="i18n.t('pages.voice.translation.toAria')"
+      >
+        @for (language of languages; track language.code) {
+          <option [value]="language.code" [selected]="language.code === translateTarget()">
+            {{ languageName(language.code) }} · {{ language.nativeName }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+
+  <div class="translate-grid">
+    <div>
+      <label class="field-label" for="voiceTranslateInput">
+        {{ i18n.t('pages.voice.translation.inputLabel') }}
+      </label>
+      <textarea
+        id="voiceTranslateInput"
+        class="translate-input"
+        rows="5"
+        [value]="translateInput()"
+        (input)="onTranslateInput($event)"
+      ></textarea>
+      <div class="pad-actions">
+        <button class="btn btn-primary" type="button" (click)="runTranslation()">
+          {{ i18n.t('pages.voice.translation.translate') }}
+        </button>
+        <button
+          class="btn ghost"
+          type="button"
+          (click)="copyTranslation()"
+          [disabled]="!translateOutput()"
+        >
+          {{ i18n.t('pages.voice.translation.copy') }}
+        </button>
+      </div>
+    </div>
+    <div class="translate-output" aria-live="polite">
+      @if (translateOutput(); as output) {
+        <p class="translate-result" [dir]="directionOf(output.targetLanguage)">
+          {{ output.text }}
+        </p>
+        <p class="translate-meta">
+          {{ languageName(output.sourceLanguage) }} → {{ languageName(output.targetLanguage) }} ·
+          {{ i18n.t('pages.voice.translation.onDevice') }}
+        </p>
+      } @else {
+        <p class="panel-note">{{ i18n.t('pages.voice.translation.emptyShort') }}</p>
+      }
+    </div>
+  </div>
+</section>
+
+<section id="voice-vocabulary" class="panel" aria-labelledby="voice-vocabulary-title">
+  <div class="panel-head">
+    <div>
+      <h2 id="voice-vocabulary-title" class="panel-title">
+        {{ i18n.t('pages.voice.vocabulary.title') }}
+      </h2>
+      <p class="panel-note">{{ i18n.t('pages.voice.vocabulary.quickNote') }}</p>
+    </div>
+  </div>
+
+  <div class="vocab-form vocab-form-simple">
+    <label class="vocab-field">
+      <span>{{ i18n.t('pages.voice.vocabulary.term') }}</span>
+      <input
+        id="vocabTerm"
+        class="field-input"
+        type="text"
+        maxlength="64"
+        [placeholder]="i18n.t('pages.voice.vocabulary.termPlaceholder')"
+        [value]="vocabTerm()"
+        (input)="onVocabTermInput($event)"
+      />
+    </label>
+    <label class="vocab-field is-wide">
+      <span>{{ i18n.t('pages.voice.vocabulary.variants') }}</span>
+      <input
+        id="vocabVariants"
+        class="field-input"
+        type="text"
+        [placeholder]="i18n.t('pages.voice.vocabulary.variantsPlaceholder')"
+        [value]="vocabVariants()"
+        (input)="onVocabVariantsInput($event)"
+      />
+    </label>
+    <button
+      class="btn btn-primary"
+      type="button"
+      (click)="addVocabulary()"
+      [disabled]="!vocabTerm().trim()"
+    >
+      {{ i18n.t('pages.voice.vocabulary.add') }}
+    </button>
+  </div>
+
+  <details class="word-options">
+    <summary>{{ i18n.t('pages.voice.vocabulary.wordOptions') }}</summary>
+    <div class="vocab-form vocab-form-options">
+      <label class="vocab-field is-narrow">
+        <span>{{ i18n.t('pages.voice.vocabulary.weight') }}</span>
+        <input
+          id="vocabWeight"
+          class="field-input narrow-input"
+          type="number"
+          min="1"
+          max="10"
+          [value]="vocabWeight()"
+          (input)="onVocabWeightInput($event)"
+        />
+      </label>
+      <label class="vocab-field">
+        <span>{{ i18n.t('pages.voice.vocabulary.kind') }}</span>
+        <select
+          id="vocabKind"
+          class="field-input"
+          [value]="vocabKind()"
+          (change)="setVocabKind($event)"
+        >
+          @for (kind of vocabularyKinds; track kind.kind) {
+            <option [value]="kind.kind" [selected]="kind.kind === vocabKind()">
+              {{ kindLabel(kind.kind) }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="vocab-field">
+        <span>{{ i18n.t('pages.voice.vocabulary.language') }}</span>
+        <select
+          id="vocabLanguage"
+          class="field-input"
+          [value]="vocabLanguage()"
+          (change)="setVocabLanguage($event)"
+        >
+          @for (language of languages; track language.code) {
+            <option [value]="language.code" [selected]="language.code === vocabLanguage()">
+              {{ languageName(language.code) }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+  </details>
+
+  <div class="card-actions">
+    <button class="btn" type="button" (click)="learnVocabulary()">
+      {{ i18n.t('pages.voice.vocabulary.learn') }}
+    </button>
+    <button
+      class="btn ghost"
+      type="button"
+      (click)="clearUserVocabulary()"
+      [disabled]="voice.userVocabulary().length === 0"
+    >
+      {{ i18n.t('pages.voice.vocabulary.clear') }}
+    </button>
+  </div>
+
+  <h3 class="card-title">
+    {{ i18n.t('pages.voice.vocabulary.yourTitle', { count: voice.userVocabulary().length }) }}
+  </h3>
+  <ul class="vocab-list">
+    @for (entry of voice.userVocabulary(); track entry.id) {
+      <li>
+        <span class="vocab-term">{{ entry.term }}</span>
+        <span class="vocab-meta">
+          {{
+            i18n.t('pages.voice.vocabulary.metaWeight', {
+              kind: kindLabel(entry.kind),
+              weight: entry.weight,
+              variants: entry.variants.join(', '),
+            })
+          }}
+          · {{ entry.language }}
+        </span>
+        <button
+          class="chip-remove"
+          type="button"
+          (click)="removeVocabulary(entry.id)"
+          [attr.aria-label]="i18n.t('pages.voice.vocabulary.removeAria', { term: entry.term })"
+        >
+          {{ i18n.t('pages.voice.vocabulary.remove') }}
+        </button>
+      </li>
+    } @empty {
+      <li class="empty-note">{{ i18n.t('pages.voice.vocabulary.empty') }}</li>
+    }
+  </ul>
+</section>
+
+<details id="voice-accessibility" class="panel voice-disclosure">
+  <summary class="disclosure-summary">
+    <span class="disclosure-copy">
+      <strong>{{ i18n.t('pages.voice.accessibility.title') }}</strong>
+      <small>{{ i18n.t('pages.voice.accessibility.quickNote') }}</small>
+    </span>
+    <span class="disclosure-chevron" aria-hidden="true">⌄</span>
+  </summary>
+  <div class="voice-disclosure-body">
+    <div class="toggle-grid">
+      <label class="check-row">
+        <input
+          type="checkbox"
+          [checked]="voice.preferences().overlayEnabled"
+          (change)="onBooleanChange('overlayEnabled', $event)"
+        />
+        {{ i18n.t('pages.voice.accessibility.overlay') }}
+      </label>
+      <label class="check-row">
+        <input
+          type="checkbox"
+          [checked]="voice.preferences().autoDetectLanguage"
+          (change)="onBooleanChange('autoDetectLanguage', $event)"
+        />
+        {{ i18n.t('pages.voice.accessibility.autoLanguage') }}
+      </label>
+      <label class="check-row">
+        <input
+          type="checkbox"
+          [checked]="voice.preferences().punctuationCommands"
+          (change)="onBooleanChange('punctuationCommands', $event)"
+        />
+        {{ i18n.t('pages.voice.accessibility.punctuation') }}
+      </label>
+      <label class="check-row">
+        <input
+          type="checkbox"
+          [checked]="voice.preferences().formattingCommands"
+          (change)="onBooleanChange('formattingCommands', $event)"
+        />
+        {{ i18n.t('pages.voice.accessibility.formatting') }}
+      </label>
+      <label class="check-row">
+        <input
+          type="checkbox"
+          [checked]="voice.preferences().handsFreeCommands"
+          (change)="onBooleanChange('handsFreeCommands', $event)"
+        />
+        {{ i18n.t('pages.voice.accessibility.handsFree') }}
+      </label>
+      <label class="check-row">
+        <input
+          type="checkbox"
+          [checked]="voice.preferences().smartFormatting"
+          (change)="onBooleanChange('smartFormatting', $event)"
+        />
+        {{ i18n.t('pages.voice.accessibility.smartCasing') }}
+      </label>
+    </div>
+  </div>
+</details>
+
+<details id="voice-privacy" class="panel voice-disclosure">
+  <summary class="disclosure-summary">
+    <span class="disclosure-copy">
+      <strong>{{ i18n.t('pages.voice.privacy.title') }}</strong>
+      <small>{{ i18n.t('pages.voice.privacy.quickSummary') }}</small>
+    </span>
+    <span class="disclosure-chevron" aria-hidden="true">⌄</span>
+  </summary>
+  <div class="voice-disclosure-body">
+    <label class="check-row">
+      <input
+        type="checkbox"
+        [checked]="voice.preferences().saveHistory"
+        (change)="onBooleanChange('saveHistory', $event)"
+      />
+      {{ i18n.t('pages.voice.privacy.saveHistory') }}
+    </label>
+    <div class="form-grid">
+      <label class="inline-field">
+        {{ i18n.t('pages.voice.privacy.retentionLabel') }}
+        <select
+          [value]="voice.preferences().cacheRetentionMinutes"
+          (change)="setRetention($event)"
+          [attr.aria-label]="i18n.t('pages.voice.privacy.retentionAria')"
+        >
+          @for (minutes of retentionOptions; track minutes) {
+            <option
+              [value]="minutes"
+              [selected]="minutes === voice.preferences().cacheRetentionMinutes"
+            >
+              {{ i18n.t('pages.voice.privacy.retentionOption', { minutes }) }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+    <div class="card-actions">
+      <button class="btn" type="button" (click)="clearAudioCache()">
+        {{ i18n.t('pages.voice.privacy.clearAudio') }}
+      </button>
+      <button
+        class="btn ghost"
+        type="button"
+        (click)="clearHistory()"
+        [disabled]="voice.history().length === 0"
+      >
+        {{ i18n.t('pages.voice.privacy.clearHistory') }}
+      </button>
+    </div>
+  </div>
+</details>

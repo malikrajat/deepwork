@@ -73,21 +73,21 @@ describe('database upgrade', () => {
       string,
       unknown
     >;
-    expect(task.title).toBe('Quarterly report');
-    expect(task.description).toBe('The north region draft');
-    expect(task.priority).toBe(2);
-    expect(task.status).toBe('in-progress');
-    expect(task.quadrant).toBe('important');
-    expect(task.deadline).toBe('2026-11-20');
-    expect(task.tags).toBe('["work","report"]');
+    expect(task['title']).toBe('Quarterly report');
+    expect(task['description']).toBe('The north region draft');
+    expect(task['priority']).toBe(2);
+    expect(task['status']).toBe('in-progress');
+    expect(task['quadrant']).toBe('important');
+    expect(task['deadline']).toBe('2026-11-20');
+    expect(task['tags']).toBe('["work","report"]');
 
     const session = db.prepare('SELECT * FROM sessions WHERE id = ?').get('session-1') as Record<
       string,
       unknown
     >;
-    expect(session.task_id).toBe('task-1');
-    expect(session.duration_actual).toBe(1500);
-    expect(session.task_title).toBe('Quarterly report');
+    expect(session['task_id']).toBe('task-1');
+    expect(session['duration_actual']).toBe(1500);
+    expect(session['task_title']).toBe('Quarterly report');
 
     expect(
       (db.prepare('SELECT COUNT(*) AS count FROM habits').get() as { count: number }).count,
@@ -107,9 +107,9 @@ describe('database upgrade', () => {
       string,
       unknown
     >;
-    expect(settings.movement_reminders).toBe(1);
-    expect(settings.movement_interval_minutes).toBe(45);
-    expect(settings.sessions_before_long_break).toBe(4);
+    expect(settings['movement_reminders']).toBe(1);
+    expect(settings['movement_interval_minutes']).toBe(45);
+    expect(settings['sessions_before_long_break']).toBe(4);
 
     db.close();
   });
@@ -191,6 +191,56 @@ describe('database upgrade', () => {
     expect(child.name).toBe('Child goal');
     expect(child.parent_id).toBeNull();
 
+    db.close();
+  });
+
+  it('drops the unused localized-output cache on upgrade without touching user rows', () => {
+    const db = migratedDatabase(17);
+    db.exec(`
+      INSERT INTO localized_outputs
+        (id, locale, kind, source_id, payload, created_at, updated_at)
+      VALUES ('goal:g1:de-DE', 'de-DE', 'goal', 'g1', '{}',
+              '2026-12-17T09:00:00.000Z', '2026-12-17T09:00:00.000Z');
+      INSERT INTO tasks (id, title, description, priority, status, quadrant, deadline, tags, created_at)
+      VALUES ('task-keep', 'Keep me', '', 2, 'todo', 'important', NULL, '[]', '2026-12-17T09:00:00.000Z');
+    `);
+
+    for (const migration of migrations) {
+      if (migration.version > 17) db.exec(migration.sql);
+    }
+
+    const cacheTable = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'localized_outputs'")
+      .get();
+    expect(cacheTable).toBeUndefined();
+    const kept = db.prepare('SELECT title FROM tasks WHERE id = ?').get('task-keep') as {
+      title: string;
+    };
+    expect(kept.title).toBe('Keep me');
+    db.close();
+  });
+
+  it('turns the old carry-forward default off on upgrade without touching tasks', () => {
+    const db = migratedDatabase(18);
+    db.exec(`
+      UPDATE settings SET carry_forward_tasks = 1 WHERE id = 1;
+      INSERT INTO tasks (id, title, description, priority, status, quadrant, deadline, tags, created_at)
+      VALUES ('task-keep', 'Keep me', '', 2, 'in-progress', 'important', '2026-12-26', '[]',
+              '2026-12-26T09:00:00.000Z');
+    `);
+
+    for (const migration of migrations) {
+      if (migration.version > 18) db.exec(migration.sql);
+    }
+
+    const settings = db.prepare('SELECT carry_forward_tasks FROM settings WHERE id = 1').get() as {
+      carry_forward_tasks: number;
+    };
+    expect(settings.carry_forward_tasks).toBe(0);
+    const task = db.prepare('SELECT status FROM tasks WHERE id = ?').get('task-keep') as {
+      status: string;
+    };
+    expect(task.status).toBe('in-progress');
     db.close();
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { readComponent } from './component-source.helper';
 
 const root = resolve(__dirname, '../..');
 const read = (relative: string) => readFileSync(resolve(root, relative), 'utf8');
@@ -76,7 +77,7 @@ describe('Multi-language & i18n implementation source guarantees', () => {
   });
 
   it('exposes the language dropdown, missing-language Contact Us prompt and two-day guarantee', () => {
-    const component = read(
+    const component = readComponent(
       'src/app/shared/components/language-settings/language-settings.component.ts',
     );
     for (const marker of [
@@ -104,21 +105,22 @@ describe('Multi-language & i18n implementation source guarantees', () => {
       expect(catalog.language.guarantee).toContain(word);
       expect(catalog.contact.languageRequestActive.length).toBeGreaterThan(20);
     }
-    const contact = read('src/app/pages/contact/contact.component.ts');
+    const contact = readComponent('src/app/pages/contact/contact.component.ts');
     expect(contact).toContain('<app-language-request-panel />');
   });
 
-  it('persists locale preference and localized payloads locally with a registered migration', () => {
+  it('persists locale preference locally and removes the unused payload cache migration', () => {
     const migration = read('src-tauri/migrations/017_add_localization.sql');
     expect(migration).toContain('ALTER TABLE settings ADD COLUMN locale');
-    expect(migration).toContain('CREATE TABLE IF NOT EXISTS localized_outputs');
     expect(migration).toContain("CHECK (locale IN ('en-US', 'de-DE', 'fr-FR'))");
-    expect(read('src-tauri/src/db_migrations.rs')).toContain(
-      '../migrations/017_add_localization.sql',
-    );
+    const cleanup = read('src-tauri/migrations/018_remove_unused_localized_outputs.sql');
+    expect(cleanup).toContain('DROP TABLE IF EXISTS localized_outputs');
+    const rust = read('src-tauri/src/db_migrations.rs');
+    expect(rust).toContain('../migrations/017_add_localization.sql');
+    expect(rust).toContain('../migrations/018_remove_unused_localized_outputs.sql');
     const db = read('src/app/core/services/db.service.ts');
-    expect(db).toContain('saveLocalizedOutput');
-    expect(db).toContain('listLocalizedOutputs');
+    expect(db).not.toContain('saveLocalizedOutput');
+    expect(db).not.toContain('listLocalizedOutputs');
     expect(db).toContain('locale = $28');
     expect(db).toContain('normalizeLocalePreference');
     const settingsModel = read('src/app/core/models/settings.model.ts');
@@ -195,15 +197,15 @@ describe('Multi-language & i18n implementation source guarantees', () => {
   });
 
   it('wires locale signals into key UI surfaces and AI pipelines', () => {
-    const sidebar = read('src/app/shared/components/sidebar/sidebar.component.ts');
+    const sidebar = readComponent('src/app/shared/components/sidebar/sidebar.component.ts');
     expect(sidebar).toContain('inject(I18nService)');
     expect(sidebar).toContain("this.i18n.t('nav.items.settings')");
     const appHtml = read('src/app/app.html');
     expect(appHtml).toContain("i18n.t('app.skipToContent')");
     expect(appHtml).toContain("i18n.t('app.exitFocus')");
-    const goals = read('src/app/pages/goals/goals.component.ts');
-    const breakdown = read('src/app/pages/breakdown/breakdown.component.ts');
-    const progress = read('src/app/pages/progress/progress.component.ts');
+    const goals = readComponent('src/app/pages/goals/goals.component.ts');
+    const breakdown = readComponent('src/app/pages/breakdown/breakdown.component.ts');
+    const progress = readComponent('src/app/pages/progress/progress.component.ts');
     expect(goals).toContain('locale: this.i18n.locale()');
     expect(breakdown).toContain('locale: this.i18n.locale()');
     expect(progress).toContain('locale: this.i18n.locale()');
@@ -214,7 +216,148 @@ describe('Multi-language & i18n implementation source guarantees', () => {
     const notification = read('src/app/core/services/notification.service.ts');
     expect(notification).toContain("tActive('notifications.alert.pause'");
     expect(notification).toContain("tActive('notifications.taskCompleted'");
+    const today = readComponent('src/app/pages/today/today.component.ts');
+    expect(today).toContain('TranslatePipe');
+    expect(today).toContain('pages.today.title');
+    expect(today).toContain('pages.today.empty.noTasksTitle');
+    expect(today).toContain('pages.today.filters.searchPlaceholder');
+    const habits = readComponent('src/app/pages/habits/habits.component.ts');
+    expect(habits).toContain('TranslatePipe');
+    expect(habits).toContain('pages.habits.title');
+    expect(habits).toContain('pages.habits.reading.base');
+    expect(habits).toContain('pages.habits.form.nameRequired');
+    const contact = readComponent('src/app/pages/contact/contact.component.ts');
+    expect(contact).toContain('TranslatePipe');
+    expect(contact).toContain('pages.contact.title');
+    expect(contact).toContain('pages.contact.form.subtitle');
+    expect(contact).toContain('pages.contact.validation.nameRequired');
+    const reminders = readComponent('src/app/pages/reminders/reminders.component.ts');
+    expect(reminders).toContain('TranslatePipe');
+    expect(reminders).toContain('pages.reminders.title');
+    expect(reminders).toContain('pages.reminders.promise.title');
+    expect(reminders).toContain('pages.reminders.errors.nameRequired');
+    expect(reminders).toContain('pages.reminders.reading.standing');
+    const about = readComponent('src/app/pages/about/about.component.ts');
+    expect(about).toContain('TranslatePipe');
+    expect(about).toContain('pages.about.title');
+    expect(about).toContain('pages.about.developer.summary.intro');
+    expect(about).toContain('pages.about.app.updates.status.updateAvailable');
+    expect(about).toContain('pages.about.app.project.sponsorDetail');
+    const journal = readComponent('src/app/pages/journal/journal.component.ts');
+    expect(journal).toContain('TranslatePipe');
+    expect(journal).toContain('pages.journal.title');
+    expect(journal).toContain('pages.journal.editor.wordsAndTime');
+    expect(journal).toContain('pages.journal.reading.consistencyHigh');
+    expect(journal).toContain('pages.journal.deleteDialog.title');
+    const legal = readComponent('src/app/pages/legal/legal.component.ts');
+    expect(legal).toContain('TranslatePipe');
+    expect(legal).toContain('LOCALIZED_LEGAL_PACKS');
+    expect(legal).toContain('pages.legal.updated');
+    expect(legal).not.toContain('LEGAL_DOCUMENTS');
+    const dashboard = readComponent('src/app/pages/dashboard/dashboard.component.ts');
+    expect(dashboard).toContain('TranslatePipe');
+    expect(dashboard).toContain('pages.dashboard.title');
+    expect(dashboard).toContain('pages.dashboard.palette.commands');
+    expect(dashboard).toContain('pages.dashboard.shortcuts.items');
+    const calendar = readComponent('src/app/pages/calendar/calendar.component.ts');
+    expect(calendar).toContain('TranslatePipe');
+    expect(calendar).toContain('pages.calendar.title');
+    expect(calendar).toContain('pages.calendar.queue.title');
+    expect(calendar).toContain('pages.calendar.panel.breakReserved');
+    const matrix = readComponent('src/app/pages/matrix/matrix.component.ts');
+    expect(matrix).toContain('TranslatePipe');
+    expect(matrix).toContain('pages.matrix.title');
+    expect(matrix).toContain('pages.matrix.guide.hint');
+    expect(matrix).toContain('pages.matrix.ts.cardLabel');
+    const analytics = readComponent('src/app/pages/analytics/analytics.component.ts');
+    expect(analytics).toContain('TranslatePipe');
+    expect(analytics).toContain('pages.analytics.title');
+    expect(analytics).toContain('locale: this.i18n.locale()');
+    const insights = read('src/app/core/utils/insights.util.ts');
+    expect(insights).toContain('getActiveLocale');
+    expect(insights).toContain('pages.analytics.kpis.focus7.label');
+    expect(insights).toContain('pages.analytics.insights.peak');
+    const time = readComponent('src/app/pages/time/time.component.ts');
+    expect(time).toContain('TranslatePipe');
+    expect(time).toContain('pages.time.title');
+    expect(time).toContain('locale: this.i18n.locale()');
+    const timeReport = read('src/app/core/utils/time-report.util.ts');
+    expect(timeReport).toContain('getActiveLocale');
+    expect(timeReport).toContain('pages.time.insights.noSessions');
+    expect(timeReport).toContain('pages.time.cadence');
+    const legalCatalogs = read('src/app/core/i18n/legal-catalogs.ts');
+    expect(legalCatalogs).toContain("import enUS from './legal/en-US.json'");
+    expect(legalCatalogs).toContain("import deDE from './legal/de-DE.json'");
+    expect(legalCatalogs).toContain("import frFR from './legal/fr-FR.json'");
+    expect(legalCatalogs).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|HttpClient/);
+    for (const locale of ['en-US', 'de-DE', 'fr-FR']) {
+      const pack = JSON.parse(read(`src/app/core/i18n/legal/${locale}.json`));
+      expect(pack.privacy.sections).toHaveLength(15);
+      expect(pack.terms.sections).toHaveLength(13);
+    }
     const spec = read('specs/023-multi-language-i18n/spec.md');
     expect(spec).toContain('Multi-language & internationalization support');
+  });
+
+  it('keeps page copy in lazy registered locale packs imported by each page', () => {
+    const pagePacks = [
+      'about',
+      'analytics',
+      'breakdown',
+      'calendar',
+      'contact',
+      'dashboard',
+      'goals',
+      'habits',
+      'journal',
+      'legal',
+      'matrix',
+      'progress',
+      'reminders',
+      'settings',
+      'time',
+      'today',
+      'voice',
+    ];
+    for (const pack of pagePacks) {
+      for (const locale of ['en-US', 'de-DE', 'fr-FR']) {
+        const file = `src/app/core/i18n/packs/${pack}/${locale}.json`;
+        expect(existsSync(resolve(root, file)), file).toBe(true);
+        expect(JSON.parse(read(file)), file).toBeTypeOf('object');
+      }
+      const registration = read(`src/app/core/i18n/packs/${pack}.ts`);
+      expect(registration, pack).toContain("import enUS from './" + pack + "/en-US.json'");
+      expect(registration, pack).toContain('registerLocalePack(');
+      const pagePath =
+        pack === 'legal'
+          ? 'src/app/pages/legal/legal.component.ts'
+          : `src/app/pages/${pack}/${pack}.component.ts`;
+      expect(read(pagePath), pack).toContain(`core/i18n/packs/${pack}`);
+    }
+    for (const locale of ['en-US', 'de-DE', 'fr-FR']) {
+      const shared = JSON.parse(read(`src/app/core/i18n/packs/shared/${locale}.json`));
+      expect(shared.components.voice).toBeTypeOf('object');
+      expect(shared.components.speech).toBeTypeOf('object');
+      const base = JSON.parse(read(`src/app/core/i18n/locales/${locale}.json`));
+      expect(base.pages).toEqual({});
+      expect(base.quiet.toasts).toBeTypeOf('object');
+    }
+    const sharedRegistration = read('src/app/core/i18n/packs/shared.ts');
+    expect(sharedRegistration).toContain("import enUS from './shared/en-US.json'");
+    expect(sharedRegistration).toContain('registerLocalePack(');
+    expect(read('src/app/core/i18n/catalogs.ts')).toContain('export function registerLocalePack');
+    for (const source of [
+      'src/app/shared/components/desktop-prefs-panel/desktop-prefs-panel.component.ts',
+      'src/app/shared/components/quiet-panel/quiet-panel.component.ts',
+      'src/app/shared/components/quiet-dialog/quiet-dialog.component.ts',
+      'src/app/shared/components/logs-panel/logs-panel.component.ts',
+      'src/app/shared/components/visitor-counter-panel/visitor-counter-panel.component.ts',
+      'src/app/shared/components/mic-button/mic-button.component.ts',
+      'src/app/shared/components/voice-overlay/voice-overlay.component.ts',
+      'src/app/core/services/voice.service.ts',
+      'src/app/core/utils/voice-command.util.ts',
+    ]) {
+      expect(read(source), source).toContain('i18n/packs/shared');
+    }
   });
 });

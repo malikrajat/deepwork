@@ -95,6 +95,43 @@ export function normalizeAiPhraseKey(text: string): string {
   return normalizeSurface(text).toLowerCase();
 }
 
+const ENGLISH_MONTH_TOKENS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+
+const localizedMonthCache = new Map<SupportedLocale, string[]>();
+
+function localizedShortMonths(locale: SupportedLocale): string[] {
+  const cached = localizedMonthCache.get(locale);
+  if (cached) return cached;
+  const formatted = ENGLISH_MONTH_TOKENS.map((_, month) =>
+    new Intl.DateTimeFormat(locale, { month: 'short' }).format(new Date(2024, month, 1)),
+  );
+  localizedMonthCache.set(locale, formatted);
+  return formatted;
+}
+
+/** Replace English `17 Dec` month tokens in generated notices with locale names. */
+function localizeMonthAbbreviations(text: string, locale: SupportedLocale): string {
+  if (locale === 'en-US' || !text) return text;
+  const months = localizedShortMonths(locale);
+  return text.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, (token) => {
+    const index = ENGLISH_MONTH_TOKENS.indexOf(token as (typeof ENGLISH_MONTH_TOKENS)[number]);
+    return index >= 0 ? months[index] : token;
+  });
+}
+
 function toLocaleText(entry: AiPhraseEntry): LocaleText {
   return { 'en-US': entry.en, 'de-DE': entry.de, 'fr-FR': entry.fr };
 }
@@ -303,84 +340,103 @@ const DYNAMIC_PATTERNS: ReadonlyArray<{
   // Daily breakdown validation messages.
   {
     pattern: /^"([\s\S]+?)" has an invalid estimate \((\d+) min\)\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `„${m[1]}“ hat eine ungültige Schätzung (${m[2]} Min.).`
+    render: (m, locale) => {
+      const title = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `„${title}“ hat eine ungültige Schätzung (${m[2]} Min.).`
         : locale === 'fr-FR'
-          ? `« ${m[1]} » a une estimation invalide (${m[2]} min).`
-          : null,
+          ? `« ${title} » a une estimation invalide (${m[2]} min).`
+          : null;
+    },
   },
   {
     pattern: /^Parent (.+) for "([\s\S]+?)" is missing or invalid\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `Parent-ID ${m[1]} für „${m[2]}“ fehlt oder ist ungültig.`
+    render: (m, locale) => {
+      const title = translateText(m[2], locale);
+      return locale === 'de-DE'
+        ? `Parent-ID ${m[1]} für „${title}“ fehlt oder ist ungültig.`
         : locale === 'fr-FR'
-          ? `L’ID parent ${m[1]} pour « ${m[2]} » est manquante ou invalide.`
-          : null,
+          ? `L’ID parent ${m[1]} pour « ${title} » est manquante ou invalide.`
+          : null;
+    },
   },
   {
     pattern: /^"([\s\S]+?)" has no Parent ID linking it to a macro objective\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `„${m[1]}“ hat keine Parent-ID, die es mit einem Makroziel verbindet.`
+    render: (m, locale) => {
+      const title = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `„${title}“ hat keine Parent-ID, die es mit einem Makroziel verbindet.`
         : locale === 'fr-FR'
-          ? `« ${m[1]} » n’a pas d’ID parent la reliant à un objectif macro.`
-          : null,
+          ? `« ${title} » n’a pas d’ID parent la reliant à un objectif macro.`
+          : null;
+    },
   },
   {
     pattern: /^"([\s\S]+?)" depends on its own Session ID (.+)\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `„${m[1]}“ hängt von seiner eigenen Session-ID ${m[2]} ab.`
+    render: (m, locale) => {
+      const title = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `„${title}“ hängt von seiner eigenen Session-ID ${m[2]} ab.`
         : locale === 'fr-FR'
-          ? `« ${m[1]} » dépend de sa propre ID de session ${m[2]}.`
-          : null,
+          ? `« ${title} » dépend de sa propre ID de session ${m[2]}.`
+          : null;
+    },
   },
   {
     pattern: /^Dependency ID (.+) for "([\s\S]+?)" does not exist\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `Abhängigkeits-ID ${m[1]} für „${m[2]}“ existiert nicht.`
+    render: (m, locale) => {
+      const title = translateText(m[2], locale);
+      return locale === 'de-DE'
+        ? `Abhängigkeits-ID ${m[1]} für „${title}“ existiert nicht.`
         : locale === 'fr-FR'
-          ? `L’ID de dépendance ${m[1]} pour « ${m[2]} » n’existe pas.`
-          : null,
+          ? `L’ID de dépendance ${m[1]} pour « ${title} » n’existe pas.`
+          : null;
+    },
   },
   {
     pattern: /^"([\s\S]+?)" is waiting on (.+), which is not \[COMPLETED\]\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `„${m[1]}“ wartet auf ${m[2]}, das nicht [ERLEDIGT] ist.`
+    render: (m, locale) => {
+      const title = translateText(m[1], locale);
+      const dependency = translateText(m[2], locale);
+      return locale === 'de-DE'
+        ? `„${title}“ wartet auf ${dependency}, das nicht [ERLEDIGT] ist.`
         : locale === 'fr-FR'
-          ? `« ${m[1]} » attend ${m[2]}, qui n’est pas [TERMINÉ].`
-          : null,
+          ? `« ${title} » attend ${dependency}, qui n’est pas [TERMINÉ].`
+          : null;
+    },
   },
   {
     pattern: /^"([\s\S]+?)" is already \[COMPLETED\]\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `„${m[1]}“ ist bereits [ERLEDIGT].`
+    render: (m, locale) => {
+      const title = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `„${title}“ ist bereits [ERLEDIGT].`
         : locale === 'fr-FR'
-          ? `« ${m[1]} » est déjà [TERMINÉ].`
-          : null,
+          ? `« ${title} » est déjà [TERMINÉ].`
+          : null;
+    },
   },
   {
     pattern: /^"([\s\S]+?)" runs (\d+) minutes without a mandatory (\d+)-minute break\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `„${m[1]}“ läuft ${m[2]} Minuten ohne die vorgeschriebene ${m[3]}-Minuten-Pause.`
+    render: (m, locale) => {
+      const title = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `„${title}“ läuft ${m[2]} Minuten ohne die vorgeschriebene ${m[3]}-Minuten-Pause.`
         : locale === 'fr-FR'
-          ? `« ${m[1]} » dure ${m[2]} minutes sans la pause obligatoire de ${m[3]} minutes.`
-          : null,
+          ? `« ${title} » dure ${m[2]} minutes sans la pause obligatoire de ${m[3]} minutes.`
+          : null;
+    },
   },
   {
     pattern: /^"([\s\S]+?)" \(([\d:]+)-([\d:]+)\) sits outside the planner day window\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `„${m[1]}“ (${m[2]}-${m[3]}) liegt außerhalb des Tagesfensters des Planers.`
+    render: (m, locale) => {
+      const title = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `„${title}“ (${m[2]}-${m[3]}) liegt außerhalb des Tagesfensters des Planers.`
         : locale === 'fr-FR'
-          ? `« ${m[1]} » (${m[2]}-${m[3]}) se trouve hors de la fenêtre journalière du planificateur.`
-          : null,
+          ? `« ${title} » (${m[2]}-${m[3]}) se trouve hors de la fenêtre journalière du planificateur.`
+          : null;
+    },
   },
   // Progress roll-ups, charts and forecasts.
   {
@@ -438,72 +494,89 @@ const DYNAMIC_PATTERNS: ReadonlyArray<{
   {
     pattern:
       /^([\s\S]+?) is taking (\d+)% longer than estimated \((.+?) planned vs (.+?) actual\)\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `${m[1]} dauert ${m[2]} % länger als geschätzt (${m[3]} geplant vs. ${m[4]} tatsächlich).`
+    render: (m, locale) => {
+      const name = translateText(m[1], locale);
+      const planned = translateText(m[3], locale);
+      const actual = translateText(m[4], locale);
+      return locale === 'de-DE'
+        ? `${name} dauert ${m[2]} % länger als geschätzt (${planned} geplant vs. ${actual} tatsächlich).`
         : locale === 'fr-FR'
-          ? `${m[1]} prend ${m[2]} % de plus que prévu (${m[3]} prévus contre ${m[4]} réels).`
-          : null,
+          ? `${name} prend ${m[2]} % de plus que prévu (${planned} prévus contre ${actual} réels).`
+          : null;
+    },
   },
   {
     pattern: /^([\s\S]+?) is overdue\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `${m[1]} ist überfällig.`
+    render: (m, locale) => {
+      const name = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `${name} ist überfällig.`
         : locale === 'fr-FR'
-          ? `${m[1]} est en retard.`
-          : null,
+          ? `${name} est en retard.`
+          : null;
+    },
   },
   {
     pattern: /^Protect (.+)\/week or trim scope so the projection returns to target\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `Schützen Sie ${m[1]}/Woche oder kürzen Sie den Umfang, damit die Prognose wieder auf das Ziel zuläuft.`
+    render: (m, locale) => {
+      const pace = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Schützen Sie ${pace}/Woche oder kürzen Sie den Umfang, damit die Prognose wieder auf das Ziel zuläuft.`
         : locale === 'fr-FR'
-          ? `Protégez ${m[1]}/semaine ou réduisez le périmètre pour ramener la projection sur la cible.`
-          : null,
+          ? `Protégez ${pace}/semaine ou réduisez le périmètre pour ramener la projection sur la cible.`
+          : null;
+    },
   },
   {
     pattern: /^Complete - (.+) delivered\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `Abgeschlossen - ${m[1]} geliefert.`
+    render: (m, locale) => {
+      const count = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Abgeschlossen - ${count} geliefert.`
         : locale === 'fr-FR'
-          ? `Terminé - ${m[1]} livrés.`
-          : null,
+          ? `Terminé - ${count} au total.`
+          : null;
+    },
   },
   {
     pattern:
       /^Target passed (\d+) days? ago - needs (.+)\/week\. Reschedule the remaining work or narrow the scope\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `Ziel lag vor ${m[1]} ${m[1] === '1' ? 'Tag' : 'Tagen'} zurück - benötigt ${m[2]}/Woche. Planen Sie die verbleibende Arbeit neu oder verkleinern Sie den Umfang.`
+    render: (m, locale) => {
+      const pace = translateText(m[2], locale);
+      return locale === 'de-DE'
+        ? `Ziel lag vor ${m[1]} ${m[1] === '1' ? 'Tag' : 'Tagen'} zurück - benötigt ${pace}/Woche. Planen Sie die verbleibende Arbeit neu oder verkleinern Sie den Umfang.`
         : locale === 'fr-FR'
-          ? `Cible dépassée depuis ${m[1]} ${m[1] === '1' ? 'jour' : 'jours'} - nécessite ${m[2]}/semaine. Replanifiez le travail restant ou réduisez le périmètre.`
-          : null,
+          ? `Cible dépassée depuis ${m[1]} ${m[1] === '1' ? 'jour' : 'jours'} - nécessite ${pace}/semaine. Replanifiez le travail restant ou réduisez le périmètre.`
+          : null;
+    },
   },
   {
     pattern:
       /^Needs (.+)\/week \((current|planned) pace (.+)\/week\)\. Projected (\d+) days? late - trim scope or extend the target to (\d{4}-\d{2}-\d{2})\.$/i,
     render: (m, locale) => {
       const pace = m[2].toLowerCase() === 'current';
+      const needed = translateText(m[1], locale);
+      const existing = translateText(m[3], locale);
       if (locale === 'de-DE') {
-        return `Benötigt ${m[1]}/Woche (${pace ? 'aktuelles' : 'geplantes'} Tempo ${m[3]}/Woche). Prognose ${m[4]} ${m[4] === '1' ? 'Tag' : 'Tage'} zu spät - Umfang kürzen oder das Ziel verlängern bis ${m[5]}.`;
+        return `Benötigt ${needed}/Woche (${pace ? 'aktuelles' : 'geplantes'} Tempo ${existing}/Woche). Prognose ${m[4]} ${m[4] === '1' ? 'Tag' : 'Tage'} zu spät - Umfang kürzen oder das Ziel verlängern bis ${m[5]}.`;
       }
       if (locale === 'fr-FR') {
-        return `Nécessite ${m[1]}/semaine (rythme ${pace ? 'actuel' : 'prévu'} ${m[3]}/semaine). Projection ${m[4]} ${m[4] === '1' ? 'jour' : 'jours'} en retard - réduisez le périmètre ou prolongez la cible jusqu’au ${m[5]}.`;
+        return `Nécessite ${needed}/semaine (rythme ${pace ? 'actuel' : 'prévu'} ${existing}/semaine). Projection ${m[4]} ${m[4] === '1' ? 'jour' : 'jours'} en retard - réduisez le périmètre ou prolongez la cible jusqu’au ${m[5]}.`;
       }
       return null;
     },
   },
   {
     pattern: /^On pace at (.+)\/week - keep (.+)\/week to finish by (\d{4}-\d{2}-\d{2})\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `Im Tempo mit ${m[1]}/Woche - halten Sie ${m[2]}/Woche, um bis ${m[3]} fertig zu werden.`
+    render: (m, locale) => {
+      const atPace = translateText(m[1], locale);
+      const keep = translateText(m[2], locale);
+      return locale === 'de-DE'
+        ? `Im Tempo mit ${atPace}/Woche - halten Sie ${keep}/Woche, um bis ${m[3]} fertig zu werden.`
         : locale === 'fr-FR'
-          ? `Dans les temps à ${m[1]}/semaine - gardez ${m[2]}/semaine pour finir avant le ${m[3]}.`
-          : null,
+          ? `Dans les temps à ${atPace}/semaine - gardez ${keep}/semaine pour finir avant le ${m[3]}.`
+          : null;
+    },
   },
   // Adaptive rescheduling notices.
   {
@@ -512,15 +585,17 @@ const DYNAMIC_PATTERNS: ReadonlyArray<{
     render: (m, locale) => {
       const capacity = m[4];
       const label = translateText(m[1], locale);
+      const start = localizeMonthAbbreviations(m[2], locale);
+      const end = localizeMonthAbbreviations(m[3], locale);
       if (locale === 'de-DE') {
         const verb = capacity
           ? `reduziert die Kapazität auf ${capacity} % und entfernt`
           : 'entfernt';
-        return `${label} (${m[2]} - ${m[3]}) ${verb} ${m[5]} ${m[5] === '1' ? 'Fokustag' : 'Fokustage'} aus dem verbleibenden Zeitfenster.`;
+        return `${label} (${start} - ${end}) ${verb} ${m[5]} ${m[5] === '1' ? 'Fokustag' : 'Fokustage'} aus dem verbleibenden Zeitfenster.`;
       }
       if (locale === 'fr-FR') {
         const verb = capacity ? `réduit la capacité à ${capacity} % et retire` : 'retire';
-        return `${label} (${m[2]} - ${m[3]}) ${verb} ${m[5]} ${m[5] === '1' ? 'jour de concentration' : 'jours de concentration'} de la fenêtre restante.`;
+        return `${label} (${start} - ${end}) ${verb} ${m[5]} ${m[5] === '1' ? 'jour de concentration' : 'jours de concentration'} de la fenêtre restante.`;
       }
       return null;
     },
@@ -579,11 +654,12 @@ const DYNAMIC_PATTERNS: ReadonlyArray<{
     render: (m, locale) => {
       const tail = m[9] ? translateText(m[9].trim(), locale) : '';
       const suffix = tail ? ` ${tail}` : '';
+      const goalName = translateText(m[1], locale);
       if (locale === 'de-DE') {
-        return `„${m[1]}“ von ${m[2]} auf ${m[3]} verschieben (+${m[4]} ${m[4] === '1' ? 'Tag' : 'Tage'}); ${m[5]} ${m[5] === '1' ? 'Planungselement' : 'Planungselemente'} aktualisiert, ${m[6]} ${m[6] === '1' ? 'Sitzung' : 'Sitzungen'} verschoben, ${m[7]} ${m[7] === '1' ? 'abgeschlossener Block' : 'abgeschlossene Blöcke'} unverändert erhalten.${suffix}`;
+        return `„${goalName}“ von ${m[2]} auf ${m[3]} verschieben (+${m[4]} ${m[4] === '1' ? 'Tag' : 'Tage'}); ${m[5]} ${m[5] === '1' ? 'Planungselement' : 'Planungselemente'} aktualisiert, ${m[6]} ${m[6] === '1' ? 'Sitzung' : 'Sitzungen'} verschoben, ${m[7]} ${m[7] === '1' ? 'abgeschlossener Block' : 'abgeschlossene Blöcke'} unverändert erhalten.${suffix}`;
       }
       if (locale === 'fr-FR') {
-        return `Déplacer « ${m[1]} » du ${m[2]} au ${m[3]} (+${m[4]} ${m[4] === '1' ? 'jour' : 'jours'}) ; ${m[5]} ${m[5] === '1' ? 'élément de plan' : 'éléments de plan'} mis à jour, ${m[6]} ${m[6] === '1' ? 'session' : 'sessions'} déplacée${m[6] === '1' ? '' : 's'}, ${m[7]} ${m[7] === '1' ? 'bloc terminé' : 'blocs terminés'} conservé${m[7] === '1' ? '' : 's'} intact${m[7] === '1' ? '' : 's'}.${suffix}`;
+        return `Déplacer « ${goalName} » du ${m[2]} au ${m[3]} (+${m[4]} ${m[4] === '1' ? 'jour' : 'jours'}) ; ${m[5]} ${m[5] === '1' ? 'élément de plan' : 'éléments de plan'} mis à jour, ${m[6]} ${m[6] === '1' ? 'session' : 'sessions'} déplacée${m[6] === '1' ? '' : 's'}, ${m[7]} ${m[7] === '1' ? 'bloc terminé' : 'blocs terminés'} conservé${m[7] === '1' ? '' : 's'} intact${m[7] === '1' ? '' : 's'}.${suffix}`;
       }
       return null;
     },
@@ -609,53 +685,69 @@ const DYNAMIC_PATTERNS: ReadonlyArray<{
   },
   {
     pattern: /^Next up: ([\s\S]+?)\. Start with one (\d+)-minute box\.$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `Als Nächstes: ${m[1]}. Beginnen Sie mit einem ${m[2]}-Minuten-Block.`
+    render: (m, locale) => {
+      const next = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Als Nächstes: ${next}. Beginnen Sie mit einem ${m[2]}-Minuten-Block.`
         : locale === 'fr-FR'
-          ? `Ensuite : ${m[1]}. Commencez par un bloc de ${m[2]} minutes.`
-          : null,
+          ? `Ensuite : ${next}. Commencez par un bloc de ${m[2]} minutes.`
+          : null;
+    },
   },
   {
     pattern: /^Milestone check-in: ([\s\S]+)$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `Meilenstein-Rückblick: ${m[1]}`
+    render: (m, locale) => {
+      const name = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Meilenstein-Rückblick: ${name}`
         : locale === 'fr-FR'
-          ? `Point sur le jalon : ${m[1]}`
-          : null,
+          ? `Point sur le jalon : ${name}`
+          : null;
+    },
   },
   {
     pattern: /^Deadline risk: ([\s\S]+)$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `Fristrisiko: ${m[1]}`
+    render: (m, locale) => {
+      const name = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Fristrisiko: ${name}`
         : locale === 'fr-FR'
-          ? `Risque d’échéance : ${m[1]}`
-          : null,
+          ? `Risque d’échéance : ${name}`
+          : null;
+    },
   },
   {
     pattern: /^Daily check-in: ([\s\S]+)$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `Täglicher Rückblick: ${m[1]}`
+    render: (m, locale) => {
+      const name = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Täglicher Rückblick: ${name}`
         : locale === 'fr-FR'
-          ? `Point quotidien : ${m[1]}`
-          : null,
+          ? `Point quotidien : ${name}`
+          : null;
+    },
   },
   {
     pattern: /^Task deadline: ([\s\S]+)$/i,
-    render: (m, locale) =>
-      locale === 'de-DE'
-        ? `Aufgabenfrist: ${m[1]}`
+    render: (m, locale) => {
+      const name = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Aufgabenfrist: ${name}`
         : locale === 'fr-FR'
-          ? `Échéance de tâche : ${m[1]}`
-          : null,
+          ? `Échéance de tâche : ${name}`
+          : null;
+    },
   },
   {
     pattern: /^Start: ([\s\S]+)$/i,
-    render: (m, locale) =>
-      locale === 'de-DE' ? `Starten: ${m[1]}` : locale === 'fr-FR' ? `Démarrer : ${m[1]}` : null,
+    render: (m, locale) => {
+      const name = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Starten: ${name}`
+        : locale === 'fr-FR'
+          ? `Démarrer : ${name}`
+          : null;
+    },
   },
   {
     pattern: /^Start a (\d+)-minute deep-work block$/i,
@@ -685,12 +777,713 @@ const DYNAMIC_PATTERNS: ReadonlyArray<{
           ? `${m[1]} ${m[1] === '1' ? 'échéance de tâche déplacée' : 'échéances de tâche déplacées'}`
           : null,
   },
+  {
+    pattern: /^(\d+) goals? rescheduled - (\d+) task deadlines? moved$/i,
+    render: (m, locale) => {
+      if (locale === 'de-DE') {
+        return `${m[1]} ${m[1] === '1' ? 'Ziel' : 'Ziele'} neu geplant - ${m[2]} ${m[2] === '1' ? 'Aufgabenfrist' : 'Aufgabenfristen'} verschoben`;
+      }
+      if (locale === 'fr-FR') {
+        return `${m[1]} ${m[1] === '1' ? 'objectif replanifié' : 'objectifs replanifiés'} - ${m[2]} ${m[2] === '1' ? 'échéance de tâche déplacée' : 'échéances de tâche déplacées'}`;
+      }
+      return null;
+    },
+  },
+  // Counts, units and compact durations embedded in generated copy.
+  {
+    pattern: /^(\d+) days?$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `${m[1]} ${m[1] === '1' ? 'Tag' : 'Tage'}`
+        : locale === 'fr-FR'
+          ? `${m[1]} ${m[1] === '1' ? 'jour' : 'jours'}`
+          : null,
+  },
+  {
+    pattern: /^(\d+)m$/i,
+    render: (m, locale) =>
+      locale === 'de-DE' ? `${m[1]} Min.` : locale === 'fr-FR' ? `${m[1]} min` : null,
+  },
+  {
+    pattern: /^(\d+)h(?: (\d+)m)?$/i,
+    render: (m, locale) => {
+      if (locale === 'de-DE') {
+        return `${m[1]} Std.${m[2] ? ` ${m[2]} Min.` : ''}`;
+      }
+      if (locale === 'fr-FR') {
+        return `${m[1]} h${m[2] ? ` ${m[2]} min` : ''}`;
+      }
+      return null;
+    },
+  },
+  // Progress bottlenecks and roll-up notices.
+  {
+    pattern: /^Target date passed (\d+) days? ago with (.+) remaining\.$/i,
+    render: (m, locale) => {
+      const remaining = translateText(m[2], locale);
+      return locale === 'de-DE'
+        ? `Zieldatum lag vor ${m[1]} ${m[1] === '1' ? 'Tag' : 'Tagen'} zurück, mit ${remaining} verbleibend.`
+        : locale === 'fr-FR'
+          ? `Date cible dépassée depuis ${m[1]} ${m[1] === '1' ? 'jour' : 'jours'} avec ${remaining} à réaliser.`
+          : null;
+    },
+  },
+  {
+    pattern: /^Projected (\d+) days? late with (.+) remaining\.$/i,
+    render: (m, locale) => {
+      const remaining = translateText(m[2], locale);
+      return locale === 'de-DE'
+        ? `Prognose ${m[1]} ${m[1] === '1' ? 'Tag' : 'Tage'} zu spät mit ${remaining} verbleibend.`
+        : locale === 'fr-FR'
+          ? `Projection ${m[1]} ${m[1] === '1' ? 'jour' : 'jours'} en retard avec ${remaining} à réaliser.`
+          : null;
+    },
+  },
+  {
+    pattern: /^Projected (\d+) days? late at the current pace \((.+)\/week\)\.$/i,
+    render: (m, locale) => {
+      const pace = translateText(m[2], locale);
+      return locale === 'de-DE'
+        ? `Prognose ${m[1]} ${m[1] === '1' ? 'Tag' : 'Tage'} zu spät beim aktuellen Tempo (${pace}/Woche).`
+        : locale === 'fr-FR'
+          ? `Projection ${m[1]} ${m[1] === '1' ? 'jour' : 'jours'} en retard au rythme actuel (${pace}/semaine).`
+          : null;
+    },
+  },
+  // Productivity-tip ranking reasons.
+  {
+    pattern:
+      /^(\d+) goals? behind or at risk - (\d+)-minute boxes make the next step startable\.$/i,
+    render: (m, locale) => {
+      if (locale === 'de-DE') {
+        return `${m[1]} ${m[1] === '1' ? 'Ziel' : 'Ziele'} zurück oder gefährdet - ${m[2]}-Minuten-Blöcke machen den nächsten Schritt startbar.`;
+      }
+      if (locale === 'fr-FR') {
+        return `${m[1]} ${m[1] === '1' ? 'objectif' : 'objectifs'} en retard ou à risque - des blocs de ${m[2]} minutes rendent la prochaine étape facile à démarrer.`;
+      }
+      return null;
+    },
+  },
+  {
+    pattern:
+      /^Your focus blocks are set to (\d+) minutes; bounded boxes keep the first move small\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `Ihre Fokusblöcke sind auf ${m[1]} Minuten gesetzt; klar begrenzte Blöcke halten den ersten Schritt klein.`
+        : locale === 'fr-FR'
+          ? `Vos blocs de concentration sont réglés sur ${m[1]} minutes ; des blocs bornés gardent la première étape légère.`
+          : null,
+  },
+  {
+    pattern:
+      /^Several goals need attention at once - cap the day at the three blocks that matter most\.$/i,
+    render: (_m, locale) =>
+      locale === 'de-DE'
+        ? 'Mehrere Ziele brauchen gleichzeitig Aufmerksamkeit - begrenzen Sie den Tag auf die drei wichtigsten Blöcke.'
+        : locale === 'fr-FR'
+          ? 'Plusieurs objectifs demandent votre attention en même temps - limitez la journée aux trois blocs les plus importants.'
+          : null,
+  },
+  {
+    pattern:
+      /^Planning intensity is (gentle|balanced|ambitious); keeping the day to three key blocks protects follow-through\.$/i,
+    render: (m, locale) => {
+      const intensity = translateText(m[1], locale);
+      if (locale === 'de-DE') {
+        return `Planungsintensität ist ${intensity}; den Tag auf drei Schlüsselblöcke zu begrenzen schützt die Umsetzung.`;
+      }
+      if (locale === 'fr-FR') {
+        return `L’intensité de planification est ${intensity} ; limiter la journée à trois blocs clés protège le suivi.`;
+      }
+      return null;
+    },
+  },
+  {
+    pattern:
+      /^(\d+)% of focus sessions were interrupted - removing cues to distraction helps most\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `${m[1]} % der Fokussitzungen wurden unterbrochen - Hinweisreize auf Ablenkungen zu entfernen hilft am meisten.`
+        : locale === 'fr-FR'
+          ? `${m[1]} % des sessions de concentration ont été interrompues - supprimer les sources de distraction aide le plus.`
+          : null,
+  },
+  {
+    pattern: /^You work in (.+?); a two-minute reset prepares it for one task\.$/i,
+    render: (m, locale) => {
+      const environment = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Sie arbeiten in ${environment}; ein Zurücksetzen in zwei Minuten bereitet darauf für eine Aufgabe vor.`
+        : locale === 'fr-FR'
+          ? `Vous travaillez dans ${environment} ; une remise à zéro de deux minutes le prépare pour une tâche.`
+          : null;
+    },
+  },
+  {
+    pattern: /^You are on a (\d+)-day focus streak - a stable cue protects the habit\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `Sie sind auf einer ${m[1]}-Tage-Fokus-Serie - ein stabiler Auslöser schützt die Gewohnheit.`
+        : locale === 'fr-FR'
+          ? `Vous êtes sur une série de concentration de ${m[1]} jours - un signal stable protège l’habitude.`
+          : null,
+  },
+  {
+    pattern: /^A repeatable start ritual makes focus easier to enter in (.+?)\.$/i,
+    render: (m, locale) => {
+      const environment = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Ein wiederholbares Startritual erleichtert den Fokus in ${environment}.`
+        : locale === 'fr-FR'
+          ? `Un rituel de démarrage répétable facilite l’entrée en concentration dans ${environment}.`
+          : null;
+    },
+  },
+  {
+    pattern:
+      /^Shallow-work batching is off - grouping messages and admin reduces context switches\.$/i,
+    render: (_m, locale) =>
+      locale === 'de-DE'
+        ? 'Bündeln flacher Arbeit ist aus - Nachrichten und Verwaltung zu gruppieren reduziert Kontextwechsel.'
+        : locale === 'fr-FR'
+          ? 'Le regroupement du travail superficiel est désactivé - regrouper messages et administration réduit les changements de contexte.'
+          : null,
+  },
+  {
+    pattern:
+      /^(\d+)% of sessions were interrupted; batching shallow work cuts the biggest source of switches\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `${m[1]} % der Sitzungen wurden unterbrochen; flache Arbeit zu bündeln senkt die größte Wechselquelle.`
+        : locale === 'fr-FR'
+          ? `${m[1]} % des sessions ont été interrompues ; regrouper le travail superficiel réduit la principale source de bascules.`
+          : null,
+  },
+  {
+    pattern:
+      /^Batching shallow work into two windows protects the blocks between them from context switching\.$/i,
+    render: (_m, locale) =>
+      locale === 'de-DE'
+        ? 'Flache Arbeit in zwei Zeitfenster zu bündeln schützt die Blöcke dazwischen vor Kontextwechseln.'
+        : locale === 'fr-FR'
+          ? 'Regrouper le travail superficiel en deux créneaux protège les blocs entre eux contre les changements de contexte.'
+          : null,
+  },
+  {
+    pattern:
+      /^Interruptions are showing up in your sessions - capturing stray thoughts keeps them from taking over\.$/i,
+    render: (_m, locale) =>
+      locale === 'de-DE'
+        ? 'Unterbrechungen tauchen in Ihren Sitzungen auf - flüchtige Gedanken festzuhalten hindert sie daran, die Kontrolle zu übernehmen.'
+        : locale === 'fr-FR'
+          ? 'Les interruptions apparaissent dans vos sessions - noter les pensées parasites les empêche de prendre le dessus.'
+          : null,
+  },
+  {
+    pattern:
+      /^Writing down stray thoughts keeps open loops from pulling attention away mid-block\.$/i,
+    render: (_m, locale) =>
+      locale === 'de-DE'
+        ? 'Flüchtige Gedanken aufzuschreiben verhindert, dass offene Schleifen mitten im Block Aufmerksamkeit abziehen.'
+        : locale === 'fr-FR'
+          ? 'Noter les pensées parasites empêche les boucles ouvertes de détourner l’attention en plein bloc.'
+          : null,
+  },
+  {
+    pattern:
+      /^Most focus time lands around (\d{2}):00, outside your (morning|afternoon|evening) peak\.$/i,
+    render: (m, locale) => {
+      const peak = translateText(m[2], locale);
+      return locale === 'de-DE'
+        ? `Die meiste Fokuszeit liegt gegen ${m[1]}:00 Uhr, außerhalb Ihres Energiehochs (${peak}).`
+        : locale === 'fr-FR'
+          ? `L’essentiel du temps de concentration se situe vers ${m[1]}h00, en dehors de votre pic d’énergie (${peak}).`
+          : null;
+    },
+  },
+  {
+    pattern:
+      /^Your energy peak is set to (morning|afternoon|evening); put the hardest block inside it\.$/i,
+    render: (m, locale) => {
+      const peak = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Ihr Energiehoch ist auf ${peak} gesetzt; legen Sie den schwierigsten Block hinein.`
+        : locale === 'fr-FR'
+          ? `Votre pic d’énergie est réglé sur ${peak} ; placez-y le bloc le plus exigeant.`
+          : null;
+    },
+  },
+  {
+    pattern:
+      /^Recovery is set every (\d+) minutes of focus; take the break before attention drains\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `Erholung ist alle ${m[1]} Minuten Fokus eingestellt; nehmen Sie die Pause, bevor die Aufmerksamkeit nachlässt.`
+        : locale === 'fr-FR'
+          ? `La récupération est réglée toutes les ${m[1]} minutes de concentration ; prenez la pause avant que l’attention ne s’épuise.`
+          : null,
+  },
+  {
+    pattern: /^(\d+) consecutive focus days - protect recovery so the streak stays sustainable\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `${m[1]} aufeinanderfolgende Fokustage - schützen Sie die Erholung, damit die Serie nachhaltig bleibt.`
+        : locale === 'fr-FR'
+          ? `${m[1]} jours de concentration consécutifs - protégez la récupération pour que la série reste durable.`
+          : null,
+  },
+  {
+    pattern: /^A steady daily ceiling beats occasional marathon days for long-running goals\.$/i,
+    render: (_m, locale) =>
+      locale === 'de-DE'
+        ? 'Eine stetige Tagesobergrenze schlägt gelegentliche Marathontage bei langfristigen Zielen.'
+        : locale === 'fr-FR'
+          ? 'Un plafond quotidien régulier vaut mieux que des journées marathon occasionnelles pour les objectifs de long terme.'
+          : null,
+  },
+  {
+    pattern: /^(\d+) tasks? overdue - a written shutdown plan reduces next-morning friction\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `${m[1]} ${m[1] === '1' ? 'Aufgabe' : 'Aufgaben'} überfällig - ein schriftlicher Abschlussplan senkt die Reibung am nächsten Morgen.`
+        : locale === 'fr-FR'
+          ? `${m[1]} ${m[1] === '1' ? 'tâche en retard' : 'tâches en retard'} - un plan de clôture écrit réduit les frictions du lendemain matin.`
+          : null,
+  },
+  {
+    pattern: /^A short shutdown ritual closes open loops and sets up tomorrow's first block\.$/i,
+    render: (_m, locale) =>
+      locale === 'de-DE'
+        ? 'Ein kurzes Abschlussritual schließt offene Schleifen und bereitet den ersten Block für morgen vor.'
+        : locale === 'fr-FR'
+          ? 'Un court rituel de clôture ferme les boucles ouvertes et prépare le premier bloc de demain.'
+          : null,
+  },
+  // Tailored suggestion titles, rationales and feedback refinements.
+  {
+    pattern: /^Align energy peak with (morning|afternoon|evening) focus$/i,
+    render: (m, locale) => {
+      const peak = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Energiehoch auf ${peak}-Fokus ausrichten`
+        : locale === 'fr-FR'
+          ? `Aligner le pic d’énergie sur la concentration du ${peak}`
+          : null;
+    },
+  },
+  {
+    pattern:
+      /^Most of your focus time lands around (\d{2}):00, while your energy peak is set to (morning|afternoon|evening)\.$/i,
+    render: (m, locale) => {
+      const peak = translateText(m[2], locale);
+      return locale === 'de-DE'
+        ? `Der Großteil Ihrer Fokuszeit liegt gegen ${m[1]}:00 Uhr, während Ihr Energiehoch auf ${peak} gesetzt ist.`
+        : locale === 'fr-FR'
+          ? `L’essentiel de votre temps de concentration se situe vers ${m[1]}h00, alors que votre pic d’énergie est réglé sur ${peak}.`
+          : null;
+    },
+  },
+  {
+    pattern:
+      /^(\d+)% of focus sessions were interrupted\. Batching messages and admin into two windows protects deep-work blocks\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `${m[1]} % der Fokussitzungen wurden unterbrochen. Nachrichten und Verwaltung in zwei Zeitfenstern zu bündeln schützt Deep-Work-Blöcke.`
+        : locale === 'fr-FR'
+          ? `${m[1]} % des sessions de concentration ont été interrompues. Regrouper messages et administration en deux créneaux protège les blocs de travail profond.`
+          : null,
+  },
+  {
+    pattern:
+      /^(\d+) goals? behind or at risk\. Starting risk reminders (\d+) days? before the target leaves room to adapt\.$/i,
+    render: (m, locale) => {
+      if (locale === 'de-DE') {
+        return `${m[1]} ${m[1] === '1' ? 'Ziel' : 'Ziele'} zurück oder gefährdet. Risikoerinnerungen ${m[2]} ${m[2] === '1' ? 'Tag' : 'Tage'} vor dem Ziel zu starten schafft Raum zum Anpassen.`;
+      }
+      if (locale === 'fr-FR') {
+        return `${m[1]} ${m[1] === '1' ? 'objectif' : 'objectifs'} en retard ou à risque. Lancer les rappels de risque ${m[2]} ${m[2] === '1' ? 'jour' : 'jours'} avant la cible laisse le temps de s’adapter.`;
+      }
+      return null;
+    },
+  },
+  {
+    pattern:
+      /^(\d+) overdue tasks? and (\d+) at-risk goals? suggest a gentler daily load is more sustainable right now\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `${m[1]} überfällige ${m[1] === '1' ? 'Aufgabe' : 'Aufgaben'} und ${m[2]} gefährdete ${m[2] === '1' ? 'Ziel' : 'Ziele'} legen nahe, dass eine sanftere Tageslast gerade nachhaltiger ist.`
+        : locale === 'fr-FR'
+          ? `${m[1]} ${m[1] === '1' ? 'tâche en retard' : 'tâches en retard'} et ${m[2]} ${m[2] === '1' ? 'objectif à risque' : 'objectifs à risque'} suggèrent qu’une charge quotidienne plus douce est plus durable en ce moment.`
+          : null,
+  },
+  {
+    pattern:
+      /^(\d+) disruptions? fall in the next 30 days; risk reminders help you spot slipped deadlines early\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `${m[1]} ${m[1] === '1' ? 'Störung fällt' : 'Störungen fallen'} in die nächsten 30 Tage; Risikoerinnerungen helfen, gerutschte Fristen früh zu erkennen.`
+        : locale === 'fr-FR'
+          ? `${m[1]} ${m[1] === '1' ? 'imprévu tombe' : 'imprévus tombent'} dans les 30 prochains jours ; les rappels de risque aident à repérer tôt les échéances décalées.`
+          : null,
+  },
+  {
+    pattern: /^Captured from your workflow notes: ([\s\S]+)$/i,
+    render: (m, locale) => {
+      const rationale = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Aus Ihren Workflow-Notizen übernommen: ${rationale}`
+        : locale === 'fr-FR'
+          ? `Repris de vos notes de flux de travail : ${rationale}`
+          : null;
+    },
+  },
+  {
+    pattern:
+      /^You marked (schedule|energy|environment|notifications|breakdown|routine) as working well(?: \((\d)\/5\))? - current settings stay unchanged\.$/i,
+    render: (m, locale) => {
+      const target = translateText(m[1], locale);
+      const rating = m[2] ? ` (${m[2]}/5)` : '';
+      if (locale === 'de-DE') {
+        return `Sie haben „${target}“ als gut funktionierend markiert${rating} - die aktuellen Einstellungen bleiben unverändert.`;
+      }
+      if (locale === 'fr-FR') {
+        return `Vous avez marqué « ${target} » comme fonctionnant bien${rating} - les réglages actuels restent inchangés.`;
+      }
+      return null;
+    },
+  },
+  {
+    pattern: /^([\s\S]+) Based on: "([\s\S]+)"\.$/,
+    render: (m, locale) => {
+      const base = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `${base} Basierend auf: „${m[2]}“.`
+        : locale === 'fr-FR'
+          ? `${base} D’après : « ${m[2]} ».`
+          : null;
+    },
+  },
+  // Tailored routine steps.
+  {
+    pattern: /^(.+?) reset, phone away, first block picked from Breakdown\.$/i,
+    render: (m, locale) => {
+      const environment = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Reset in ${environment}, Telefon weg, erster Block aus Breakdown gewählt.`
+        : locale === 'fr-FR'
+          ? `Remise à zéro dans ${environment}, téléphone éloigné, premier bloc choisi dans Breakdown.`
+          : null;
+    },
+  },
+  {
+    pattern: /^Deep-work block (\d+) - ([\dhm ]+)$/i,
+    render: (m, locale) => {
+      const duration = translateText(m[2], locale);
+      return locale === 'de-DE'
+        ? `Deep-Work-Block ${m[1]} · ${duration}`
+        : locale === 'fr-FR'
+          ? `Bloc de travail profond ${m[1]} · ${duration}`
+          : null;
+    },
+  },
+  {
+    pattern:
+      /^Hardest open step first - matches your (morning peak|afternoon peak|evening peak)\.$/i,
+    render: (m, locale) => {
+      const peak = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Der schwierigste offene Schritt zuerst - passt zu Ihrem ${peak}.`
+        : locale === 'fr-FR'
+          ? `L’étape ouverte la plus difficile d’abord - correspond à votre ${peak}.`
+          : null;
+    },
+  },
+  {
+    pattern: /^Recovery break - ([\dhm ]+)$/i,
+    render: (m, locale) => {
+      const duration = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Erholungspause · ${duration}`
+        : locale === 'fr-FR'
+          ? `Pause de récupération · ${duration}`
+          : null;
+    },
+  },
+  {
+    pattern:
+      /^Note one thing that moved - (\d+)-day streak protected; pick tomorrow's first block\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `Notieren Sie eine Sache, die vorangekommen ist - ${m[1]}-Tage-Serie geschützt; wählen Sie den ersten Block für morgen.`
+        : locale === 'fr-FR'
+          ? `Notez une chose qui a avancé - série de ${m[1]} jours protégée ; choisissez le premier bloc de demain.`
+          : null,
+  },
+  {
+    pattern: /^Note one thing that moved; pick tomorrow's first block\.$/i,
+    render: (_m, locale) =>
+      locale === 'de-DE'
+        ? 'Notieren Sie eine Sache, die vorangekommen ist; wählen Sie den ersten Block für morgen.'
+        : locale === 'fr-FR'
+          ? 'Notez une chose qui a avancé ; choisissez le premier bloc de demain.'
+          : null,
+  },
+  // Check-in bodies, trigger bodies and reminder reasons.
+  {
+    pattern: /^target passed (\d+) days? ago$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `Ziel vor ${m[1]} ${m[1] === '1' ? 'Tag' : 'Tagen'} überschritten`
+        : locale === 'fr-FR'
+          ? `cible dépassée depuis ${m[1]} ${m[1] === '1' ? 'jour' : 'jours'}`
+          : null,
+  },
+  {
+    pattern: /^due in (\d+) days?$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `in ${m[1]} ${m[1] === '1' ? 'Tag' : 'Tagen'} fällig`
+        : locale === 'fr-FR'
+          ? `dans ${m[1]} ${m[1] === '1' ? 'jour' : 'jours'}`
+          : null,
+  },
+  {
+    pattern:
+      /^([\s\S]+) - (\d+)% complete \((\d+)\/(\d+) units\), (no target date yet|target passed \d+ days? ago|due today|due in \d+ days?)\.$/i,
+    render: (m, locale) => {
+      const goalName = translateText(m[1], locale);
+      const due = localizeDuePhrase(m[5], locale);
+      return locale === 'de-DE'
+        ? `${goalName} - ${m[2]} % abgeschlossen (${m[3]}/${m[4]} Einheiten), ${due}.`
+        : locale === 'fr-FR'
+          ? `${goalName} - ${m[2]} % terminé (${m[3]}/${m[4]} unités), ${due}.`
+          : null;
+    },
+  },
+  {
+    pattern: /^([\s\S]+)\. ([\d.,]+)h of deep work logged all-time\.$/i,
+    render: (m, locale) => {
+      const hours = formatLocaleDecimal(Number(m[2].replace(',', '.')), locale, 1);
+      const parts = m[1].split(' - ').map((part) => localizeMomentumPart(part.trim(), locale));
+      const joined = parts.join(' · ');
+      return locale === 'de-DE'
+        ? `${joined}. ${hours} Std. tiefer Arbeit insgesamt protokolliert.`
+        : locale === 'fr-FR'
+          ? `${joined}. ${hours} h de travail profond enregistrées au total.`
+          : null;
+    },
+  },
+  {
+    pattern: /^([\s\S]+) - ([\dhm ]+) focus block at (\d{2}:\d{2})\.$/i,
+    render: (m, locale) => {
+      const goalName = translateText(m[1], locale);
+      const duration = translateText(m[2], locale);
+      return locale === 'de-DE'
+        ? `${goalName} · ${duration} Fokusblock um ${m[3]}.`
+        : locale === 'fr-FR'
+          ? `${goalName} · bloc de concentration de ${duration} à ${m[3]}.`
+          : null;
+    },
+  },
+  {
+    pattern: /^(.+?) - next open step: (.+?)\.$/i,
+    render: (m, locale) => {
+      const goalName = translateText(m[1], locale);
+      const step = translateText(m[2], locale);
+      return locale === 'de-DE'
+        ? `${goalName} - nächster offener Schritt: ${step}.`
+        : locale === 'fr-FR'
+          ? `${goalName} - prochaine étape ouverte : ${step}.`
+          : null;
+    },
+  },
+  {
+    pattern: /^(\d+) active goals? - (\d+)% overall completion - (\d+) behind or at risk\.$/i,
+    render: (m, locale) => {
+      if (locale === 'de-DE') {
+        return `${m[1]} aktive ${m[1] === '1' ? 'Ziel' : 'Ziele'} · ${m[2]} % Gesamtfortschritt · ${m[3]} im Rückstand oder gefährdet.`;
+      }
+      if (locale === 'fr-FR') {
+        return `${m[1]} ${m[1] === '1' ? 'objectif actif' : 'objectifs actifs'} · ${m[2]} % d’avancement global · ${m[3]} en retard ou à risque.`;
+      }
+      return null;
+    },
+  },
+  {
+    pattern: /^([\s\S]+) - (\d+)% done \((\d+)\/(\d+) units\), target (\d{4}-\d{2}-\d{2})\.$/i,
+    render: (m, locale) => {
+      const goalName = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `${goalName} - ${m[2]} % erledigt (${m[3]}/${m[4]} Einheiten), Ziel ${m[5]}.`
+        : locale === 'fr-FR'
+          ? `${goalName} - ${m[2]} % terminé (${m[3]}/${m[4]} unités), cible ${m[5]}.`
+          : null;
+    },
+  },
+  {
+    pattern: /^Milestone check-ins open (\d+) days? before the target date\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `Meilenstein-Rückblicke öffnen ${m[1]} ${m[1] === '1' ? 'Tag' : 'Tage'} vor dem Zieldatum.`
+        : locale === 'fr-FR'
+          ? `Les points sur les jalons s’ouvrent ${m[1]} ${m[1] === '1' ? 'jour' : 'jours'} avant la date cible.`
+          : null,
+  },
+  {
+    pattern: /^(\d+)% complete \((\d+)\/(\d+) units\)\. ([\s\S]+)$/i,
+    render: (m, locale) => {
+      const rest = translateText(m[4], locale);
+      return locale === 'de-DE'
+        ? `${m[1]} % abgeschlossen (${m[2]}/${m[3]} Einheiten). ${rest}`
+        : locale === 'fr-FR'
+          ? `${m[1]} % terminé (${m[2]}/${m[3]} unités). ${rest}`
+          : null;
+    },
+  },
+  {
+    pattern: /^Next: ([\s\S]+)\.$/i,
+    render: (m, locale) => {
+      const name = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Als Nächstes: ${name}.`
+        : locale === 'fr-FR'
+          ? `Ensuite : ${name}.`
+          : null;
+    },
+  },
+  {
+    pattern: /^([\s\S]+?) Target passed (\d+) days? ago\.$/i,
+    render: (m, locale) => {
+      const base = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `${base} Zieldatum lag vor ${m[2]} ${m[2] === '1' ? 'Tag' : 'Tagen'} zurück.`
+        : locale === 'fr-FR'
+          ? `${base} La date cible est dépassée depuis ${m[2]} ${m[2] === '1' ? 'jour' : 'jours'}.`
+          : null;
+    },
+  },
+  {
+    pattern: /^([\s\S]+?) Target is today\.$/i,
+    render: (m, locale) => {
+      const base = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `${base} Das Ziel ist heute.`
+        : locale === 'fr-FR'
+          ? `${base} La cible est aujourd’hui.`
+          : null;
+    },
+  },
+  {
+    pattern: /^([\s\S]+?) Due in (\d+) days?\.$/i,
+    render: (m, locale) => {
+      const base = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `${base} Fällig in ${m[2]} ${m[2] === '1' ? 'Tag' : 'Tagen'}.`
+        : locale === 'fr-FR'
+          ? `${base} À échéance dans ${m[2]} ${m[2] === '1' ? 'jour' : 'jours'}.`
+          : null;
+    },
+  },
+  {
+    pattern: /^Status is (.+); deadline-risk reminders are on with a (\d+)-day lead\.$/i,
+    render: (m, locale) => {
+      const status = translateText(m[1], locale);
+      return locale === 'de-DE'
+        ? `Status ist ${status}; Fristrisiko-Erinnerungen sind mit ${m[2]} ${m[2] === '1' ? 'Tag' : 'Tagen'} Vorlauf aktiv.`
+        : locale === 'fr-FR'
+          ? `Le statut est ${status} ; les rappels de risque d’échéance sont actifs avec ${m[2]} ${m[2] === '1' ? 'jour' : 'jours'} d’avance.`
+          : null;
+    },
+  },
+  {
+    pattern:
+      /^Was due (\d{4}-\d{2}-\d{2}) \((\d+) days? ago\)\. Reschedule it or finish one small step\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `War fällig am ${m[1]} (vor ${m[2]} ${m[2] === '1' ? 'Tag' : 'Tagen'}). Planen Sie sie neu oder schließen Sie einen kleinen Schritt ab.`
+        : locale === 'fr-FR'
+          ? `Était due le ${m[1]} (il y a ${m[2]} ${m[2] === '1' ? 'jour' : 'jours'}). Replanifiez-la ou terminez une petite étape.`
+          : null,
+  },
+  {
+    pattern: /^Due today \((\d{4}-\d{2}-\d{2})\)\. Protect a focus block for it\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `Heute fällig (${m[1]}). Schützen Sie einen Fokusblock dafür.`
+        : locale === 'fr-FR'
+          ? `À échéance aujourd’hui (${m[1]}). Protégez un bloc de concentration pour cela.`
+          : null,
+  },
+  {
+    pattern: /^Due in (\d+) days? \((\d{4}-\d{2}-\d{2})\)\. ([\s\S]+)$/i,
+    render: (m, locale) => {
+      const recommendation = translateText(m[3], locale);
+      return locale === 'de-DE'
+        ? `Fällig in ${m[1]} ${m[1] === '1' ? 'Tag' : 'Tagen'} (${m[2]}). ${recommendation}`
+        : locale === 'fr-FR'
+          ? `À échéance dans ${m[1]} ${m[1] === '1' ? 'jour' : 'jours'} (${m[2]}). ${recommendation}`
+          : null;
+    },
+  },
+  {
+    pattern: /^Deadline is within the (\d+)-day reminder lead window\.$/i,
+    render: (m, locale) =>
+      locale === 'de-DE'
+        ? `Die Frist liegt im ${m[1]}-Tage-Erinnerungsvorlauf.`
+        : locale === 'fr-FR'
+          ? `L’échéance se trouve dans la fenêtre de rappel de ${m[1]} jours.`
+          : null,
+  },
 ];
+
+function localizeDuePhrase(raw: string, locale: SupportedLocale): string {
+  const text = raw.trim();
+  if (locale === 'en-US') return text;
+  if (text === 'no target date yet') {
+    return locale === 'de-DE' ? 'noch kein Zieldatum' : 'pas encore de date cible';
+  }
+  if (text === 'due today') {
+    return locale === 'de-DE' ? 'heute fällig' : 'pour aujourd’hui';
+  }
+  let m = /^target passed (\d+) days? ago$/i.exec(text);
+  if (m) {
+    return locale === 'de-DE'
+      ? `Ziel vor ${m[1]} ${m[1] === '1' ? 'Tag' : 'Tagen'} überschritten`
+      : `cible dépassée depuis ${m[1]} ${m[1] === '1' ? 'jour' : 'jours'}`;
+  }
+  m = /^due in (\d+) days?$/i.exec(text);
+  if (m) {
+    return locale === 'de-DE'
+      ? `in ${m[1]} ${m[1] === '1' ? 'Tag' : 'Tagen'} fällig`
+      : `dans ${m[1]} ${m[1] === '1' ? 'jour' : 'jours'}`;
+  }
+  return translateText(text, locale);
+}
+
+function localizeMomentumPart(part: string, locale: SupportedLocale): string {
+  let m = /^You are on a (\d+)-day focus streak$/i.exec(part);
+  if (m) {
+    return locale === 'de-DE'
+      ? `Sie sind auf einer ${m[1]}-Tage-Fokus-Serie`
+      : `Vous êtes sur une série de concentration de ${m[1]} jours`;
+  }
+  m = /^(\d+) goals? ahead of plan$/i.exec(part);
+  if (m) {
+    if (locale === 'de-DE') {
+      return `${m[1]} ${m[1] === '1' ? 'Ziel' : 'Ziele'} vor dem Plan`;
+    }
+    return `${m[1]} ${m[1] === '1' ? 'objectif' : 'objectifs'} en avance sur le plan`;
+  }
+  return translateText(part, locale);
+}
 
 function translateRescheduleChangeNote(note: string, locale: SupportedLocale): string {
   if (locale === 'en-US') return note;
   const trimmed = note.trim().replace(/\.$/, '');
-  if (trimmed === 'Schedule refreshed for the adapted window') {
+  if (
+    trimmed === 'Schedule refreshed for the adapted window' ||
+    trimmed === 'New action block added by the extended breakdown'
+  ) {
     return translateText(note, locale);
   }
   const segments = trimmed.split('; ').map((segment) => segment.trim());
@@ -750,6 +1543,16 @@ export function translateText(text: string, targetLocale: SupportedLocale): stri
   const locale = targetLocale ?? DEFAULT_LOCALE;
   const surface = normalizeSurface(text);
   if (!surface) return text;
+  if (
+    locale !== 'en-US' &&
+    surface.includes('; ') &&
+    /(?:window (?:extended|shortened) by|starts \d+ days? (?:later|earlier)|sessions? re-placed around the disruption)/i.test(
+      surface,
+    )
+  ) {
+    const composite = translateRescheduleChangeNote(surface, locale);
+    if (composite !== surface) return composite;
+  }
 
   // 1. Exact static phrase / glossary lookup.
   const exact = exactIndex.get(normalizeAiPhraseKey(surface));
@@ -759,21 +1562,7 @@ export function translateText(text: string, targetLocale: SupportedLocale): stri
     return normalizeAiPhraseKey(translated) === normalizeAiPhraseKey(surface) ? text : translated;
   }
 
-  // 2. Placeholder templates (e.g. `Define the finish line for “{subject}”`).
-  for (const template of compiledTemplates) {
-    const match = template.regex.exec(surface);
-    if (!match) continue;
-    if (template.sourceLocale === locale) return text;
-    const params: Record<string, string> = {};
-    template.placeholders.forEach((name, index) => {
-      params[name] = match[index + 1] ?? '';
-    });
-    const translated = template.bucket.translations[locale];
-    if (!translated) continue;
-    return applyTemplate(translated, params);
-  }
-
-  // 3. Dynamic AI notice patterns (pluralised sentences with IDs/dates).
+  // 2. Dynamic AI notice patterns (pluralised sentences with IDs/dates).
   // English is the canonical source language for these generated sentences;
   // return them untouched so en-US output stays byte-for-byte stable.
   if (locale !== 'en-US') {
@@ -785,7 +1574,26 @@ export function translateText(text: string, targetLocale: SupportedLocale): stri
     }
   }
 
+  // 3. Placeholder templates (e.g. `Define the finish line for “{subject}”`).
+  for (const template of compiledTemplates) {
+    const match = template.regex.exec(surface);
+    if (!match) continue;
+    if (template.sourceLocale === locale) return text;
+    const params: Record<string, string> = {};
+    template.placeholders.forEach((name, index) => {
+      const raw = match[index + 1] ?? '';
+      params[name] = translateText(raw, locale);
+    });
+    const translated = template.bucket.translations[locale];
+    if (!translated) continue;
+    return applyTemplate(translated, params);
+  }
+
   // 4. Mask IDs/dates/URLs, then translate known phrases longest-first.
+  // An English source sentence is already canonical; skip fragment replacement
+  // so French/German glossary words that happen to match English tokens (for
+  // example "stable") are not rewritten inside English prose.
+  if (locale === 'en-US' && detectTextLocale(surface) === 'en-US') return text;
   const { masked, restore } = maskPreserved(surface);
   let matched = false;
   const replaced = masked.replace(getReplacementRegex(), (match) => {
@@ -1151,7 +1959,13 @@ export function localizeGoalExtractionResult<T extends GoalExtractionResultLike>
     immediatePriorities: (result.immediatePriorities ?? []).map((entry) => ({
       ...entry,
       name: translateText(entry.name, locale),
-      reason: translateText(entry.reason, locale),
+      reason:
+        locale === 'en-US'
+          ? entry.reason
+          : entry.reason
+              .split(' · ')
+              .map((part) => matchCase(part.trim(), translateText(part.trim(), locale)))
+              .join(' · '),
     })),
   } as T;
 }
@@ -1199,6 +2013,9 @@ function localizeGoalPlanItemWithMemo(
   const rollupIssues = (item.rollupIssues ?? []).map((issue) => localizePlanIssue(issue, locale));
   const validation = localizePlanValidation(item.validation, locale);
   const chip = localizePlanChip(item.chip, locale);
+  const frequencyNote = item.frequency?.note
+    ? translateText(item.frequency.note, locale)
+    : item.frequency?.note;
   // Insert a placeholder first so cyclic references cannot recurse forever.
   const localised: GoalPlanItem = {
     ...item,
@@ -1209,6 +2026,7 @@ function localizeGoalPlanItemWithMemo(
     rollupIssues,
     validation,
     chip,
+    frequency: item.frequency ? { ...item.frequency, note: frequencyNote ?? '' } : item.frequency,
     children: [],
   };
   memo.set(item.id, localised);
@@ -1342,11 +2160,32 @@ function localizeForecast(
   return { ...forecast, recommendation: translateText(forecast.recommendation, locale) };
 }
 
+function localizePeriodLabel(
+  period: { key: string; label: string },
+  locale: SupportedLocale,
+): string {
+  if (locale !== 'en-US') {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(period.key)) {
+      const date = new Date(
+        Number(period.key.slice(0, 4)),
+        Number(period.key.slice(5, 7)) - 1,
+        Number(period.key.slice(8, 10)),
+      );
+      return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(date);
+    }
+    if (/^\d{4}-\d{2}$/.test(period.key)) {
+      const date = new Date(Number(period.key.slice(0, 4)), Number(period.key.slice(5, 7)) - 1, 1);
+      return new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit' }).format(date);
+    }
+  }
+  return translateText(period.label, locale);
+}
+
 function localizeVelocityPeriodLabels<T extends { key: string; label: string }>(
   periods: T[],
   locale: SupportedLocale,
 ): T[] {
-  return periods.map((period) => ({ ...period, label: translateText(period.label, locale) }));
+  return periods.map((period) => ({ ...period, label: localizePeriodLabel(period, locale) }));
 }
 
 function localizeEntityAnalytics(
@@ -1392,13 +2231,20 @@ function localizeChartSlice<T extends { label: string; display?: string }>(
   slice: T,
   locale: SupportedLocale,
 ): T {
-  return {
-    ...slice,
-    label: translateText(slice.label, locale),
-    ...(typeof (slice as { display?: unknown }).display === 'string'
-      ? { display: translateText((slice as { display: string }).display, locale) }
-      : {}),
-  };
+  const withKey = slice as T & { key?: string };
+  const label =
+    typeof withKey.key === 'string'
+      ? localizePeriodLabel({ key: withKey.key, label: slice.label }, locale)
+      : translateText(slice.label, locale);
+  const result: T & { secondaryDisplay?: unknown } = { ...slice, label };
+  if (typeof (slice as { display?: unknown }).display === 'string') {
+    result.display = translateText((slice as { display: string }).display, locale);
+  }
+  const secondary = (slice as { secondaryDisplay?: unknown }).secondaryDisplay;
+  if (typeof secondary === 'string') {
+    result.secondaryDisplay = translateText(secondary, locale);
+  }
+  return result;
 }
 
 function localizeBottleneck(bottleneck: Bottleneck, locale: SupportedLocale): Bottleneck {
@@ -1543,14 +2389,7 @@ export function localizeAppliedReschedule(
   locale: SupportedLocale,
 ): AppliedReschedule {
   if (!record) return record;
-  let summary = translateText(record.summary, locale);
-  if (locale !== 'en-US' && summary === record.summary && / [·—-] /.test(record.summary)) {
-    const separator = record.summary.includes(' - ') ? ' - ' : ' · ';
-    summary = record.summary
-      .split(separator)
-      .map((part) => translateText(part.trim(), locale))
-      .join(' - ');
-  }
+  const summary = translateAppliedSummary(record.summary, locale);
   return {
     ...record,
     summary,
@@ -1565,15 +2404,34 @@ export function localizeAppliedReschedule(
   };
 }
 
+function translateAppliedSummary(summary: string, locale: SupportedLocale): string {
+  if (locale === 'en-US') return summary;
+  const separator = / [·—-] /;
+  if (separator.test(summary)) {
+    return summary
+      .split(separator)
+      .map((part) => translateText(part.trim(), locale))
+      .join(' - ');
+  }
+  return translateText(summary, locale);
+}
+
 /** Localise a proactive check-in message. */
 export function localizeCheckInMessage(
   message: CheckInMessage,
   locale: SupportedLocale,
 ): CheckInMessage {
+  let body = translateText(message.body, locale);
+  if (locale !== 'en-US' && message.kind === 'reschedule') {
+    const match = /^([\s\S]+) \((\d{4}-\d{2}-\d{2})\)\.$/.exec(normalizeSurface(message.body));
+    if (match) {
+      body = `${translateAppliedSummary(match[1], locale)} (${match[2]}).`;
+    }
+  }
   return {
     ...message,
     title: translateText(message.title, locale),
-    body: translateText(message.body, locale),
+    body,
     entityName: message.entityName ? translateText(message.entityName, locale) : message.entityName,
   };
 }

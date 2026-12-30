@@ -68,6 +68,15 @@ function detectStandalone(): boolean {
   return (globalThis.navigator as { standalone?: boolean } | undefined)?.standalone === true;
 }
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void> | void;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+type GlobalWithInstallPrompt = typeof globalThis & {
+  __pwaInstallPrompt?: BeforeInstallPromptEvent | null;
+};
+
 /**
  * How this copy of DeepWork is running, and what that copy can therefore do.
  *
@@ -200,7 +209,7 @@ export class InstallService implements OnDestroy {
    */
   readonly shouldExplainStartup = computed(() => this.isPwa() && !this.startupAcknowledged());
 
-  private deferredPrompt: any = null;
+  private deferredPrompt: BeforeInstallPromptEvent | null = null;
   private systemPromptTimer: ReturnType<typeof setTimeout> | null = null;
   private highlightTimer: ReturnType<typeof setTimeout> | null = null;
   private startupTimer: ReturnType<typeof setTimeout> | null = null;
@@ -211,11 +220,12 @@ export class InstallService implements OnDestroy {
 
   constructor() {
     // Pick up prompt captured before Angular bootstrapped (race condition fix)
-    const early = (globalThis as any).__pwaInstallPrompt;
+    const scope = globalThis as GlobalWithInstallPrompt;
+    const early = scope.__pwaInstallPrompt;
     if (early) {
       this.deferredPrompt = early;
       this.canInstall.set(true);
-      (globalThis as any).__pwaInstallPrompt = null;
+      scope.__pwaInstallPrompt = null;
     }
 
     // Every global listener shares one AbortSignal so disposing the service
@@ -227,8 +237,9 @@ export class InstallService implements OnDestroy {
     globalThis.addEventListener?.(
       'beforeinstallprompt',
       (e: Event) => {
-        e.preventDefault();
-        this.deferredPrompt = e;
+        const promptEvent = e as BeforeInstallPromptEvent;
+        promptEvent.preventDefault();
+        this.deferredPrompt = promptEvent;
         this.canInstall.set(true);
       },
       listenerOptions,

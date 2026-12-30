@@ -19,7 +19,7 @@ export interface StatusConfig {
 }
 
 export const STATUS_CONFIG: Record<TaskStatus, StatusConfig> = {
-  'todo': {
+  todo: {
     label: 'To Do',
     tooltip: 'To Do — click once to start this task (it becomes In Progress)',
     color: '#9ca3af',
@@ -33,7 +33,7 @@ export const STATUS_CONFIG: Record<TaskStatus, StatusConfig> = {
     bgColor: 'rgba(245,158,11,0.12)',
     cardClass: 'status-in-progress',
   },
-  'done': {
+  done: {
     label: 'Done',
     tooltip: 'Done — click once more to move it back to To Do',
     color: '#a78bfa',
@@ -119,7 +119,7 @@ export const QUADRANT_CONFIG: Record<TaskQuadrant, QuadrantConfig> = {
     dotClass: 'danger',
     sortOrder: 1,
   },
-  'important': {
+  important: {
     label: 'Schedule',
     fullLabel: 'Q2 · Schedule',
     description: 'Important, Not Urgent',
@@ -130,7 +130,7 @@ export const QUADRANT_CONFIG: Record<TaskQuadrant, QuadrantConfig> = {
     dotClass: 'accent',
     sortOrder: 2,
   },
-  'urgent': {
+  urgent: {
     label: 'Delegate',
     fullLabel: 'Q3 · Delegate',
     description: 'Urgent, Not Important',
@@ -141,7 +141,7 @@ export const QUADRANT_CONFIG: Record<TaskQuadrant, QuadrantConfig> = {
     dotClass: 'warning',
     sortOrder: 3,
   },
-  'neither': {
+  neither: {
     label: 'Eliminate',
     fullLabel: 'Q4 · Eliminate',
     description: 'Neither',
@@ -162,7 +162,7 @@ export interface TimerTypeConfig {
 }
 
 export const TIMER_TYPE_CONFIG: Record<TimerType, TimerTypeConfig> = {
-  'work': {
+  work: {
     label: 'Focus Session',
     color: '#8b5cf6',
     gradient: 'url(#grad-work)',

@@ -25,6 +25,14 @@ modes here are quiet: a wrong base href serves a blank page at a URL that
 answers `200`, and a missing `404.html` serves a GitHub error page for every
 route but the root. Neither shows up as a red build.
 
+> **Hosting migration note (2026-12-27):** `deploy.yml` still publishes to
+> GitHub Pages, but `public/_headers` (including the app/`/*` vs `/guides/*`
+> per-path CSP split) only takes effect on Cloudflare Pages. The owner-only
+> runbook for moving the custom domain and verifying the live headers is in
+> [`docs/security-headers.md`](security-headers.md#owner-runbook-moving-the-domain-and-splitting-the-csp-per-path).
+> This page describes the current GitHub Pages deployment until that migration
+> happens.
+
 ## What the web app stores, and where
 
 The desktop build keeps a SQLite file beside its data folder and opens it

@@ -218,13 +218,22 @@ export class BodyReminderPromptService implements OnDestroy {
   }
 
   /**
-   * The state of one feature's offer, for tests and for a future Settings row.
+   * The state of one feature's offer, read by the Settings row and tests.
    *
    * A copy rather than the record itself, so reading the cadence cannot change
    * it by accident.
    */
   offerState(feature: BodyFeature): { nextAt: number | null; optedOut: boolean; count: number } {
     return { ...this.state[feature] };
+  }
+
+  /** Undo **Stop asking** and schedule the next offer after the usual delay. */
+  resumeOffers(feature: BodyFeature): void {
+    const record = this.state[feature];
+    record.optedOut = false;
+    record.nextAt = Date.now() + this.firstDelayMs(feature);
+    this.saveState();
+    if (this.running) void this.tick();
   }
 
   // ──────────────────────────────────────────────────────────────────────────

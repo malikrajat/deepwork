@@ -560,6 +560,33 @@ describe('insights: the analytics report', () => {
   });
 });
 
+describe('insights: localization', () => {
+  it('renders KPI labels, heatmap labels and takeaways in the requested locale', () => {
+    const input = {
+      sessions: [workSession(-1, 50, 9), workSession(-1, 50, 10), workSession(-8, 20, 15)],
+      tasks: [task({ id: 'late', deadline: day(-1), createdAt: at(-2) })],
+      habits: [],
+      habitEntries: [],
+      journal: [],
+      now: NOW,
+    };
+    const de = buildAnalytics({ ...input, locale: 'de-DE' });
+    expect(de.kpis.find((kpi) => kpi.key === 'focus7')?.label).toBe('Fokus · letzte 7 Tage');
+    expect(de.kpis.find((kpi) => kpi.key === 'streak')?.value).toBe('1 Tag');
+    expect(de.heatmap.find((cell) => cell.date === day(0))?.label).toContain('fokussiert');
+    expect(de.insights.join('\n')).toMatch(/Fokuszeit|über der Frist|Aufgaben/);
+    expect(de.quadrants[0].label).toBe('Q1 · Sofort erledigen');
+
+    const fr = buildAnalytics({ ...input, locale: 'fr-FR' });
+    expect(fr.kpis.find((kpi) => kpi.key === 'focus7')?.label).toBe(
+      'Concentration · 7 derniers jours',
+    );
+    expect(fr.heatmap.find((cell) => cell.date === day(0))?.label).toContain('concentration');
+    expect(fr.insights.join('\n')).toMatch(/concentration|échéance|tâches/);
+    expect(fr.quadrants[0].label).toBe("Q1 · À faire d'abord");
+  });
+});
+
 describe('insights: the plain-language takeaways', () => {
   it('states each takeaway only when the numbers support it', () => {
     const report = buildAnalytics({

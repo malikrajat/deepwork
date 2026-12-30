@@ -56,11 +56,64 @@
     "minutes": "{count, plural, one {# minute} other {# minutes}}",
     "days": "{count, plural, one {# jour} other {# jours}}",
     "sessions": "{count, plural, one {# session} other {# sessions}}",
-    "percentage": "{value, number, percent}"
+    "percentage": "{value, number, percent}",
+    "duration": {
+      "zeroMinutes": "0 min",
+      "lessThanMinute": "<1 min",
+      "minutes": "{minutes} min",
+      "hours": "{hours} h",
+      "hoursMinutes": "{hours} h {minutes} min",
+      "seconds": "{seconds} s"
+    },
+    "unassigned": "Non attribué",
+    "quadrants": {
+      "urgentImportant": {
+        "label": "À faire d'abord",
+        "fullLabel": "Q1 · À faire d'abord",
+        "description": "Urgent et important"
+      },
+      "important": {
+        "label": "Planifier",
+        "fullLabel": "Q2 · Planifier",
+        "description": "Important, pas urgent"
+      },
+      "urgent": {
+        "label": "Déléguer",
+        "fullLabel": "Q3 · Déléguer",
+        "description": "Urgent, pas important"
+      },
+      "neither": {
+        "label": "Éliminer",
+        "fullLabel": "Q4 · Éliminer",
+        "description": "Ni l'un ni l'autre"
+      }
+    },
+    "statuses": {
+      "todo": {
+        "label": "À faire",
+        "short": "À faire",
+        "hint": "Pas commencé"
+      },
+      "inProgress": {
+        "label": "En cours",
+        "short": "En cours",
+        "hint": "En cours de traitement"
+      },
+      "done": {
+        "label": "Terminé",
+        "short": "Terminé",
+        "hint": "Terminé"
+      }
+    },
+    "timerTypes": {
+      "work": "Session de concentration",
+      "shortBreak": "Pause courte",
+      "longBreak": "Pause longue"
+    }
   },
   "language": {
     "sectionTitle": "Langue et région",
-    "subtitle": "Choisissez la langue utilisée dans DeepWork, ses sorties IA locales et l'interface de bureau. Tous les packs sont intégrés et fonctionnent hors ligne.",
+    "subtitle": "Choisissez la langue pour la navigation, les param?tres, les notifications et les sorties IA locales. La traduction page par page arrive progressivement ; tous les packs sont int?gr?s hors ligne.",
     "label": "Langue d'affichage",
     "systemOption": "Langue du système ({locale})",
     "detected": "Langue du système d'exploitation : {locale}",
@@ -139,33 +192,7 @@
       "silent": "Silencieux"
     }
   },
-  "pages": {
-    "goals": {
-      "eyebrow": "IA macro",
-      "title": "Objectifs",
-      "subtitle": "Transformez vos tâches, sessions de concentration, notes et journaux d'activité en objectifs structurés — extraits et validés entièrement sur cet appareil."
-    },
-    "breakdown": {
-      "eyebrow": "IA macro",
-      "title": "Décomposition et planning",
-      "subtitle": "Décomposez les objectifs en blocs d'action datés, réservez des sessions de concentration DeepWork et validez chaque dépendance hors ligne."
-    },
-    "progress": {
-      "eyebrow": "IA macro",
-      "title": "Progression et replanification adaptative",
-      "subtitle": "Consolidez la progression, comparez le rythme au plan, adaptez les échéances aux imprévus et obtenez des conseils de productivité locaux."
-    },
-    "voice": {
-      "eyebrow": "Uniquement sur l'appareil",
-      "title": "Dictée vocale hors ligne et multilingue",
-      "subtitle": "Reconnaissance vocale locale, dictée en temps réel, vocabulaire DeepWork personnalisé et traduction hors ligne — chaque trame audio, modèle et transcription reste sur cet appareil."
-    },
-    "settings": {
-      "eyebrow": "Ajuster",
-      "title": "Paramètres",
-      "subtitle": "Minuteur, rappels, bien-être et tout ce qui est stocké sur cet appareil"
-    }
-  },
+  "pages": {},
   "ai": {
     "status": {
       "todo": "[À_FAIRE]",
@@ -193,6 +220,30 @@
       "milestone": "Jalon",
       "focusAlignment": "Alignement de concentration",
       "deepWorkHours": "Heures de concentration profonde"
+    }
+  },
+  "quiet": {
+    "pausedUntil": "En pause jusqu’à {until}",
+    "mutedUntil": "Son coupé jusqu’à {until}",
+    "focusOn": "Mode concentration activé",
+    "remindersOn": "Rappels activés",
+    "toasts": {
+      "paused": "En pause",
+      "pausedFor": "En pause pour {minutes} min",
+      "pausedBody": "Le minuteur et les rappels sont en pause jusqu’à votre reprise. Toutes les surfaces ont la même option Reprendre.",
+      "pausedUntilBody": "De retour à {until}. Les rappels sont retenus d’ici là.",
+      "resumed": "Repris",
+      "backToFocus": "Retour à la concentration.",
+      "backToBreak": "Retour à la pause.",
+      "backToFocusHeld": "Retour à la concentration. {count, plural, =1 {1 rappel retenu} other {# rappels retenus}} arrivera avec le prochain.",
+      "backToBreakHeld": "Retour à la pause. {count, plural, =1 {1 rappel retenu} other {# rappels retenus}} arrivera avec le prochain.",
+      "mutedTitle": "Son des rappels coupé",
+      "mutedBody": "Son coupé jusqu’à {until}. Les rappels apparaissent toujours.",
+      "unmutedTitle": "Le son est de retour",
+      "unmutedBody": "Les rappels sonneront de nouveau lorsqu’ils arriveront.",
+      "timerResumed": "Minuteur repris",
+      "pauseOverFocus": "Pause terminée — retour à la concentration.",
+      "pauseOverBreak": "Pause terminée — retour à la pause."
     }
   }
 }

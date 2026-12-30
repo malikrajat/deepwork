@@ -1,0 +1,352 @@
+{
+  "components": {
+    "desktopPrefs": {
+      "startWithSystem": "Mit dem System starten",
+      "alwaysOnTop": "Immer im Vordergrund",
+      "waylandNote": "Dieser Desktop erlaubt einer App nicht, über anderen Fenstern zu bleiben – Wayland überlässt die Stapelreihenfolge dem Compositor. Das Mini-Widget fragt danach und der Desktop entscheidet; über X11 ({env}) funktioniert es.",
+      "keepRunningTray": "Im Systemtray weiterlaufen",
+      "pinToTaskbar": "An Taskleiste anheften",
+      "pinned": "Angeheftet",
+      "waiting": "Warte…",
+      "pin": "Anheften",
+      "showMe": "Zeig mir",
+      "miniWidgetNote": "Beim Minimieren wird DeepWork zu einem Mini-Widget.",
+      "openFromHomeScreen": "Vom Startbildschirm öffnen",
+      "startWith": "Mit {target} starten",
+      "targets": {
+        "windows": "Windows",
+        "macos": "macOS",
+        "computer": "Ihrem Computer"
+      },
+      "how": "Wie",
+      "webStartupMobile": "Smartphones starten Apps nicht beim Entsperren. DeepWork öffnet sich über das Symbol auf dem Startbildschirm im Vollbild, und Ihr Timer behält seinen Stand, während Sie andere Apps nutzen.",
+      "webStartupDesktop": "{os} verwaltet Autostart-Einträge in einer Systemeinstellung, nicht in der App. Der Dialog zeigt die genauen Schritte – es dauert eine Minute und ist einmalig.",
+      "alwaysOnTopHintWeb": "Ein Browser hebt eine Seite nicht über andere Anwendungen; ein separates schwebendes Fenster ist die einzige Ausnahme.",
+      "closeFloatingTimer": "Schwebenden Timer schließen",
+      "floatTimer": "Timer schweben lassen",
+      "notInBrowser": "In diesem Browser nicht verfügbar",
+      "floatNote": "Der schwebende Timer ist ein kleines Fenster, das über anderen Anwendungen bleibt, mit Countdown und Pause-Schaltfläche. Der Rest von DeepWork bleibt im normalen Fenster.",
+      "cannotFloatNote": "Dieser Browser kann kein Fenster über anderen Anwendungen halten. Die DeepWork-Desktop-App kann das mit ihrem Schalter „Immer im Vordergrund“; hier bleibt das Mini-Widget über diesem Tab.",
+      "browserControlsNote": "Die Fenstersteuerung und Menüs des Browsers gelten weiterhin; nichts davon ist ausgeblendet.",
+      "installation": "Installation",
+      "installDeepWork": "DeepWork installieren",
+      "howToInstall": "So installieren Sie",
+      "installNote": "Die Installation gibt DeepWork ein eigenes Fenster und Symbol, Offline-Nutzung und die beiden Einstellungen unten. Bis dahin verwaltet der Browser sie – er lässt diese Seite weder mit dem Computer starten noch über anderen Fenstern bleiben.",
+      "listStartWith": "Mit dem System starten",
+      "listAfterInstallation": "nach der Installation",
+      "listAlwaysOnTop": "Immer im Vordergrund",
+      "listAlwaysOnTopDetail": "in der Desktop-App oder hier als schwebender Timer",
+      "showInstallPromptAgain": "Installationshinweis erneut anzeigen",
+      "help": {
+        "start": {
+          "heading": "Mit dem System starten",
+          "body": "DeepWork öffnet sich beim Anmelden an Ihrem Computer von selbst und wartet unauffällig – im Systemtray neben der Uhr, wo Ihr Desktop einen hat. Es verdeckt Ihren Desktop nicht, und Sie können eine Sitzung direkt aus dem Widget starten.",
+          "hint": "Sie können dies jederzeit ausschalten – hier, im Tray-Menü oder in den Einstellungen."
+        },
+        "onTop": {
+          "heading": "Immer im Vordergrund",
+          "body": "Hält das DeepWork-Fenster über allen anderen Fenstern, damit Timer und aktuelle Aufgabe sichtbar bleiben, während Sie in anderen Apps arbeiten. Andere Fenster können es nicht verdecken.",
+          "hint": "Schalten Sie es aus, wenn normale Fenster DeepWork wieder verdecken dürfen."
+        },
+        "close": {
+          "heading": "Im Systemtray weiterlaufen",
+          "body": "Das Schließen des Fensters – mit dem X in der Ecke – legt DeepWork neben die Uhr im Systemtray, statt es zu beenden. Der Timer läuft weiter, die Wassererinnerung erinnert weiter, und das Tray-Symbol holt das Fenster jederzeit per Klick zurück.",
+          "hint": "Um DeepWork vollständig zu beenden, klicken Sie mit der rechten Maustaste auf das Tray-Symbol und wählen Beenden. Ist dies aus, beendet das X die App sofort."
+        },
+        "pin": {
+          "heading": "An Taskleiste anheften",
+          "body": "Hält DeepWork neben Ihren anderen Apps, einen Klick entfernt. Wo Windows einer App erlaubt zu fragen, sendet die Schaltfläche eine Benachrichtigung, deren Ja die eigene Anheftbestätigung der Shell öffnet. Wo Windows das Anheften nur für eigene Pakete vorsieht – der übliche Fall unter Windows 11 –, öffnet dieselbe Schaltfläche die Liste der installierten Apps, und „An Taskleiste anheften“ steht im Rechtsklickmenü von DeepWork.",
+          "hint": "Sie können es jederzeit selbst tun: Rechtsklick auf DeepWork im Startmenü, dann „An Taskleiste anheften“."
+        },
+        "mini": {
+          "heading": "Mini-Widget",
+          "body": "Beim Minimieren des Fensters – über die Minimieren-Schaltfläche oder die Uhrkarte – wird DeepWork zu einem kleinen schwebenden Widget. Es hat keine eigene Titelleiste, bleibt über anderen Fenstern und lässt sich überall auf dem Desktop ziehen, damit es immer in Reichweite ist. Der Ring um den Timer ist zu Sitzungsbeginn voll und leert sich mit ablaufender Zeit.",
+          "hint": "Klicken Sie auf die Wiedergabetaste, um den Timer zu starten, und auf den Erweitern-Pfeil (oder drücken Sie Esc), um das volle Fenster zurückzuholen."
+        }
+      },
+      "startHintWeb": "Installierte Web-Apps können keinen eigenen Autostart-Eintrag anlegen; die App erklärt daher, wo die Einstellung liegt."
+    },
+    "quiet": {
+      "focusMode": "Fokusmodus",
+      "focusNote": "Blendet die Navigation aus und stellt den Timer für sich allein hin. Timer-Alarme kommen weiterhin an.",
+      "exitFocus": "Fokus beenden",
+      "enterFocus": "Fokus starten",
+      "pauseReminders": "Erinnerungen pausieren",
+      "pauseNotePaused": "Pausiert bis {until}. Der Timer und alle Erinnerungen warten.",
+      "pauseNote": "Stoppt Timer, Karten und Systembenachrichtigungen zusammen.",
+      "resume": "Fortsetzen",
+      "pauseForAria": "Pause für wie lange",
+      "min30": "30 Min.",
+      "hour1": "1 Stunde",
+      "hours4": "4 Stunden",
+      "untilResume": "Bis ich fortsetze",
+      "reminderSound": "Erinnerungston",
+      "soundMutedNote": "Stummgeschaltet bis {until}. Karten kommen weiterhin an; nur der Ton ist aus.",
+      "soundNote": "Nur der Ton. Eine Stummschaltung endet immer von selbst – nichts bleibt dauerhaft ausgeschaltet.",
+      "soundOn": "Ton an",
+      "muteForAria": "Ton für wie lange stummschalten",
+      "restOfToday": "Rest des Tages",
+      "footnote": "Diese Steuerung ist auf Windows, macOS, Linux, der installierten Web-App und in diesem Browser gleich. Eine Erinnerung, die die App nicht zustellen konnte, wird gezählt und nicht verloren – die Seite zeigt, wie viele warten."
+    },
+    "quietDialog": {
+      "title": "Fokus & Erinnerungen",
+      "close": "Schließen"
+    },
+    "logs": {
+      "header": "Protokolle & Diagnose",
+      "folder": "Protokollordner",
+      "opening": "Wird geöffnet…",
+      "openFolder": "Protokollordner öffnen",
+      "copyDiagnostics": "Diagnose kopieren",
+      "memoryLabel": "Speicherwartung",
+      "memoryNoPass": "Noch kein Wartungsdurchlauf",
+      "memoryLastPass": "Letzter {reason}-Durchlauf{at}: {count} {count, plural, one {zwischengespeichertes Element} other {zwischengespeicherte Elemente}} freigegeben ({bytes})",
+      "memoryAt": " um {time}",
+      "memoryCounters": "{tasks, plural, one {# Aufräumaufgabe} other {# Aufräumaufgaben}} · {scopes, plural, one {# aktiver Bereich} other {# aktive Bereiche}}",
+      "memoryHeap": " · JS-Heap {used} von {limit}",
+      "reasons": {
+        "hidden": "versteckt",
+        "interval": "Intervall",
+        "maintenance": "Wartung"
+      },
+      "hint": "Jede Warnung, jeder Fehler und jeder Absturz wird hier geschrieben – von Fenster, Netzwerk, App und Angular gleichermaßen. Jede Datei wird von selbst weitergedreht, damit keine unbegrenzt wächst, und ältere Kopien werden gelöscht, sobald genug davon vorhanden sind.",
+      "browserHint": "Diese Browser-Version hält dasselbe Protokoll nur im Speicher: Die Desktop-App schreibt die Dateien.",
+      "supportBefore": "Noch hängengeblieben? E-Mail an",
+      "supportAfter": "mit der kopierten Diagnose. Sie nennt bereits Build, Umgebung, Seite und die letzten 300 Protokollzeilen – genau das, womit eine Support-Antwort beginnt.",
+      "folderLooking": "Suche…",
+      "folderDesktopOnly": "Nur Desktop-App",
+      "files": {
+        "deepwork": "Alles der Reihe nach – die erste Datei zum Lesen",
+        "system": "App-, Fenster-, Tray- und OS-Ereignisse sowie einzelne Warnungen",
+        "flow": "Was Sie gerade taten: Seiten, Timer, Importe, Exporte",
+        "crash": "Abstürze, unbehandelte Fehler und Angular-Fehler",
+        "network": "Fehlgeschlagene Anfragen, offline und wieder online"
+      }
+    },
+    "visitorCounter": {
+      "header": "Besucherzähler",
+      "visitors": "Besucher",
+      "details": "Details",
+      "webOnly": "Nur Web-App",
+      "desktopNote": "Die verpackte Desktop-App wird nicht gezählt: Sie wird von Ihrer eigenen Festplatte geladen, hat keine Webadresse zum Melden, und wie viele Menschen Ihren Laptop geöffnet haben, geht niemanden etwas an. Der Zähler läuft in der Browser-Version unter app.deepwork.rajatmalik.dev.",
+      "ranges": {
+        "1d": "Letzte 24 Stunden",
+        "7d": "Letzte 7 Tage",
+        "30d": "Letzte 30 Tage",
+        "90d": "Letzte 90 Tage",
+        "365d": "Letzte 12 Monate"
+      },
+      "rangeNote": "{range} · diese Web-App, über die GoatCounter-API",
+      "headlineLoading": "GoatCounter-API wird gelesen…",
+      "publicNote": "Alle Besuche der GoatCounter-Seite von DeepWork. Fügen Sie in Details ein API-Token hinzu für die vollständige Aufschlüsselung.",
+      "tokenNote": "Nur diese Web-App, von der eigenen GoatCounter-Seite"
+    },
+    "voice": {
+      "states": {
+        "idle": {
+          "label": "Leerlauf",
+          "description": "Mikrofon ist geschlossen; kein Audio wird gepuffert."
+        },
+        "listening": {
+          "label": "Zuhören",
+          "description": "Audio strömt in den lokalen Ringpuffer und die Sprachaktivitätserkennung."
+        },
+        "processing": {
+          "label": "Verarbeitung",
+          "description": "Lokale Spracherkennung, Vokabular und Übersetzung werden abgeschlossen."
+        },
+        "completed": {
+          "label": "Abgeschlossen",
+          "description": "Das lokale Transkript ist bereit und nichts hat das Gerät verlassen."
+        },
+        "error": {
+          "label": "Fehler",
+          "description": "Ein lokaler Engine- oder Mikrofonschritt braucht Aufmerksamkeit."
+        }
+      },
+      "languages": {
+        "en": "Englisch",
+        "hi": "Hindi",
+        "es": "Spanisch",
+        "fr": "Französisch",
+        "de": "Deutsch",
+        "pt": "Portugiesisch",
+        "ja": "Japanisch",
+        "zh": "Chinesisch (vereinfacht)",
+        "ar": "Arabisch"
+      },
+      "overlay": {
+        "aria": "Offline-Sprachdiktat-Overlay",
+        "meta": "Nur auf dem Gerät · {engine}",
+        "dismissAria": "Diktat-Overlay schließen",
+        "dismissTitle": "Schließen",
+        "stop": "Stopp",
+        "copy": "Kopieren",
+        "studio": "Sprachstudio",
+        "previewListening": "Lokal zuhören – sprechen Sie natürlich. Audio bleibt im In-Memory-Ringpuffer.",
+        "previewTranscribing": "Wird auf diesem Gerät transkribiert.",
+        "previewStopped": "Diktat gestoppt.",
+        "engineLine": "Offline · {engine} · {quantization}",
+        "ready": "Offline-Diktat ist bereit.",
+        "errorFallback": "Etwas ist schiefgelaufen."
+      },
+      "intents": {
+        "createTask": "Aufgabe erstellen: {title}",
+        "createGoal": "Ziel erstellen: {name} ({domain}, {start} → {end})",
+        "startFocus": "Fokus starten: {title}",
+        "startSession": "Fokussitzung starten",
+        "translateTo": "Übersetzen nach {language}",
+        "switchLanguage": "Diktiersprache auf {language} wechseln",
+        "stop": "Zuhören beenden",
+        "dictate": "Diktieren"
+      },
+      "cheatsheet": {
+        "punctuation": {
+          "category": "Zeichensetzung",
+          "examples": "„Komma“, „Punkt“, „Fragezeichen“, „Ausrufezeichen“, „Doppelpunkt“, „Anführungszeichen öffnen“",
+          "detail": "Unterstützte Befehlswörter in allen neun mitgelieferten Sprachen; Zeichensetzung wird an das vorherige Wort angehängt."
+        },
+        "formatting": {
+          "category": "Formatierung",
+          "examples": "„neue Zeile“, „neuer Absatz“, „nächstes groß schreiben“, „das löschen“",
+          "detail": "Freisprech-Bearbeitung ohne Tastatur; „delete that / scratch that / undo“ entfernt das letzte Wort."
+        },
+        "tasks": {
+          "category": "Aufgaben",
+          "examples": "„neue Aufgabe Bericht bis morgen hohe Priorität #arbeit fertigstellen“",
+          "detail": "Erkennt Priorität P1–P4, Eisenhower-Quadrant, Tags, heute/morgen/Wochentage/ISO-Daten und „in N Tagen“."
+        },
+        "goals": {
+          "category": "Ziele",
+          "examples": "„neues Ziel DeepWork-Release bis 2027-01-15 veröffentlichen“",
+          "detail": "Erstellt ein strukturiertes Ziel mit Start- und Enddatum; sagen Sie „neues persönliches Ziel“ für die persönliche Domäne."
+        },
+        "language": {
+          "category": "Sprache",
+          "examples": "„übersetzen nach Spanisch“, „Sprache auf Hindi wechseln“, „auf Französisch sprechen“",
+          "detail": "Ändert die aktive Diktiersprache oder das Übersetzungsziel lokal."
+        },
+        "control": {
+          "category": "Fokus & Steuerung",
+          "examples": "„Fokus starten auf Bericht schreiben“, „Zuhören beenden“",
+          "detail": "Startet eine Fokusabsicht oder schließt das Mikrofon; das globale Kürzel Strg/Cmd+Umschalt+V startet das Diktat auf jeder Seite."
+        }
+      },
+      "notices": {
+        "saveFailed": "Spracheinstellungen konnten nicht im lokalen Speicher gesichert werden.",
+        "cacheClearFailed": "Der verschlüsselte Cache konnte gerade nicht geleert werden.",
+        "cacheCleared": "Temporärer Audio-Cache geleert.",
+        "dictionariesCached": "Offline-Wörterbücher lokal gecacht ({count} Einträge, keine Netzwerkanfragen).",
+        "dictionaryCacheFailed": "Der Wörterbuch-Cache konnte nicht aktualisiert werden.",
+        "dictionaryCacheCleared": "Lokaler Wörterbuch-Cache geleert. Eingebettete Wörterbücher bleiben verfügbar.",
+        "vocabularyUpdated": "Vokabular aktualisiert: {term}",
+        "vocabularyCleared": "Eigenes Vokabular geleert. Eingebaute DeepWork-Begriffe bleiben aktiv.",
+        "noVocabularyFound": "Noch keine neuen Vokabelbegriffe in Aufgaben und Zielen gefunden.",
+        "vocabularyLearned": "{count, plural, one {# Begriff aus Ihrem Arbeitsbereich gelernt.} other {# Begriffe aus Ihrem Arbeitsbereich gelernt.}}",
+        "translationTarget": "Übersetzungsziel: {language}",
+        "dictationLanguage": "Diktiersprache: {language}",
+        "focusOn": "Fokus auf: {title}",
+        "focusReady": "Fokussitzung bereit",
+        "stopListening": "Zuhören beenden",
+        "taskCreated": "Aufgabe erstellt: {title}",
+        "taskFailed": "Aufgabe wurde nicht erstellt: {message}",
+        "goalCreated": "Ziel erstellt: {name}",
+        "goalFailed": "Ziel wurde nicht erstellt: {message}",
+        "historyCleared": "Sprachverlauf von diesem Gerät gelöscht.",
+        "copied": "In die Zwischenablage kopiert.",
+        "bridgeUnreachable": "Die lokale Sprachbrücke war nicht erreichbar: {message}"
+      },
+      "mic": {
+        "start": "Spracheingabe starten",
+        "startWith": "Spracheingabe starten: {label}",
+        "stop": "Spracheingabe stoppen",
+        "waiting": "Warte auf Mikrofonberechtigung",
+        "blocked": "Spracheingabe ist blockiert — Mikrofonberechtigung öffnen",
+        "panelStop": "Zuhören beenden",
+        "panelWaiting": "Warte auf Berechtigung…"
+      },
+      "cache": {
+        "gcLabel": "Browser-Sprach-Audiocache",
+        "memoryAlgorithm": "Nur im Speicher (Browser-Fallback; Desktop nutzt XChaCha20)"
+      },
+      "runtime": {
+        "customModel": "Lokales benutzerdefiniertes Modell"
+      },
+      "goalDefaults": {
+        "why": "Mit einem Offline-Sprachbefehl erfasst.",
+        "note": "Per Sprache erstellt — passen Sie den Rhythmus jederzeit an."
+      }
+    },
+    "speech": {
+      "engine": {
+        "offline": "Offline · {engine} · {quantization}",
+        "browser": "Browser-Sprachengine",
+        "ready": "Offline-Sprache bereit"
+      },
+      "errors": {
+        "unsupported": {
+          "title": "Spracheingabe ist hier nicht verfügbar",
+          "message": "Dieser Browser stellt keine Sprachengine bereit, daher kann das Mikrofon Wörter nicht in Text umwandeln. Chrome, Edge und Safari können das; Firefox und einige private Browserfenster nicht. Tippen funktioniert wie immer."
+        },
+        "permissionDenied": {
+          "title": "Mikrofonberechtigung ist blockiert",
+          "message": "Der Mikrofonzugriff ist blockiert, daher funktioniert die Spracheingabe nicht. Wenn Sie die Berechtigung versehentlich abgelehnt haben, öffnen Sie die Berechtigungen dieser Seite (Schloss oder Seiteneinstellungen neben der Adresse), setzen Sie Mikrofon auf Zulassen und drücken Sie erneut auf das Mikrofon. Der Browser fragt nicht von selbst ein zweites Mal."
+        },
+        "nativePermissionDenied": {
+          "title": "Mikrofonberechtigung ist blockiert",
+          "message": "Der Mikrofonzugriff wurde verweigert, daher kann die Offline-Diktierfunktion nicht starten. Erlauben Sie DeepWork den Mikrofonzugriff in den Datenschutzeinstellungen des Systems und drücken Sie dann erneut auf das Mikrofon. Audio erreicht ausschließlich die lokale Engine."
+        },
+        "browserBlocked": {
+          "message": "Der Browser hat das Mikrofon auf dieser Seite blockiert. Spracheingabe benötigt Mikrofonberechtigung und eine sichere Seite (HTTPS oder localhost). Erlauben Sie das Mikrofon in den Einstellungen dieser Seite und drücken Sie dann erneut auf das Mikrofon."
+        },
+        "noMicrophone": {
+          "title": "Kein Mikrofon gefunden",
+          "message": "Der Browser konnte kein Mikrofon öffnen. Schließen Sie eines an, wählen Sie in den Systemeinstellungen ein Eingabegerät und drücken Sie dann erneut auf das Mikrofon."
+        },
+        "microphoneBusy": {
+          "title": "Das Mikrofon ist belegt",
+          "message": "Eine andere App oder ein anderer Tab verwendet das Mikrofon. Schließen Sie sie oder wählen Sie ein anderes Eingabegerät und drücken Sie dann erneut auf das Mikrofon."
+        },
+        "noSpeech": {
+          "title": "Nichts gehört",
+          "message": "Das Mikrofon wurde geöffnet, aber keine Wörter erkannt. Prüfen Sie, ob das richtige Mikrofon ausgewählt ist, drücken Sie dann auf das Mikrofon und sprechen Sie etwas näher."
+        },
+        "network": {
+          "title": "Der Spracherkennungsdienst war nicht erreichbar",
+          "message": "Der Spracherkennungsdienst Ihres Browsers benötigt in diesem Browser eine Verbindung. Prüfen Sie Ihre Verbindung oder tippen Sie weiter — was Sie bereits geschrieben haben, ist sicher."
+        },
+        "languageUnsupported": {
+          "title": "Diese Sprache wird nicht unterstützt",
+          "message": "Der Browser konnte die angeforderte Sprache nicht erkennen. Ändern Sie die Browsersprache oder tippen Sie stattdessen."
+        },
+        "serviceNotAllowed": {
+          "title": "Spracheingabe wurde abgelehnt",
+          "message": "Der Sprachdienst des Browsers hat diese Sitzung abgelehnt. Prüfen Sie, ob diese Seite das Mikrofon verwenden darf, und drücken Sie dann erneut auf das Mikrofon. Wenn es weiterhin abgelehnt wird, könnten Chrome oder Edge den Dienst dort bereitstellen, wo dieser Browser es nicht tut."
+        },
+        "unknown": {
+          "title": "Spracheingabe gestoppt",
+          "message": "Die Erkennung endete, bevor sie fertig werden konnte. Drücken Sie auf das Mikrofon, um es erneut zu versuchen.",
+          "browserSaid": " Der Browser meldete: {detail}"
+        },
+        "modelMissing": {
+          "title": "Offline-Sprachmodell nicht installiert",
+          "fallbackReason": "DeepWork konnte auf diesem Rechner kein lokales Sprachmodell finden.",
+          "tail": "Öffnen Sie Sprache & Spracheingabe → Lokaler Laufzeitstatus für Details zur Sprachengine. Es wurde nichts an einen Cloud-Dienst gesendet."
+        },
+        "nativeUnsupported": {
+          "title": "Mikrofonaufnahme ist hier nicht verfügbar",
+          "message": "Diese System-WebView hat keine lokale Audioeingabe bereitgestellt. Prüfen Sie, ob der Mikrofonzugriff für DeepWork aktiviert ist, oder tippen Sie stattdessen — es wurde nichts aufgenommen."
+        },
+        "disabled": {
+          "title": "Offline-Sprache ist ausgeschaltet",
+          "message": "Die Spracheingabe ist in den Einstellungen unter Sprache & Spracheingabe deaktiviert. Schalten Sie sie ein, um offline zu diktieren, oder tippen Sie stattdessen."
+        },
+        "localStopped": {
+          "title": "Lokale Transkription gestoppt",
+          "fallbackMessage": "Die lokale Engine konnte diesen Satz nicht transkribieren."
+        },
+        "tryAgain": "Erneut versuchen"
+      }
+    }
+  }
+}

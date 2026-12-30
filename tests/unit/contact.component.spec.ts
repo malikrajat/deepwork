@@ -1,14 +1,12 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { ContactComponent } from '../../src/app/pages/contact/contact.component';
 import { ContactService } from '../../src/app/core/services/contact.service';
 import { HCaptchaService } from '../../src/app/core/services/hcaptcha.service';
 import { CONTACT_EMAIL } from '../../src/app/core/constants/about.constants';
+import { readComponent } from './component-source.helper';
 
-const SOURCE = resolve(__dirname, '../../src/app/pages/contact/contact.component.ts');
-const SOURCE_TEXT = readFileSync(SOURCE, 'utf8');
+const SOURCE_TEXT = readComponent('src/app/pages/contact/contact.component.ts');
 
 const send = vi.fn();
 
@@ -42,6 +40,37 @@ describe('ContactComponent', () => {
     send.mockResolvedValue(undefined);
   });
 
+  afterEach(() => {
+    delete (globalThis as unknown as Record<string, unknown>)['__TAURI_INTERNALS__'];
+  });
+
+  it('offers the form with its captcha in the browser build', () => {
+    const { component } = setup();
+    expect(component.isDesktopApp).toBe(false);
+    expect(component.webContactUrl).toBe('https://app.deepwork.rajatmalik.dev/contact');
+  });
+
+  it('keeps third-party contact scripts out of the desktop build and links to the website', async () => {
+    (globalThis as unknown as Record<string, unknown>)['__TAURI_INTERNALS__'] = {};
+    const { component, captcha } = setup();
+
+    expect(component.isDesktopApp).toBe(true);
+    expect(SOURCE_TEXT).toContain('@if (isDesktopApp)');
+    expect(SOURCE_TEXT).toContain('pages.contact.desktop.title');
+    expect(SOURCE_TEXT).toContain(
+      "const WEB_CONTACT_URL = 'https://app.deepwork.rajatmalik.dev/contact'",
+    );
+    expect(SOURCE_TEXT).toContain('if (!this.isDesktopApp) void this.mountCaptcha()');
+
+    component.contactModel.set({ name: 'Ada Lovelace', email: '', mobile: '', message: 'Hello' });
+    captcha.token.set('captcha-token');
+    await component.submitForm(new Event('submit'));
+
+    // Even a direct call cannot reach Web3Forms from the desktop webview.
+    expect(send).not.toHaveBeenCalled();
+    expect(component.sent()).toBe(false);
+  });
+
   it('offers the developer email and the other ways to reach him', () => {
     const { component } = setup();
 
@@ -56,9 +85,10 @@ describe('ContactComponent', () => {
   });
 
   it('uses generic placeholders rather than a real person’s details', () => {
-    expect(SOURCE_TEXT).toContain('placeholder="Your full name"');
-    expect(SOURCE_TEXT).toContain('placeholder="you@example.com"');
-    expect(SOURCE_TEXT).toContain('placeholder="+00 00000 00000"');
+    expect(SOURCE_TEXT).toContain('pages.contact.form.namePlaceholder');
+    expect(SOURCE_TEXT).toContain('pages.contact.form.emailPlaceholder');
+    expect(SOURCE_TEXT).toContain('pages.contact.form.mobilePlaceholder');
+    expect(SOURCE_TEXT).toContain('pages.contact.title');
   });
 
   it('needs a name and a message, but not an email or a mobile number', () => {
@@ -119,7 +149,7 @@ describe('ContactComponent', () => {
     expect(component.sent()).toBe(true);
     expect(component.contactModel()).toEqual({ name: '', email: '', mobile: '', message: '' });
     expect(captcha.token()).toBe(null);
-    expect(SOURCE_TEXT).toContain('Your message has been delivered to the owner.');
+    expect(SOURCE_TEXT).toContain('pages.contact.sent.body');
   });
 
   it('keeps the message and explains the failure when delivery fails', async () => {
@@ -147,7 +177,7 @@ describe('ContactComponent', () => {
 
     expect(component.sent()).toBe(false);
     expect(component.submitError()).toBe(null);
-    expect(SOURCE_TEXT).toContain('Send another message');
+    expect(SOURCE_TEXT).toContain('pages.contact.sent.again');
   });
 
   it('asks the page for a captcha when the form is first drawn', () => {

@@ -42,16 +42,19 @@ function release(overrides: Partial<ReleaseInfo> = {}): ReleaseInfo {
         name: 'DeepWork_2.1.0_x64-setup.exe',
         size: 2_072_863,
         downloadUrl: 'https://github.com/malikrajat/deepwork/releases/download/v2.1.0/setup.exe',
+        digest: `sha256:${'b'.repeat(64)}`,
       },
       {
         name: 'DeepWork_2.1.0_amd64.deb',
         size: 3_221_236,
         downloadUrl: 'https://github.com/malikrajat/deepwork/releases/download/v2.1.0/app.deb',
+        digest: `sha256:${'b'.repeat(64)}`,
       },
       {
         name: 'DeepWork_2.1.0_x64.AppImage',
         size: 3_221_236,
         downloadUrl: 'https://github.com/malikrajat/deepwork/releases/download/v2.1.0/app.AppImage',
+        digest: `sha256:${'b'.repeat(64)}`,
       },
     ],
     ...overrides,
@@ -362,6 +365,33 @@ describe('UpdatePromptService', () => {
       expect(prompt.error()).toContain('no installer');
       expect(invoke).not.toHaveBeenCalled();
     });
+
+    it('never auto-installs an installer missing its size or SHA-256 digest', async () => {
+      asDesktop();
+      const unverified = release({
+        assets: [
+          {
+            name: 'DeepWork_2.1.0_x64-setup.exe',
+            size: 2_072_863,
+            downloadUrl: 'https://example.com/setup.exe',
+            digest: null,
+          },
+        ],
+      });
+      const updates = fakeUpdates('windows', 'update-available');
+      updates.latest.set(unverified);
+      const prompt = buildWith(updates);
+
+      expect(prompt.installAsset()).toBeNull();
+      expect(prompt.downloadAsset()?.name).toBe('DeepWork_2.1.0_x64-setup.exe');
+
+      await prompt.install();
+
+      expect(prompt.state()).toBe('error');
+      expect(prompt.error()).toContain('verify');
+      expect(prompt.error()).toContain('SHA-256');
+      expect(invoke).not.toHaveBeenCalled();
+    });
   });
 
   describe('installing', () => {
@@ -422,7 +452,7 @@ describe('UpdatePromptService', () => {
         url: 'https://github.com/malikrajat/deepwork/releases/download/v2.1.0/setup.exe',
         fileName: 'DeepWork_2.1.0_x64-setup.exe',
         expectedBytes: 2_072_863,
-        expectedSha256: null,
+        expectedSha256: `sha256:${'b'.repeat(64)}`,
       });
       expect(invoke).toHaveBeenNthCalledWith(2, 'update_install', {
         path: 'C:\\Temp\\deepwork-update\\DeepWork_2.1.0_x64-setup.exe',

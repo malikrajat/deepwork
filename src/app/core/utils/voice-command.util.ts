@@ -9,6 +9,10 @@ import {
   type VoiceTaskPriority,
 } from '../models/voice.model';
 import type { TaskQuadrant } from '../models/task.model';
+import type { SupportedLocale } from '../models/i18n.model';
+import { getActiveLocale } from '../i18n/i18n-state';
+import { translate } from '../i18n/catalogs';
+import '../i18n/packs/shared';
 import { VOICE_LANGUAGE_ALIASES, normalizeDictionaryKey } from './voice-translation.util';
 
 /**
@@ -1207,7 +1211,17 @@ export function parseVoiceIntent(rawText: string, now: Date = new Date()): Voice
 }
 
 /** Human-readable one-liner for overlays, toasts and history rows. */
-export function describeVoiceIntent(intent: VoiceIntent): string {
+function languageLabel(code: VoiceLanguageCode, locale: SupportedLocale): string {
+  const fallback = voiceLanguage(code).name;
+  return translate(locale, `components.voice.languages.${code}`, {}, { fallback });
+}
+
+export function describeVoiceIntent(
+  intent: VoiceIntent,
+  locale: SupportedLocale = getActiveLocale(),
+): string {
+  const tr = (key: string, fallback: string, params: Record<string, string> = {}) =>
+    translate(locale, `components.voice.intents.${key}`, params, { fallback });
   switch (intent.kind) {
     case 'create-task': {
       const bits: string[] = [];
@@ -1215,58 +1229,81 @@ export function describeVoiceIntent(intent: VoiceIntent): string {
       if (intent.draft.priority !== 3) bits.push(`P${intent.draft.priority}`);
       if (intent.draft.quadrant) bits.push(intent.draft.quadrant);
       if (intent.draft.tags.length) bits.push(intent.draft.tags.map((tag) => `#${tag}`).join(' '));
-      return `Create task: ${intent.draft.title}${bits.length ? ` (${bits.join(' · ')})` : ''}`;
+      const title = intent.draft.title;
+      return `${tr('createTask', `Create task: ${title}`, { title })}${bits.length ? ` (${bits.join(' · ')})` : ''}`;
     }
-    case 'create-goal':
-      return `Create goal: ${intent.draft.name} (${intent.draft.domain}, ${intent.draft.startDate} → ${intent.draft.endDate})`;
+    case 'create-goal': {
+      const { name, domain, startDate, endDate } = intent.draft;
+      return tr('createGoal', `Create goal: ${name} (${domain}, ${startDate} → ${endDate})`, {
+        name,
+        domain,
+        start: startDate,
+        end: endDate,
+      });
+    }
     case 'start-focus':
-      return intent.title ? `Start focus: ${intent.title}` : 'Start a focus session';
+      return intent.title
+        ? tr('startFocus', `Start focus: ${intent.title}`, { title: intent.title })
+        : tr('startSession', 'Start a focus session');
     case 'translate':
-      return `Translate to ${voiceLanguage(intent.targetLanguage).name}`;
+      return tr('translateTo', `Translate to ${languageLabel(intent.targetLanguage, locale)}`, {
+        language: languageLabel(intent.targetLanguage, locale),
+      });
     case 'set-language':
-      return `Switch dictation language to ${voiceLanguage(intent.language).name}`;
+      return tr(
+        'switchLanguage',
+        `Switch dictation language to ${languageLabel(intent.language, locale)}`,
+        { language: languageLabel(intent.language, locale) },
+      );
     case 'stop':
-      return 'Stop listening';
+      return tr('stop', 'Stop listening');
     default:
-      return 'Dictate';
+      return tr('dictate', 'Dictate');
   }
 }
 
 export const VOICE_COMMAND_CHEATSHEET: ReadonlyArray<{
+  id: string;
   category: string;
   examples: string;
   detail: string;
 }> = [
   {
+    id: 'punctuation',
     category: 'Punctuation',
     examples: '“comma”, “period”, “question mark”, “exclamation mark”, “colon”, “open quote”',
     detail:
       'Supported command words in all nine bundled languages; punctuation attaches to the preceding word.',
   },
   {
+    id: 'formatting',
     category: 'Formatting',
     examples: '“new line”, “new paragraph”, “capitalize next”, “delete that”',
     detail:
       'Hands-free editing without lifting the keyboard; “delete that / scratch that / undo” removes the last word.',
   },
   {
+    id: 'tasks',
     category: 'Tasks',
     examples: '“new task finish the report by tomorrow high priority #work”',
     detail:
       'Parses priority P1–P4, Eisenhower quadrant, tags, today/tomorrow/weekdays/ISO dates and “in N days”.',
   },
   {
+    id: 'goals',
     category: 'Goals',
     examples: '“new goal ship the DeepWork release by 2027-01-15”',
     detail:
       'Creates a structured goal with start and end dates; say “new personal goal” for the personal domain.',
   },
   {
+    id: 'language',
     category: 'Language',
     examples: '“translate to Spanish”, “switch language to Hindi”, “speak in French”',
     detail: 'Changes the active dictation language or translation target locally.',
   },
   {
+    id: 'control',
     category: 'Focus & control',
     examples: '“start focus on writing the report”, “stop listening”',
     detail:

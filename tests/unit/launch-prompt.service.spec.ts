@@ -5,7 +5,10 @@ import { invoke } from '@tauri-apps/api/core';
 import { LaunchPromptService } from '../../src/app/core/services/launch-prompt.service';
 import { SettingsService } from '../../src/app/core/services/settings.service';
 import { DesktopPrefsService } from '../../src/app/core/services/desktop-prefs.service';
-import { NotificationService } from '../../src/app/core/services/notification.service';
+import {
+  NotificationService,
+  type NotificationOptions,
+} from '../../src/app/core/services/notification.service';
 import { AttentionService } from '../../src/app/core/services/attention.service';
 import { AppSettings, DEFAULT_SETTINGS } from '../../src/app/core/models/settings.model';
 import { localDayKey, nudgePlanFor } from '../../src/app/core/utils/nudge-schedule.util';
@@ -38,9 +41,20 @@ describe('LaunchPromptService', () => {
   let service: LaunchPromptService | null = null;
 
   const notifications = {
-    announce: vi.fn(async () => undefined),
+    announce: vi.fn(
+      async (_title: string, _body: string, _options: NotificationOptions) => undefined,
+    ),
     nextQuote: vi.fn(() => 'a line for setting it up once'),
-    showToastMessage: vi.fn(),
+    showToastMessage: vi.fn(
+      (
+        _title: string,
+        _body: string,
+        _type: string,
+        _quote: string | null,
+        _actions: Array<{ id?: string; label: string; run?: () => void | Promise<void> }>,
+        _tag?: string,
+      ) => undefined,
+    ),
     dismiss: vi.fn(),
     init: vi.fn(),
     // The system notification is taken down when its question is answered.
@@ -271,9 +285,7 @@ describe('LaunchPromptService', () => {
 
       await service.tick(at(plan.pin[0]));
 
-      const options = notifications.announce.mock.calls[0][2] as {
-        actions: { id: string; label: string }[];
-      };
+      const options = notifications.announce.mock.calls[0][2];
       expect(options.actions).toEqual([
         { id: 'yes', label: 'Yes, show me' },
         { id: 'no', label: 'Not now' },

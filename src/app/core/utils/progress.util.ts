@@ -98,24 +98,35 @@ export function roundTo(value: number, digits = 0): number {
 }
 
 /** `45m` / `2h` / `2h 30m` — compact, deterministic duration text. */
-export function formatProgressDuration(minutes: number): string {
-  if (!Number.isFinite(minutes) || minutes <= 0) return '0m';
+export function formatProgressDuration(minutes: number, locale: SupportedLocale = 'en-US'): string {
+  if (!Number.isFinite(minutes) || minutes <= 0) {
+    return locale === 'en-US' ? '0m' : translateText('0m', locale);
+  }
   const total = Math.round(minutes);
   const hours = Math.floor(total / 60);
   const rest = total % 60;
-  if (hours === 0) return `${rest}m`;
-  return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+  let text: string;
+  if (hours === 0) text = `${rest}m`;
+  else text = rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+  return locale === 'en-US' ? text : translateText(text, locale);
 }
 
-export function formatUnitCount(value: number): string {
+export function formatUnitCount(value: number, locale: SupportedLocale = 'en-US'): string {
   const rounded = roundTo(value, 1);
-  return `${rounded} unit${rounded === 1 ? '' : 's'}`;
+  const text = `${rounded} unit${rounded === 1 ? '' : 's'}`;
+  return locale === 'en-US' ? text : translateText(text, locale);
 }
 
-export function formatSignedDays(days: number | null): string {
-  if (days === null || !Number.isFinite(days)) return 'No target';
-  if (days === 0) return 'On target';
-  return days > 0 ? `${days}d late` : `${Math.abs(days)}d early`;
+export function formatSignedDays(days: number | null, locale: SupportedLocale = 'en-US'): string {
+  if (locale === 'en-US') {
+    if (days === null || !Number.isFinite(days)) return 'No target';
+    if (days === 0) return 'On target';
+    return days > 0 ? `${days}d late` : `${Math.abs(days)}d early`;
+  }
+  if (days === null || !Number.isFinite(days)) return translateText('No target', locale);
+  if (days === 0) return translateText('On target', locale);
+  const magnitude = Math.abs(days);
+  return translateText(days > 0 ? `${magnitude}d late` : `${magnitude}d early`, locale);
 }
 
 /** Monday-based week key for any local `YYYY-MM-DD`. */
@@ -125,7 +136,15 @@ export function weekStartKey(key: string): string {
   return addDaysToKey(key, -offset);
 }
 
-export function weekLabel(key: string): string {
+export function weekLabel(key: string, locale: SupportedLocale = 'en-US'): string {
+  if (locale !== 'en-US' && isValidDayKey(key)) {
+    const date = new Date(
+      Number(key.slice(0, 4)),
+      Number(key.slice(5, 7)) - 1,
+      Number(key.slice(8, 10)),
+    );
+    return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(date);
+  }
   const parts = key.split('-');
   const month = MONTH_SHORT[Number(parts[1]) - 1] ?? '';
   return `${month} ${Number(parts[2] ?? 0)}`.trim();
@@ -135,7 +154,11 @@ export function monthKeyOf(key: string): string {
   return key.slice(0, 7);
 }
 
-export function monthLabel(key: string): string {
+export function monthLabel(key: string, locale: SupportedLocale = 'en-US'): string {
+  if (locale !== 'en-US' && /^\d{4}-\d{2}$/.test(key)) {
+    const date = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1);
+    return new Intl.DateTimeFormat(locale, { month: 'short', year: '2-digit' }).format(date);
+  }
   const [year, month] = key.split('-');
   const name = MONTH_SHORT[Number(month) - 1] ?? '';
   return `${name} ${year.slice(2)}`.trim();

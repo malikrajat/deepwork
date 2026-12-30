@@ -257,6 +257,29 @@ export function buildVocabularyBiasTokens(
   return tokens.toSorted((a, b) => b.weight - a.weight || a.token.localeCompare(b.token));
 }
 
+/**
+ * Compact comma-separated prompt built from the strongest vocabulary terms.
+ *
+ * Keeps the highest-weight terms first and stays within `maxChars`, which is
+ * small enough for Whisper's 224-token prompt budget without crowding out the
+ * decoder context.
+ */
+export function buildVocabularyBiasPrompt(
+  entries: ReadonlyArray<VoiceVocabularyEntry>,
+  maxChars = 400,
+): string {
+  if (!Number.isFinite(maxChars) || maxChars <= 0) return '';
+  const parts: string[] = [];
+  let length = 0;
+  for (const entry of buildVocabularyBiasTokens(entries)) {
+    const separator = parts.length > 0 ? 2 : 0;
+    if (length + separator + entry.token.length > maxChars) break;
+    parts.push(entry.token);
+    length += separator + entry.token.length;
+  }
+  return parts.join(', ');
+}
+
 const GENERIC_WORDS = new Set([
   'the',
   'and',

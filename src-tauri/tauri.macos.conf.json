@@ -15,7 +15,7 @@
         "shadow": true,
         "center": true,
         "dragDropEnabled": false,
-        "devtools": true,
+        "devtools": false,
         "titleBarStyle": "Visible",
         "hiddenTitle": false
       }

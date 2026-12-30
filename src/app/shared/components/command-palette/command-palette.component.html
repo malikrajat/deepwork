@@ -1,0 +1,74 @@
+@if (palette.open()) {
+  <div class="palette-backdrop" (click)="close()" (keydown.escape)="close()" tabindex="-1">
+    <div
+      class="palette"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="quick-jump-title"
+      (click)="$event.stopPropagation()"
+      (keydown)="onKeydown($event)"
+    >
+      <h2 id="quick-jump-title" class="visually-hidden">Jump to anything</h2>
+
+      <div class="palette-search">
+        <app-icon name="search" [size]="18" />
+        <input
+          #searchInput
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="true"
+          aria-controls="quick-jump-list"
+          [attr.aria-activedescendant]="activeId()"
+          [value]="query()"
+          (input)="onInput($event)"
+          placeholder="Jump to a page, an action or a task…"
+          aria-label="Search pages, actions and tasks"
+        />
+        <button class="palette-close" type="button" (click)="close()" aria-label="Close">
+          <kbd>Esc</kbd>
+        </button>
+      </div>
+
+      <ul id="quick-jump-list" class="palette-list" role="listbox" aria-label="Results">
+        @for (group of groups(); track group.name) {
+          <li class="palette-group" role="presentation">{{ group.name }}</li>
+          @for (entry of group.items; track entry.command.id) {
+            <li
+              [id]="'quick-jump-' + entry.command.id"
+              class="palette-item"
+              role="option"
+              tabindex="-1"
+              [attr.aria-selected]="entry.index === index()"
+              [class.is-active]="entry.index === index()"
+              (click)="run(entry.command)"
+              (keydown.enter)="run(entry.command)"
+              (mouseenter)="index.set(entry.index)"
+            >
+              <span class="palette-glyph" aria-hidden="true">
+                <app-icon [name]="entry.command.icon" [size]="16" />
+              </span>
+              <span class="palette-copy">
+                <span class="palette-label">{{ entry.command.label }}</span>
+                <span class="palette-hint">{{ entry.command.hint }}</span>
+              </span>
+              @if (entry.command.shortcut) {
+                <kbd>{{ entry.command.shortcut }}</kbd>
+              } @else {
+                <app-icon name="arrow-right" [size]="14" />
+              }
+            </li>
+          }
+        } @empty {
+          <li class="palette-empty">Nothing matches “{{ query() }}”. Try “task” or “settings”.</li>
+        }
+      </ul>
+
+      <p class="palette-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
+        <span><kbd>Enter</kbd> open</span>
+        <span><kbd>Esc</kbd> close</span>
+      </p>
+    </div>
+  </div>
+}

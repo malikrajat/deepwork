@@ -1,0 +1,522 @@
+<div class="time-layout">
+  <app-page-header
+    [eyebrow]="'pages.time.eyebrow' | t"
+    [title]="'pages.time.title' | t"
+    [subtitle]="'pages.time.subtitle' | t: { period: currentPeriod().label }"
+  >
+    <div class="header-stats">
+      <span class="stat">{{
+        'pages.time.header.trackedAllTime' | t: { duration: duration(totals().allTimeSeconds) }
+      }}</span>
+      <a class="page-action ghost" routerLink="/analytics">{{
+        'pages.time.header.readAnalytics' | t
+      }}</a>
+      <a class="page-action primary" routerLink="/">{{ 'pages.time.header.startSession' | t }}</a>
+    </div>
+  </app-page-header>
+
+  <div class="period-bar" role="tablist" [attr.aria-label]="'pages.time.periodBar.aria' | t">
+    @for (option of periodOptions(); track option.key) {
+      <button
+        type="button"
+        class="period-tab"
+        role="tab"
+        [class.active]="period() === option.key"
+        [attr.aria-selected]="period() === option.key"
+        (click)="setPeriod(option.key)"
+      >
+        {{ option.label }}
+      </button>
+    }
+    @if (periodRange()) {
+      <span class="period-range">{{ periodRange() }}</span>
+    }
+  </div>
+
+  @if (period() === 'custom') {
+    <div class="custom-range" [attr.aria-label]="'pages.time.periodBar.rangeAria' | t">
+      <label class="date-field">
+        <span>{{ 'pages.time.periodBar.from' | t }}</span>
+        <input type="date" [value]="customFrom()" [max]="maxDate" (change)="onCustomFrom($event)" />
+      </label>
+      <span class="range-dash" aria-hidden="true">→</span>
+      <label class="date-field">
+        <span>{{ 'pages.time.periodBar.to' | t }}</span>
+        <input type="date" [value]="customTo()" [max]="maxDate" (change)="onCustomTo($event)" />
+      </label>
+      <span class="range-note">{{ 'pages.time.periodBar.rangeNote' | t }}</span>
+    </div>
+  }
+
+  @if (!hasAnySessions()) {
+    <div class="empty-state">
+      <svg
+        width="46"
+        height="46"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="rgba(139,92,246,0.35)"
+        stroke-width="1.4"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12,6 12,12 16,14" />
+      </svg>
+      <h2>{{ 'pages.time.empty.noDataTitle' | t }}</h2>
+      <p>{{ 'pages.time.empty.noDataBody' | t }}</p>
+      <a class="btn-primary" routerLink="/">{{ 'pages.time.empty.goDashboard' | t }}</a>
+    </div>
+  } @else {
+    <section class="summary-grid" [attr.aria-label]="'pages.time.summary.aria' | t">
+      <article class="summary-card accent">
+        <span class="summary-label">{{ 'pages.time.summary.focusedTime' | t }}</span>
+        <strong class="summary-value">{{ duration(totals().seconds) }}</strong>
+        <span class="summary-hint">{{
+          period() === 'custom'
+            ? ('pages.time.summary.selectedRange' | t)
+            : currentPeriod().shortLabel
+        }}</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">{{ 'pages.time.summary.sessions' | t }}</span>
+        <strong class="summary-value">{{ totals().sessions }}</strong>
+        <span class="summary-hint">{{
+          'pages.time.summary.focusBlocks' | t: { count: totals().sessions }
+        }}</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">{{ 'pages.time.summary.activeDays' | t }}</span>
+        <strong class="summary-value">{{ totals().days }}</strong>
+        <span class="summary-hint">{{
+          'pages.time.summary.daysTouched' | t: { count: totals().days }
+        }}</span>
+      </article>
+      <article class="summary-card">
+        <span class="summary-label">{{ 'pages.time.summary.tasksWithTime' | t }}</span>
+        <strong class="summary-value">{{ totals().tasks }}</strong>
+        <span class="summary-hint">{{ 'pages.time.summary.groupedByTitle' | t }}</span>
+      </article>
+    </section>
+
+    @if (allocation().parts.length > 0) {
+      <section class="allocation-card" [attr.aria-label]="'pages.time.allocation.aria' | t">
+        <div class="allocation-head">
+          <span class="eyebrow">{{ 'pages.time.allocation.shareOfFocus' | t }}</span>
+          <span class="allocation-total">{{
+            'pages.time.allocation.totalThisPeriod' | t: { duration: duration(totals().seconds) }
+          }}</span>
+        </div>
+        <div class="allocation-bar" role="img" [attr.aria-label]="allocationLabel()">
+          @for (part of allocation().parts; track part.key) {
+            <span
+              class="allocation-seg"
+              [attr.data-tone]="part.tone"
+              [style.width.%]="part.percent"
+              [appTooltip]="part.title + ' · ' + part.percent + '% · ' + duration(part.seconds)"
+            ></span>
+          }
+          @if (allocation().restPercent > 0) {
+            <span
+              class="allocation-seg rest"
+              [style.width.%]="allocation().restPercent"
+              [appTooltip]="
+                'pages.time.allocation.everythingElse' | t: { percent: allocation().restPercent }
+              "
+            ></span>
+          }
+        </div>
+        <ul class="allocation-legend">
+          @for (part of allocation().parts; track part.key) {
+            <li>
+              <i [attr.data-tone]="part.tone" aria-hidden="true"></i>
+              <span class="allocation-name">{{ part.title }}</span>
+              <span class="allocation-pct">{{ part.percent }}%</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (insights().length > 0) {
+      <section class="insight-card" [attr.aria-label]="'pages.time.insights.aria' | t">
+        <div class="insight-head">
+          <span class="eyebrow">{{ 'pages.time.insights.eyebrow' | t }}</span>
+          <h2>{{ 'pages.time.insights.title' | t }}</h2>
+        </div>
+        <ul class="insight-list">
+          @for (line of insights(); track line) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+      </section>
+    }
+
+    <div class="list-toolbar">
+      <div class="search-box">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          type="text"
+          [placeholder]="'pages.time.toolbar.searchPlaceholder' | t"
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+        />
+        @if (searchQuery()) {
+          <button
+            class="clear-search"
+            type="button"
+            [attr.aria-label]="'pages.time.toolbar.clearAria' | t"
+            (click)="clearSearch()"
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        }
+      </div>
+      <span class="result-count">{{
+        'pages.time.toolbar.count' | t: { shown: filteredGroups().length, total: groups().length }
+      }}</span>
+    </div>
+
+    <div class="chart-legend" [attr.aria-label]="'pages.time.legend.aria' | t">
+      <span class="legend-item"
+        ><i class="swatch repeating"></i>{{ 'pages.time.legend.repeating' | t }}</span
+      >
+      <span class="legend-item"
+        ><i class="swatch one-off"></i>{{ 'pages.time.legend.oneOff' | t }}</span
+      >
+      <span class="legend-item"
+        ><i class="swatch multi-day"></i>{{ 'pages.time.legend.multiDay' | t }}</span
+      >
+      <span class="legend-item"
+        ><i class="swatch untasked"></i>{{ 'pages.time.legend.untasked' | t }}</span
+      >
+      <span class="legend-item legend-current">
+        <i class="swatch current"></i
+        >{{ 'pages.time.legend.current' | t: { grain: currentPeriod().bucketHeaderLower } }}
+      </span>
+    </div>
+
+    @if (groups().length === 0) {
+      <div class="empty-state compact">
+        <h2>{{ 'pages.time.empty.noTime' | t: { period: currentPeriod().description } }}</h2>
+        <p>
+          {{
+            'pages.time.empty.widerWindow'
+              | t
+                : {
+                    duration: duration(totals().allTimeSeconds),
+                    sessions: totals().allTimeSessions,
+                  }
+          }}
+        </p>
+        <button class="btn-primary" type="button" (click)="setPeriod('all')">
+          {{ 'pages.time.empty.showAllTime' | t }}
+        </button>
+      </div>
+    } @else if (filteredGroups().length === 0) {
+      <div class="empty-state compact">
+        <h2>{{ 'pages.time.empty.noMatchTitle' | t }}</h2>
+        <p>{{ 'pages.time.empty.noMatchBody' | t }}</p>
+        <button class="btn-primary" type="button" (click)="clearSearch()">
+          {{ 'pages.time.empty.clearSearch' | t }}
+        </button>
+      </div>
+    } @else {
+      <div
+        class="time-list"
+        #timeViewport
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="'pages.time.list.aria' | t"
+        [appWindow]="filteredGroups().length"
+        [rowHeight]="rowHeight()"
+        #timeWindow="appWindow"
+      >
+        <div
+          class="time-list-canvas"
+          [style.height.px]="timeWindow.canvasHeight(filteredGroups().length)"
+        >
+          @for (row of timeWindow.visible(filteredGroups()); track row.item.key) {
+            @let group = row.item;
+            <div class="time-row" [style.top.px]="row.top">
+              <article class="time-card" [class.selected]="selectedKey() === group.key">
+                <button
+                  type="button"
+                  class="time-card-head"
+                  aria-haspopup="dialog"
+                  (click)="openGroup(group.key)"
+                >
+                  <span class="identity">
+                    <span class="task-title">{{ group.title }}</span>
+                    <span class="badges">
+                      <span [class]="'cadence ' + group.cadence">
+                        {{ group.cadenceLabel }}
+                      </span>
+                      @if (group.instanceCount > 1) {
+                        <span class="meta">{{
+                          'pages.time.row.count' | t: { count: group.instanceCount }
+                        }}</span>
+                      }
+                      @if (group.isUntasked) {
+                        <span class="meta">{{ 'pages.time.row.linkTask' | t }}</span>
+                      }
+                    </span>
+                  </span>
+
+                  <span class="totals">
+                    <strong>{{ duration(group.totalSeconds) }}</strong>
+                    <span>{{
+                      'pages.time.row.totals'
+                        | t
+                          : {
+                              sessions: group.totalSessionCount,
+                              days: group.totalDays,
+                            }
+                    }}</span>
+                  </span>
+
+                  <span class="timeframe">
+                    <span class="tf-row">
+                      <span class="tf-label">{{ 'pages.time.row.first' | t }}</span>
+                      <span>{{ dayLabel(group.firstAt) }}</span>
+                    </span>
+                    <span class="tf-row">
+                      <span class="tf-label">{{ 'pages.time.row.last' | t }}</span>
+                      <span>{{ dayLabel(group.lastAt) }}</span>
+                    </span>
+                  </span>
+
+                  <span class="chevron" aria-hidden="true">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <polyline points="9,6 15,12 9,18" />
+                    </svg>
+                  </span>
+                </button>
+
+                <div class="chart-wrap">
+                  <div
+                    class="chart"
+                    [class]="'chart ' + toneOf(group)"
+                    role="img"
+                    [attr.aria-label]="chartLabel(group)"
+                  >
+                    @for (bucket of group.buckets; track bucket.key) {
+                      <span
+                        class="chart-col"
+                        [appTooltip]="
+                          bucket.label +
+                          ' · ' +
+                          duration(bucket.seconds) +
+                          (bucket.isCurrent
+                            ? ('pages.time.row.bucketCurrent'
+                              | t: { grain: currentPeriod().bucketHeaderLower })
+                            : '')
+                        "
+                      >
+                        <span
+                          class="bar"
+                          [class.empty]="bucket.seconds === 0"
+                          [class.current]="bucket.isCurrent"
+                          [style.height.%]="bucket.percent"
+                        ></span>
+                        <span class="axis" [class.current]="bucket.isCurrent">{{
+                          bucket.axisLabel
+                        }}</span>
+                      </span>
+                    }
+                  </div>
+                  <p class="chart-note">
+                    {{
+                      'pages.time.row.chartNote'
+                        | t
+                          : {
+                              period: currentPeriod().label,
+                              grain: currentPeriod().bucketHeaderLower,
+                              duration: duration(group.periodSeconds),
+                            }
+                    }}
+                  </p>
+                </div>
+              </article>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <p class="method-note">{{ 'pages.time.methodNote' | t }}</p>
+
+    @if (selectedGroup(); as group) {
+      <div class="detail-backdrop" (click)="closeDetail()" aria-hidden="true"></div>
+      <aside
+        class="detail-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="time-detail-title"
+      >
+        <header class="detail-sheet-head">
+          <div class="detail-sheet-title">
+            <span class="eyebrow">{{ group.cadenceLabel }}</span>
+            <h2 id="time-detail-title">{{ group.title }}</h2>
+            <p>
+              {{
+                'pages.time.detail.summary'
+                  | t
+                    : {
+                        from: dayLabel(group.firstDay),
+                        to: dayLabel(group.lastDay),
+                        sessions: group.totalSessionCount,
+                        days: group.totalDays,
+                      }
+              }}
+            </p>
+          </div>
+          <button
+            class="close-detail"
+            type="button"
+            [attr.aria-label]="'pages.time.detail.closeAria' | t"
+            #detailClose
+            (click)="closeDetail()"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="detail-sheet-body">
+          <div class="detail-grid">
+            <div class="detail-stat">
+              <span class="detail-label">{{ 'pages.time.detail.thisPeriod' | t }}</span>
+              <strong>{{ duration(group.periodSeconds) }}</strong>
+              <small>{{
+                'pages.time.row.totals'
+                  | t
+                    : {
+                        sessions: group.periodSessionCount,
+                        days: group.periodDays,
+                      }
+              }}</small>
+            </div>
+            <div class="detail-stat">
+              <span class="detail-label">{{ 'pages.time.detail.allTime' | t }}</span>
+              <strong>{{ duration(group.totalSeconds) }}</strong>
+              <small>{{
+                'pages.time.row.totals'
+                  | t
+                    : {
+                        sessions: group.totalSessionCount,
+                        days: group.totalDays,
+                      }
+              }}</small>
+            </div>
+            <div class="detail-stat">
+              <span class="detail-label">{{ 'pages.time.detail.average' | t }}</span>
+              <strong>{{ duration(group.averageSessionSeconds) }}</strong>
+              <small>{{ 'pages.time.detail.perSession' | t }}</small>
+            </div>
+            <div class="detail-stat">
+              <span class="detail-label">{{ 'pages.time.detail.consistency' | t }}</span>
+              <strong>{{ percent(group.consistency) }}%</strong>
+              <small>{{
+                'pages.time.detail.consistencyValue'
+                  | t: { days: group.totalDays, span: group.spanDays }
+              }}</small>
+            </div>
+          </div>
+
+          <div class="detail-column">
+            <h3>
+              {{
+                'pages.time.detail.breakdownBy' | t: { grain: currentPeriod().bucketHeaderLower }
+              }}
+              <span>{{ duration(group.periodSeconds) }}</span>
+            </h3>
+            <div class="table-scroll">
+              <table class="breakdown-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{{ currentPeriod().bucketHeader }}</th>
+                    <th scope="col">{{ 'pages.time.detail.time' | t }}</th>
+                    <th scope="col">{{ 'pages.time.detail.sessions' | t }}</th>
+                    <th scope="col">{{ 'pages.time.detail.days' | t }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (bucket of group.buckets; track bucket.key) {
+                    <tr [class.current]="bucket.isCurrent">
+                      <td>{{ bucket.label }}</td>
+                      <td>{{ duration(bucket.seconds) }}</td>
+                      <td>{{ bucket.sessions }}</td>
+                      <td>{{ bucket.days }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="detail-column">
+            <h3>
+              {{ 'pages.time.detail.recentSessions' | t }}
+              <span>{{
+                'pages.time.detail.inThisPeriod' | t: { count: group.periodSessionCount }
+              }}</span>
+            </h3>
+            <ul class="session-list">
+              @for (session of group.periodSessions.slice(0, 8); track session.id) {
+                <li>
+                  <span class="session-when">
+                    {{ dayLabel(session.startedAt) }} · {{ timeLabel(session.startedAt) }}
+                  </span>
+                  <span class="session-amount">{{ duration(session.seconds) }}</span>
+                  @if (session.interrupted) {
+                    <span class="session-flag">{{ 'pages.time.detail.stoppedEarly' | t }}</span>
+                  }
+                </li>
+              }
+            </ul>
+            @if (group.periodSessionCount > 8) {
+              <p class="more-sessions">
+                {{ 'pages.time.detail.moreSessions' | t: { count: group.periodSessionCount - 8 } }}
+              </p>
+            }
+          </div>
+        </div>
+      </aside>
+    }
+  }
+</div>

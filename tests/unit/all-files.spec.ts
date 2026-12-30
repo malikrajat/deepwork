@@ -19,7 +19,7 @@ const files = await fg(pattern, {
     'src/main.ts',
     'src/app/app.ts',
     'src/app/app.config.ts',
-    'src/app/app.routes.ts'
+    'src/app/app.routes.ts',
   ],
 });
 

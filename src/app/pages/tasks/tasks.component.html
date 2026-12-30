@@ -1,0 +1,269 @@
+<div class="tasks-layout">
+  <!-- Header -->
+  <app-page-header
+    eyebrow="The whole board"
+    title="Tasks"
+    [subtitle]="
+      filteredTasks().length + ' tasks · ' + openCount() + ' open · ' + overdueCount() + ' overdue'
+    "
+  >
+    <div class="header-actions">
+      <button
+        class="btn btn-outline btn-sm"
+        type="button"
+        (click)="focusNext()"
+        [disabled]="!nextFocusTask()"
+        appTooltip="Start the highest-priority open task on the dashboard clock"
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path
+            d="M7 4.6v14.8a1 1 0 0 0 1.54.84l11.2-7.4a1 1 0 0 0 0-1.68L8.54 3.76A1 1 0 0 0 7 4.6Z"
+          />
+        </svg>
+        Focus next
+      </button>
+      <button
+        class="btn btn-outline btn-sm"
+        type="button"
+        (click)="exportOpen.set(true)"
+        appTooltip="Export the task list to CSV (Excel)"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        Export
+      </button>
+      <button
+        class="btn btn-outline btn-sm"
+        type="button"
+        (click)="openImportPanel()"
+        appTooltip="Import tasks from an Excel or CSV file"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+        >
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 9 12 4 17 9" />
+          <line x1="12" y1="4" x2="12" y2="16" />
+        </svg>
+        Import
+      </button>
+      <button class="btn btn-primary btn-sm" type="button" (click)="openAddPanel()">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+        Add Task
+      </button>
+    </div>
+  </app-page-header>
+
+  <!-- Search & sort. The columns are the status filter now: every task is on
+       the board, so there are no filter pills to click. -->
+  <div class="filters-bar">
+    <div class="search-box">
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <input type="text" placeholder="Search all tasks..." [formField]="searchForm.query" />
+      @if (searchQuery()) {
+        <button
+          class="clear-search"
+          type="button"
+          (click)="clearSearch()"
+          appTooltip="Clear search"
+        >
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      }
+    </div>
+    <label class="sort-control">
+      <span>Sort</span>
+      <select [value]="sortBy()" (change)="onSortChange($event)">
+        <option value="updated">Recently updated</option>
+        <option value="priority">Priority</option>
+        <option value="deadline">Deadline</option>
+        <option value="newest">Newest</option>
+      </select>
+    </label>
+    <button
+      class="btn btn-outline btn-sm"
+      type="button"
+      (click)="toggleAllGroups()"
+      [appTooltip]="allExpanded() ? 'Fold every date section' : 'Open every date section'"
+    >
+      <svg
+        width="12"
+        height="12"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        [class.open]="allExpanded()"
+      >
+        <polyline points="9,6 15,12 9,18" />
+      </svg>
+      {{ allExpanded() ? 'Collapse all' : 'Expand all' }}
+    </button>
+    <span class="board-hint"
+      >Drag a card into another column to change its status · <kbd>1</kbd> <kbd>2</kbd>
+      <kbd>3</kbd> with a card focused · right-click today's and future cards for every option</span
+    >
+  </div>
+
+  <!-- Date sections: each one folds away, and holds the status board inside,
+       so cards are still dragged between To Do / In Progress / Done. -->
+  @if (filteredTasks().length === 0) {
+    <div class="board-empty">
+      <div class="empty-state">
+        <p>
+          {{
+            searchQuery()
+              ? 'No tasks match this search.'
+              : 'No tasks yet. Add your first task to get started.'
+          }}
+        </p>
+        @if (!searchQuery()) {
+          <div class="empty-actions">
+            <button class="btn btn-primary btn-sm" type="button" (click)="openAddPanel()">
+              Add your first task
+            </button>
+            <button class="btn btn-outline btn-sm" type="button" (click)="openImportPanel()">
+              Import from Excel
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  } @else {
+    <div class="date-groups" [class.multi-open]="openGroups().length > 1">
+      @for (group of taskGroups(); track group.key) {
+        <section class="date-group" [class.open]="isGroupOpen(group.key)">
+          <div class="group-header-row">
+            <button
+              class="group-header"
+              type="button"
+              [attr.aria-expanded]="isGroupOpen(group.key)"
+              [attr.aria-controls]="'task-group-' + group.key"
+              (click)="toggleGroup(group.key)"
+            >
+              <svg
+                class="chevron"
+                [class.open]="isGroupOpen(group.key)"
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+              >
+                <polyline points="9,6 15,12 9,18" />
+              </svg>
+              <span class="group-label">{{ group.label }}</span>
+              <span class="group-count">{{ group.tasks.length }}</span>
+              @if (group.doneCount > 0) {
+                <span class="group-done">{{ group.doneCount }} done</span>
+              }
+            </button>
+
+            <!-- A section that is one day can be added to. "Today" and
+                 "Tomorrow" write their own date onto the new task. -->
+            @if (addDateFor(group.key); as due) {
+              <button
+                class="group-add"
+                type="button"
+                [appTooltip]="'Add a task for ' + group.label"
+                [attr.aria-label]="'Add a task for ' + group.label"
+                (click)="addTaskInGroup(due)"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                >
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+            }
+          </div>
+
+          @if (isGroupOpen(group.key)) {
+            <div class="group-board" [id]="'task-group-' + group.key">
+              <app-task-board
+                [tasks]="group.tasks"
+                [actions]="boardActions"
+                [focusQuadrant]="focusQuadrant()"
+                [contextMenuEnabled]="!group.isPast"
+                emptyText="Drop a task here"
+                (moved)="onMoved($event)"
+                (opened)="openEditPanel($event)"
+                (editRequested)="openEditPanel($event)"
+                (focusRequested)="startFocus($event)"
+                (todayToggled)="toggleToday($event)"
+                (deleteRequested)="deleteTask($event.id)"
+                (quadrantRequested)="onQuadrantRequested($event)"
+              />
+            </div>
+          }
+        </section>
+      }
+    </div>
+  }
+
+  <!-- The task form is the shell's panel (see TaskEditorPanelComponent), so
+       this page owns none: a card's Edit control asks for it and the board
+       underneath stays exactly where it was. -->
+
+  <!-- Import from Excel -->
+  @if (importOpen()) {
+    <app-task-import-panel (closed)="closeImportPanel()" (imported)="onTasksImported($event)" />
+  }
+
+  <!-- Export to CSV -->
+  @if (exportOpen()) {
+    <app-task-export-panel (closed)="exportOpen.set(false)" />
+  }
+</div>

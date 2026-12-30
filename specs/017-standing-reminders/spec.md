@@ -129,9 +129,8 @@ user's behalf that they probably saw it.
 - **Posting while DeepWork is not running at all.** The reminder is stored, and
   the first launch after the missed moment raises it — but there is no daemon or
   OS scheduler to speak for an app that is not running.
-- **Including reminders in the JSON backup.** The list is local to the install
-  and is not added to `exportAll` in this change; it survives restarts, not a
-  move to another machine.
+> **Backup note:** the standing-reminder list is included in the JSON backup as `standingReminders` and restored through `parseReminder` (invalid rows are dropped), so reminders travel with the rest of the local data.
+
 - **A mini-widget card.** The widget is 136×76; the sticky notification carries
   the question there instead, and the widget is deliberately left where it is.
 

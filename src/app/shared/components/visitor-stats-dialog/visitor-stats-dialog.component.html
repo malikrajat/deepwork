@@ -1,0 +1,328 @@
+@if (stats.dialogOpen()) {
+  <div
+    class="dialog-backdrop"
+    role="presentation"
+    [style.left.px]="panelLeft()"
+    (click)="onBackdropClick($event)"
+  >
+    <div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="visitor-stats-title">
+      <header class="dialog-head">
+        <div class="head-text">
+          <p class="eyebrow">Private dashboard</p>
+          <h2 id="visitor-stats-title" class="dialog-title">
+            Who is visiting <span class="gradient-text">DeepWork</span>
+          </h2>
+          <p class="dialog-subtitle">{{ sourceNote() }}</p>
+        </div>
+        <button type="button" class="close-btn" aria-label="Close" (click)="close()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+      </header>
+
+      <!-- Everything above the facts needs a token; without one, ask for it. -->
+      @if (!stats.hasToken()) {
+        <section class="token-box">
+          <h3 class="block-title">Read the numbers</h3>
+          <p class="block-text">
+            DeepWork has its own GoatCounter site, so the public counter already says how many
+            people visited the web app. The API can say where they came from, on which browser and
+            in which country — and for that it needs a token.
+          </p>
+          <div class="token-row">
+            <input
+              #tokenInput
+              class="token-input"
+              [type]="revealToken() ? 'text' : 'password'"
+              placeholder="Paste your GoatCounter API token"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="GoatCounter API token"
+              (keydown.enter)="saveToken(tokenInput.value)"
+            />
+            <button type="button" class="btn-ghost small" (click)="revealToken.set(!revealToken())">
+              {{ revealToken() ? 'Hide' : 'Show' }}
+            </button>
+            <button
+              type="button"
+              class="btn-primary small"
+              [disabled]="stats.verifying()"
+              (click)="saveToken(tokenInput.value)"
+            >
+              {{ stats.verifying() ? 'Checking…' : 'Save token' }}
+            </button>
+          </div>
+          @if (stats.tokenError(); as failure) {
+            <p class="is-error" role="status" aria-live="polite">{{ failure }}</p>
+          } @else {
+            <p class="block-hint">
+              Make one at
+              <a appExternalLink [href]="tokensUrl" target="_blank" rel="noopener">
+                {{ tokensUrl }}
+              </a>
+              and tick only <strong>Read statistics</strong> — it can then read numbers and change
+              nothing. The token stays in this browser: not in DeepWork's database, and not in the
+              JSON it exports.
+            </p>
+          }
+        </section>
+      } @else {
+        <section class="controls" aria-label="Report controls">
+          <div class="chip-row" role="group" aria-label="Date range">
+            @for (option of ranges; track option.key) {
+              <button
+                type="button"
+                class="chip"
+                [class.active]="stats.range() === option.key"
+                (click)="stats.setRange(option.key)"
+              >
+                {{ option.label }}
+              </button>
+            }
+          </div>
+          <button
+            type="button"
+            class="chip refresh"
+            [disabled]="stats.loading()"
+            (click)="stats.refresh()"
+          >
+            {{ stats.loading() ? 'Reading…' : 'Refresh' }}
+          </button>
+        </section>
+
+        @if (stats.error(); as failure) {
+          <p class="is-error" role="status" aria-live="polite">{{ failure }}</p>
+        }
+
+        @if (stats.tokenCannotReadStats()) {
+          <p class="is-warning">
+            This token cannot read statistics. Make another with
+            <strong>Read statistics</strong>
+            ticked, or the lists below will stay empty.
+          </p>
+        }
+
+        <!-- Nothing below this line appears or disappears with the filter.
+             Every range draws the same four tiles and the same cards; what
+             changes is the numbers in them, and a card with nothing to report
+             says 0 rather than going away. A dashboard that rearranges itself
+             when you narrow the dates is one you have to re-read every time. -->
+        @if (stats.noData()) {
+          <p class="is-note">
+            Nothing has been recorded on <code>{{ siteLabel }}</code> yet — the counter is in place,
+            but nobody has been counted on the web app so far. Looking at it yourself in the browser
+            is a visit, so this page is likely to be the first.
+          </p>
+        }
+
+        <!-- Four figures, four questions: everything ever, this range,
+             today, and this month. Each one says in its own footnote what it
+             counts, because "total" and "unique" are the same noun to
+             GoatCounter and the period is the part a reader needs. -->
+        <div class="kpi-grid">
+          @for (kpi of kpis; track kpi.key) {
+            <article class="kpi">
+              <span class="kpi-label">{{ kpi.label }}</span>
+              <span class="kpi-value">
+                @if (kpiValue(kpi.key); as value) {
+                  {{ value }}
+                } @else {
+                  <span class="kpi-empty" [title]="stats.loading() ? 'Reading…' : 'No answer'">
+                    {{ stats.loading() ? '…' : '0' }}
+                  </span>
+                }
+              </span>
+              <span class="kpi-note">{{ kpiNote(kpi.key, kpi.note) }}</span>
+            </article>
+          }
+        </div>
+
+        <section class="totals">
+          <div class="totals-head">
+            <span class="block-title">{{ rangeLabel() }} in visitors</span>
+            <span class="total-extras">
+              <span>{{ countOrDash(stats.bundle().totals?.events) }} events</span>
+              <span>{{ countOrDash(stats.bundle().totals?.visitorsUtc) }} by UTC days</span>
+            </span>
+          </div>
+
+          <!-- The chart frame is always here, even with nothing to plot: an
+               empty range is a flat line, not a missing chart. -->
+          <div class="sparkline" role="img" [attr.aria-label]="'Visitors per day'">
+            @for (bar of sparkBars(); track bar.day) {
+              <span
+                class="spark-bar"
+                [style.height.%]="bar.height"
+                [title]="bar.label + ': ' + bar.visits"
+              ></span>
+            } @empty {
+              <span class="spark-none">{{ rangeLabel() }} — no visits yet</span>
+            }
+          </div>
+          <div class="spark-ends">
+            <span>{{ sparkStart() }}</span>
+            <span>{{ sparkEnd() }}</span>
+          </div>
+
+          <p class="total-caption">
+            A visitor is one browser session, counted once for each page it opens — not a pageview,
+            and not a person being followed. Crawlers GoatCounter recognises are left out, and an ad
+            blocker hides a visit from it entirely.
+          </p>
+        </section>
+
+        @if (stats.failures()['totals'] || stats.failures()['pages']; as failure) {
+          <p class="is-error">{{ failure }}</p>
+        }
+
+        <!-- Every card GoatCounter has an answer for, always in the same
+             order and always present, whether or not a range had any
+             visitors in it. -->
+        <div class="blocks">
+          @for (section of statSections; track section.key) {
+            <section class="stat-block">
+              <h3 class="block-title">{{ section.label }}</h3>
+              @if (stats.failures()[section.key]; as failure) {
+                <p class="is-error">{{ failure }}</p>
+              } @else {
+                <ul class="stat-list">
+                  @for (row of rowsOrZero(rowsFor(section.key), stats.loading()); track row.name) {
+                    <li class="stat-row">
+                      <span class="stat-body">
+                        <span class="stat-name" [title]="row.name">{{ row.name }}</span>
+                        @if (row.note) {
+                          <small>{{ row.note }}</small>
+                        }
+                      </span>
+                      <span class="stat-count">{{ row.count }}</span>
+                      <span
+                        class="stat-bar"
+                        aria-hidden="true"
+                        [style.width.%]="row.share * 100"
+                      ></span>
+                    </li>
+                  }
+                </ul>
+              }
+              <p class="block-note">{{ section.note }}</p>
+            </section>
+          }
+
+          <section class="stat-block">
+            <h3 class="block-title">Top pages<span>visitors each</span></h3>
+            <ul class="stat-list">
+              @for (row of rowsOrZero(stats.bundle().pages, stats.loading()); track row.name) {
+                <li class="stat-row">
+                  <span class="stat-body">
+                    <span class="stat-name" [title]="row.name">{{ row.name }}</span>
+                  </span>
+                  <span class="stat-count">{{ row.count }}</span>
+                  <span
+                    class="stat-bar"
+                    aria-hidden="true"
+                    [style.width.%]="row.share * 100"
+                  ></span>
+                </li>
+              }
+            </ul>
+            @if (stats.pagesTruncated()) {
+              <p class="block-hint">The busiest pages only.</p>
+            }
+            <p class="block-note">
+              Each page of this app, with the number of visitors that opened it. The busiest first.
+            </p>
+          </section>
+        </div>
+
+        <section class="token-state">
+          <span>
+            @if (counter.tokenFromBuild()) {
+              Using the token built into this app
+            } @else {
+              Token <strong>{{ tokenName() }}</strong>
+            }
+            @if (stats.tokenPermissions().length) {
+              · {{ stats.tokenPermissions().join(', ') }}
+            }
+          </span>
+          @if (!counter.tokenFromBuild()) {
+            <button type="button" class="btn-ghost small" (click)="stats.forgetToken()">
+              Forget token
+            </button>
+          }
+        </section>
+      }
+
+      <!-- Nothing here is fetched or sent: it is this page describing itself. -->
+      <div class="blocks">
+        @for (group of stats.factGroups(); track group.title) {
+          <section class="stat-block">
+            <h3 class="block-title">{{ group.title }}</h3>
+            <dl class="fact-list">
+              @for (fact of group.facts; track fact.label) {
+                <div class="fact">
+                  <dt>{{ fact.label }}</dt>
+                  <dd>
+                    {{ fact.value }}
+                    @if (fact.note) {
+                      <small>{{ fact.note }}</small>
+                    }
+                  </dd>
+                </div>
+              }
+            </dl>
+          </section>
+        }
+      </div>
+
+      <!-- The one control here that is about the app rather than about the
+           report: whether this browser is counted at all. It lives in the
+           popup because the settings row above it is one number and one
+           button, and a counter that cannot be turned off has no business
+           being in this app. -->
+      <section class="count-row">
+        <span>
+          Count my visits
+          <small>
+            Anonymous: a derived session, no IP address and no cookie of GoatCounter's own. Off
+            means the script is never loaded at all.
+          </small>
+        </span>
+        <button
+          type="button"
+          class="switch"
+          role="switch"
+          [attr.aria-checked]="counter.countingEnabled()"
+          [class.on]="counter.countingEnabled()"
+          (click)="toggleCounting()"
+        >
+          <span class="knob"></span>
+        </button>
+      </section>
+
+      <footer class="dialog-foot">
+        <p>
+          Totals and breakdowns come from GoatCounter for
+          <code>{{ siteLabel }}</code>. The installed desktop app has no web address to report, so
+          it is never counted. The raw numbers, and the graph they sit beside, are in the dashboard.
+        </p>
+        <div class="foot-actions">
+          <a appExternalLink class="btn-ghost" [href]="dashboardUrl" target="_blank" rel="noopener">
+            Open the dashboard
+          </a>
+          <button type="button" class="btn-primary" (click)="close()">Close</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+}

@@ -83,7 +83,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocumentId, LegalDocument> = {
         bullets: [
           'Update checks: the desktop app asks GitHub’s public release API whether a newer version exists. The request carries no personal data from DeepWork; like any web request, GitHub can see the IP address it came from and when it was made.',
           'Downloads and links: installers and release notes open on GitHub, and the browser build is served by GitHub Pages through Cloudflare. Following a link to another site takes you to a service with its own privacy policy.',
-          'Analytics: the application page loads Google Tag Manager and Google Analytics 4 to count page views and interaction events such as scrolls, outbound clicks, downloads and form interactions. Email addresses in event data are redacted, Google Signals is disallowed, and Google Analytics 4 does not store full IP addresses.',
+          'Analytics: the application page loads Google Analytics 4 directly (without a Google Tag Manager container) to count page views and standard measurement events. Google Signals and ad personalization signals are disallowed, and Google Analytics 4 does not store full IP addresses.',
           'Visit counter: the web build also uses a first-party GoatCounter counter, which is cookie-less and does not store IP addresses. It can be turned off in Settings, and it honours Do Not Track and Global Privacy Control.',
           'Cloudflare Web Analytics is injected by the host. It is cookie-less and reports aggregate page views and performance, not individual visitors.',
         ],

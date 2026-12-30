@@ -256,14 +256,12 @@ where it is handled.
 | Google Publisher Restrictions | Restricted categories may receive fewer or no ads. | The site has none of the restricted categories (sexual, shocking, weapons, tobacco, drugs, gambling, prescription drugs, etc.). |
 | Required content | Privacy policy must contain the three Google advertising-cookie disclosures, vendor/opt-out information and a link to "How Google uses data". | All are in `/privacy-policy/`; the check script verifies the exact phrases and the link. |
 
-Two owner-only tasks remain:
+One owner-only task remains:
 
-1. **GTM user-provided data.** The GTM container has automatic email/phone/address
-   detection enabled. Turn off **Automatically detect user-provided data** (or
-   exclude the contact form) in the container, so Google Analytics is not sent
-   data that Google's *Identifying users* policy could treat as PII.
-2. **Keep the placement manual.** Do not switch on Auto ads, do not click your
-   own live ads, and do not buy traffic.
+1. **Keep the placement manual.** Do not switch on Auto ads, do not click your
+   own live ads, and do not buy traffic. The application now loads GA4 directly
+   with `gtag.js` instead of a Google Tag Manager container, so there is no GTM
+   automatic user-provided-data detection to configure for the contact form.
 
 ---
 
@@ -290,9 +288,9 @@ the ad script.
 ## 4. What the policy pages now say, and why
 
 The previous in-app policy said "no analytics, no tracking, no advertising".
-That was no longer true: the application page loads Google Tag Manager, which
-loads GA4 (`G-L6WB5FHKPQ`), and the site was about to carry AdSense. A policy
-that contradicts the network tab is a review problem and a legal one.
+That was no longer true: the application page loads GA4 (`G-L6WB5FHKPQ`) directly
+through `gtag.js` (no Google Tag Manager container is used), and the site carries
+AdSense. A policy that contradicts the network tab is a review problem and a legal one.
 
 The new policy:
 

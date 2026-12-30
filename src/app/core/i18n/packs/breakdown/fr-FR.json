@@ -1,0 +1,274 @@
+{
+  "pages": {
+    "breakdown": {
+      "eyebrow": "IA macro",
+      "title": "Décomposition et planning",
+      "subtitle": "Décomposez les objectifs en blocs d'action datés, réservez des sessions de concentration DeepWork et validez chaque dépendance hors ligne.",
+      "quickSubtitle": "Transformez chaque objectif en petites étapes claires et en temps de concentration protégé.",
+      "header": {
+        "goalPlans": "plans d’objectifs",
+        "focusBlocks": "blocs de concentration",
+        "protectedTime": "temps protégé",
+        "needAttention": "à surveiller",
+        "goals": "Objectifs"
+      },
+      "flow": {
+        "aria": "Étapes de planification des objectifs",
+        "goals": "Définir l’objectif",
+        "goalsHint": "Nommez le résultat et ses dates",
+        "breakdown": "Décomposer",
+        "breakdownHint": "Transformer l’objectif en petites étapes",
+        "schedule": "Protéger le temps de concentration",
+        "scheduleHint": "Placer ces étapes dans votre calendrier"
+      },
+      "legend": {
+        "aria": "Puces d'état de la décomposition",
+        "title": "Puces d'état",
+        "on-track": {
+          "label": "Dans les temps",
+          "description": "Actif dans ses dates et sans conflit de planning."
+        },
+        "at-risk": {
+          "label": "Chevauchement / À risque",
+          "description": "Une date enfant sort des limites du parent ou un chevauchement demande une décision."
+        },
+        "blocked": {
+          "label": "Conflit / Bloqué",
+          "description": "Une collision de session, une dépendance cassée, une plage invalide ou une date cible dépassée bloque la progression."
+        },
+        "scheduled": {
+          "label": "Planifié",
+          "description": "Daté et réservé dans le temps, à partir d’aujourd’hui ou plus tard."
+        },
+        "done": {
+          "label": "Terminé",
+          "description": "Bloc d’action ou jalon terminé."
+        }
+      },
+      "guide": {
+        "title": "Fonctionnement de la décomposition, de la planification et de la validation",
+        "meta": "Déterministe · hors ligne · blocs DeepWork sans collision",
+        "shortTitle": "Objectifs courts (15 jours ou moins)",
+        "shortBody": "contournent la couche de jalons. 1 à 7 jours deviennent des blocs d’action quotidiens ; 8 à 15 jours deviennent des blocs de 2 à 3 jours, répartis uniformément sur toute la période.",
+        "longTitle": "Objectifs plus longs",
+        "longBody": "conservent les jalons de premier niveau comme couche de résumé, chacun divisé en 1 à 3 sous-tâches liées par dépendances, dimensionnées pour tenir dans leur fenêtre.",
+        "scheduleTitle": "Planification",
+        "scheduleBody": "réserve une session DeepWork par élément actionnable dans ses propres dates, en contournant les blocs planifiés existants et toutes les autres sessions générées de tous les objectifs.",
+        "validationTitle": "Validation automatique (chevauchements de planning)",
+        "validationBody": "vérifie chaque enfant par rapport aux bornes début/fin du parent, l’ordre et les cycles des dépendances, les chevauchements de sessions entre tâches, les collisions avec les blocs DeepWork existants et les éléments sans créneau libre. Chaque problème porte une suggestion claire."
+      },
+      "daily": {
+        "eyebrow": "Rythme de planification quotidien · {date}",
+        "title": "Décomposition quotidienne des tâches",
+        "description": "Les objectifs macro du jour sont classés par la matrice de priorité, décomposés en incréments actionnables de 25 minutes et vérifiés pour les pauses obligatoires de 5 minutes.",
+        "quickTitle": "Étapes de concentration du jour",
+        "quickDescription": "Les tâches du jour, découpées en petites étapes que vous pouvez commencer maintenant.",
+        "count": "{count} étapes · {minutes}",
+        "emptyShort": "Aucune étape de concentration n’est encore prévue aujourd’hui.",
+        "estimated": "Estimé",
+        "actual": "Réel",
+        "buffers": "Tampons et pauses",
+        "progress": "Progression",
+        "chipsTitle": "Puces d’état Pomodoro",
+        "chipsAria": "Puces d’état Pomodoro",
+        "window": "Fenêtre de rythme {start}–{end}",
+        "empty": "Aucun objectif macro ouvert n’est planifié pour aujourd’hui. Ajoutez une tâche pour aujourd’hui ou planifiez un bloc d’objectif ci-dessus et il sera découpé en étapes de 25 minutes ici.",
+        "matrixAria": "Matrice de priorité quotidienne",
+        "matrixMeta": "{count, plural, one {# étape} other {# étapes}} · {minutes} · {done}/{total} terminées",
+        "validationTitle": "Validation automatique quotidienne",
+        "severity": {
+          "error": "Bloqué",
+          "warning": "Avertissement"
+        },
+        "suggestion": "Suggestion :",
+        "validationOk": "Validation automatique réussie : chaque étape dure 25 minutes ou moins, aucun run de concentration continu ne dépasse 50 minutes sans pause de 5 minutes, et les ID de dépendance parent-enfant sont résolus.",
+        "microTasks": "{count, plural, one {# micro-tâche} other {# micro-tâches}}",
+        "estimatedValue": "{minutes} estimé",
+        "actualValue": "{minutes} réel",
+        "buffersValue": "{minutes} tampons",
+        "step": {
+          "index": "Étape {number}/{count}",
+          "waitForPrevious": "Terminez l’étape précédente avant de commencer celle-ci.",
+          "sessionId": "ID de session",
+          "parentId": "ID parent",
+          "estimated": "Estimé",
+          "actual": "Réel",
+          "actualAria": "Minutes réelles pour {title}",
+          "minutes": "min",
+          "startMarker": "Marqueur de début",
+          "endMarker": "Marqueur de fin",
+          "buffer": "Tampon",
+          "mandatoryBreak": "Pause obligatoire de 5 min",
+          "dependsOn": "Dépend de",
+          "ready": "Aucune — prête à démarrer",
+          "startAria": "Démarrer {title}",
+          "start": "Démarrer l’étape",
+          "completeAria": "Terminer {title}",
+          "complete": "Terminer l’étape",
+          "completedEstimated": "Estimé {minutes} min",
+          "completedActual": "Réel {minutes} min",
+          "completedSession": "ID de session",
+          "completedParent": "ID parent",
+          "reopenAria": "Rouvrir {title}",
+          "reopen": "Rouvrir l’étape"
+        },
+        "chips": {
+          "TODO": {
+            "label": "À faire",
+            "description": "Non commencé — en attente de sélection."
+          },
+          "IN_PROGRESS": {
+            "label": "En cours",
+            "description": "Session de concentration active."
+          },
+          "COMPLETED": {
+            "label": "Terminé",
+            "description": "Terminé ; durée réelle enregistrée."
+          }
+        }
+      },
+      "picker": {
+        "label": "Choisir un objectif à décomposer",
+        "help": "Choisissez un objectif pour concentrer ses étapes ci-dessous, ou gardez Tous les objectifs pour la vue d’ensemble.",
+        "all": "Tous les objectifs (vue d’ensemble)"
+      },
+      "loading": "Construction de votre décomposition et vérification de chaque créneau…",
+      "empty": {
+        "title": "Aucun objectif à décomposer pour l’instant",
+        "body": "Extrayez des objectifs DeepWork de vos données sur la page Objectifs, ou écrivez-en un à la main. Dès qu’un objectif a des dates, Breakdown le transforme en blocs d’action planifiés et valide chaque dépendance et créneau DeepWork.",
+        "bodyShort": "Créez un objectif sur la page Objectifs, ajoutez ses petites étapes, puis revenez ici pour voir le plan.",
+        "action": "Ouvrir les objectifs"
+      },
+      "plan": {
+        "badges": {
+          "suggested": "Suggéré",
+          "extracted": "Extrait",
+          "manual": "Manuel",
+          "direct": "{days, plural, one {Direct · # jour} other {Direct · # jours}}",
+          "childGoal": "Sous-objectif"
+        },
+        "meta": {
+          "dates": "Dates",
+          "checkIn": "Rythme de suivi",
+          "partOf": "Fait partie de",
+          "startDate": "Date de début",
+          "endDate": "Date de fin",
+          "frequency": "Fréquence",
+          "breakdown": "Méthode de décomposition",
+          "parentId": "ID parent relationnel",
+          "topLevel": "Objectif de premier niveau"
+        },
+        "progress": "{done}/{total} blocs d’action terminés",
+        "progressMeta": "{sessions} blocs de concentration · {time} · {percent}%",
+        "progressAria": "Progression de la décomposition de {name}",
+        "rootsEmpty": "Corrigez les dates de début et de fin de l’objectif dans Objectifs pour générer sa décomposition.",
+        "noSteps": "Aucune petite étape pour l’instant. Ajoutez-les dans Objectifs, une par ligne, et ce plan se construira tout seul.",
+        "kind": {
+          "milestone": "Jalon",
+          "action": "Bloc d’action"
+        },
+        "childTasks": "{count, plural, one {# tâche enfant} other {# tâches enfants}}",
+        "noFreeSlot": "Aucun créneau libre",
+        "childActions": {
+          "reopenTaskAria": "Rouvrir la tâche : {name}",
+          "markDoneAria": "Marquer la tâche terminée : {name}",
+          "reopenTask": "Rouvrir la tâche",
+          "markDone": "Marquer terminé"
+        },
+        "milestoneActions": {
+          "reopenAria": "Rouvrir le jalon : {name}",
+          "markDoneAria": "Marquer le jalon terminé : {name}",
+          "reopen": "Rouvrir le jalon",
+          "markDone": "Terminer le jalon"
+        },
+        "actionActions": {
+          "reopenAria": "Rouvrir le bloc d’action : {name}",
+          "markDoneAria": "Marquer le bloc d’action terminé : {name}",
+          "reopen": "Rouvrir le bloc d’action",
+          "markDone": "Marquer terminé"
+        },
+        "validationLog": {
+          "title": "Journal de validation",
+          "meta": "{issues} · {sessions} blocs de concentration · {time}",
+          "ok": "Les dates enfants tiennent dans les bornes du parent, les dépendances s’exécutent dans l’ordre et aucune session DeepWork ne chevauche une autre tâche ou un bloc de concentration existant.",
+          "kind": {
+            "error": "Conflit",
+            "warning": "Chevauchement"
+          },
+          "suggestion": "Suggestion :"
+        },
+        "footer": {
+          "trackAria": "Suivre l’objectif : {name}",
+          "track": "Suivre l’objectif",
+          "previewNote": "Aperçu construit depuis vos signaux d’objectif extraits.",
+          "tracked": "Objectif suivi",
+          "editInGoals": "Modifier l’objectif et les étapes"
+        }
+      },
+      "fields": {
+        "when": "Quand :",
+        "scheduled": "Planifié :",
+        "after": "Après :",
+        "name": "Nom de la tâche",
+        "start": "Date de début",
+        "end": "Date de fin",
+        "frequency": "Fréquence",
+        "breakdown": "Méthode de décomposition",
+        "parentId": "ID parent relationnel",
+        "dependsOn": "Dépend de :",
+        "firstStep": "Aucune — ceci est la première étape"
+      },
+      "sessions": {
+        "title": "Blocs de concentration profonde planifiés",
+        "reserved": "{minutes} min réservées",
+        "noSlot": "Aucun créneau libre n’a été trouvé dans la fenêtre de cet élément. Libérez un bloc de concentration ou élargissez les dates pour le planifier."
+      },
+      "issuesBox": {
+        "title": "Règles de validation automatique (chevauchements de planning)",
+        "ok": "Dans les bornes du parent, les dépendances se terminent d’abord, et sa session n’a aucune collision.",
+        "kind": {
+          "error": "Conflit",
+          "warning": "Chevauchement"
+        },
+        "suggestion": "Suggestion :"
+      },
+      "notices": {
+        "tracking": "Objectif suivi : {name}",
+        "markedDone": "{count, plural, one {# bloc d’action marqué terminé.} other {# blocs d’action marqués terminés.}}",
+        "reopened": "{count, plural, one {# bloc d’action rouvert.} other {# blocs d’action rouverts.}}",
+        "cannotStart": "Impossible de démarrer « {title} » : {reason} {suggestion}",
+        "started": "Démarré : {title}",
+        "cannotComplete": "Impossible de terminer « {title} » : {reason} {suggestion}",
+        "completed": "Terminé : {title} · {actual} min réelles.",
+        "reopenedStep": "Rouvert : {title}",
+        "logged": "{minutes} min réelles enregistrées pour {title}.",
+        "dependencyFailed": "la vérification parent/dépendance a échoué."
+      },
+      "issues": {
+        "conflicts": "{count, plural, one {# conflit} other {# conflits}}",
+        "overlapWarnings": "{count, plural, one {# avertissement de chevauchement} other {# avertissements de chevauchement}}",
+        "none": "Aucun conflit",
+        "blocking": "{count, plural, one {# problème bloquant} other {# problèmes bloquants}}",
+        "warnings": "{count, plural, one {# avertissement} other {# avertissements}}"
+      },
+      "unscheduled": "Non planifié",
+      "breakdownLabels": {
+        "time-boxed-sprints": "Sprints chronométrés",
+        "milestone-based": "Basé sur les jalons",
+        "dependency-driven": "Guidé par les dépendances",
+        "checklist": "Liste séquentielle",
+        "direct-daily-blocks": "Blocs d’action quotidiens directs",
+        "direct-multiday-blocks": "Blocs d’action multi-jours directs"
+      },
+      "frequency": {
+        "oneTime": "Unique",
+        "daily": "Quotidienne",
+        "dailyEvery": "Quotidienne · tous les {count} jours",
+        "weekly": "Hebdomadaire",
+        "everyWeeks": "Toutes les {count} semaines",
+        "custom": "Personnalisée",
+        "customEvery": "Personnalisée · tous les {count} cycles"
+      }
+    }
+  }
+}

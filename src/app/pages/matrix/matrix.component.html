@@ -1,0 +1,814 @@
+<app-page-header
+  [eyebrow]="'pages.matrix.eyebrow' | t"
+  [title]="'pages.matrix.title' | t"
+  [subtitle]="'pages.matrix.subtitle' | t"
+>
+  <div class="header-actions">
+    @if (totalTodayTasks() > 0) {
+      <div class="progress-pill" [appTooltip]="'pages.matrix.progress.tooltip' | t">
+        <span class="progress-value">{{ assignedCount() }}/{{ totalTodayTasks() }}</span>
+        <span class="progress-label">{{ 'pages.matrix.progress.prioritized' | t }}</span>
+      </div>
+    }
+    <button
+      class="guide-toggle"
+      type="button"
+      (click)="focusFirst()"
+      [disabled]="!nextFocusTask()"
+      [appTooltip]="'pages.matrix.focusFirst.tooltip' | t"
+    >
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path
+          d="M7 4.6v14.8a1 1 0 0 0 1.54.84l11.2-7.4a1 1 0 0 0 0-1.68L8.54 3.76A1 1 0 0 0 7 4.6Z"
+        />
+      </svg>
+      {{ 'pages.matrix.focusFirst.label' | t }}
+    </button>
+    <button
+      class="guide-toggle"
+      type="button"
+      (click)="addTask('urgent-important')"
+      [appTooltip]="'pages.matrix.addTask.tooltip' | t"
+    >
+      <svg
+        width="12"
+        height="12"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        aria-hidden="true"
+      >
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </svg>
+      {{ 'pages.matrix.addTask.label' | t }}
+    </button>
+    <button
+      class="guide-toggle"
+      type="button"
+      (click)="guideOpen.set(!guideOpen())"
+      [attr.aria-expanded]="guideOpen()"
+    >
+      {{ (guideOpen() ? 'pages.matrix.guide.hide' : 'pages.matrix.guide.show') | t }}
+    </button>
+    <a
+      class="guide-toggle"
+      routerLink="/calendar"
+      [appTooltip]="'pages.matrix.calendar.tooltip' | t"
+    >
+      {{ 'pages.matrix.calendar.open' | t }}
+    </a>
+  </div>
+</app-page-header>
+
+@if (guideOpen()) {
+  <div class="guide-panel animate-fade-in">
+    <div class="guide-item">
+      <span class="guide-dot" style="background: var(--quadrant-q1-color)"></span>
+      <div>
+        <strong>{{ 'common.quadrants.urgentImportant.label' | t }}</strong>
+        {{ 'pages.matrix.guide.doFirstTail' | t }}
+      </div>
+    </div>
+    <div class="guide-item">
+      <span class="guide-dot" style="background: var(--quadrant-q2-color)"></span>
+      <div>
+        <strong>{{ 'common.quadrants.important.label' | t }}</strong>
+        {{ 'pages.matrix.guide.scheduleTail' | t }}
+      </div>
+    </div>
+    <div class="guide-item">
+      <span class="guide-dot" style="background: var(--quadrant-q3-color)"></span>
+      <div>
+        <strong>{{ 'common.quadrants.urgent.label' | t }}</strong>
+        {{ 'pages.matrix.guide.delegateTail' | t }}
+      </div>
+    </div>
+    <div class="guide-item">
+      <span class="guide-dot" style="background: var(--quadrant-q4-color)"></span>
+      <div>
+        <strong>{{ 'common.quadrants.neither.label' | t }}</strong>
+        {{ 'pages.matrix.guide.eliminateTail' | t }}
+      </div>
+    </div>
+    <p class="guide-hint" [innerHTML]="'pages.matrix.guide.hint' | t"></p>
+  </div>
+}
+
+@if (totalOverallTasks() === 0) {
+  <div class="empty-state animate-fade-in">
+    <div class="empty-icon">🗂️</div>
+    <h3>{{ 'pages.matrix.empty.title' | t }}</h3>
+    <p>{{ 'pages.matrix.empty.body' | t }}</p>
+    <a class="empty-cta" routerLink="/tasks">{{ 'pages.matrix.empty.cta' | t }}</a>
+  </div>
+} @else {
+  <div
+    #wrapper
+    class="matrix-wrapper"
+    [class.resizing]="resizing()"
+    [style.--pane-width]="effectivePaneWidth() + 'px'"
+  >
+    @if (allCollapsed()) {
+      <!-- Folding all four used to leave the grid with four 'auto' strips in
+           a box that still had a full board height to give away, so the grid
+           stretched them into four tall empty boxes. The all-folded state is
+           its own view instead: a summary of every quadrant, and one click
+           to open any of them (or all of them) again. -->
+      <section class="folded-board" aria-labelledby="folded-board-title">
+        <div class="folded-inner">
+          <header class="folded-head">
+            <div>
+              <p class="folded-kicker">{{ 'pages.matrix.folded.kicker' | t }}</p>
+              <h2 class="folded-title" id="folded-board-title">
+                {{ 'pages.matrix.folded.title' | t }}
+              </h2>
+              <p class="folded-sub">{{ foldedSummary() }}</p>
+            </div>
+            <button
+              class="folded-expand-all"
+              type="button"
+              [attr.aria-label]="'pages.matrix.folded.openAllAria' | t"
+              (click)="openAllQuadrants()"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                aria-hidden="true"
+              >
+                <polyline points="7,8 12,3 17,8" />
+                <polyline points="7,16 12,21 17,16" />
+                <line x1="12" y1="3" x2="12" y2="21" />
+              </svg>
+              {{ 'pages.matrix.folded.openAll' | t }}
+            </button>
+          </header>
+
+          <div class="folded-grid">
+            @for (tile of foldedTiles(); track tile.id) {
+              <button
+                class="folded-tile"
+                type="button"
+                [class]="tile.id"
+                [attr.aria-label]="foldedTileLabel(tile)"
+                (click)="openQuadrant(tile.id)"
+              >
+                <span class="folded-tile-head">
+                  <span class="quadrant-dot" [style.background]="tile.color"></span>
+                  <span class="folded-tile-title">{{ tile.label }}</span>
+                  <span class="folded-tile-count">{{ tile.tasks.length }}</span>
+                  <svg
+                    class="folded-tile-open"
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    aria-hidden="true"
+                  >
+                    <polyline points="9,6 15,12 9,18" />
+                  </svg>
+                </span>
+                <span class="folded-tile-desc">{{ tile.desc }}</span>
+                <span class="folded-preview">
+                  @for (task of tile.preview; track task.id) {
+                    <span class="folded-preview-task" [class]="'status-' + task.status">
+                      <span class="folded-preview-dot"></span>
+                      <span class="folded-preview-title">{{ task.title }}</span>
+                    </span>
+                  } @empty {
+                    <span class="folded-preview-empty">{{
+                      'pages.matrix.folded.noTasks' | t
+                    }}</span>
+                  }
+                </span>
+                @if (tile.more > 0) {
+                  <span class="folded-preview-more">{{
+                    'pages.matrix.folded.more' | t: { count: tile.more }
+                  }}</span>
+                }
+              </button>
+            }
+          </div>
+
+          <p class="folded-hint" [innerHTML]="'pages.matrix.folded.hint' | t"></p>
+        </div>
+      </section>
+    } @else {
+      <div
+        #grid
+        class="matrix-grid"
+        [class.resizing]="resizingAxis() !== null"
+        [style.grid-template-columns]="layout().columns"
+        [style.grid-template-rows]="layout().rows"
+      >
+        @for (q of quadrants; track q.id) {
+          <div
+            class="quadrant"
+            [class]="q.id"
+            [class.is-collapsed]="isQuadrantCollapsed(q.id)"
+            [class.is-maximized]="maximizedId() === q.id"
+            [style.grid-column]="placement(q.id).column"
+            [style.grid-row]="placement(q.id).row"
+          >
+            @if (isQuadrantCollapsed(q.id)) {
+              <!-- A collapsed quadrant is a strip, not a shrunken box: it is
+                 one line tall and the space it gave up went to the quadrants
+                 that are still open. See buildBoardLayout. -->
+              <div class="quadrant-header quadrant-strip">
+                <span class="quadrant-dot" [style.background]="q.color"></span>
+                <h3>{{ q.label }}</h3>
+                <span class="quadrant-count">{{ getQuadrantTasks(q.id).length }}</span>
+                <span class="strip-hint">{{ q.desc }}</span>
+                <button
+                  class="collapse-btn"
+                  type="button"
+                  (click)="expandQuadrant(q.id)"
+                  aria-expanded="false"
+                  [attr.aria-label]="'pages.matrix.quadrants.expand' | t: { label: q.label }"
+                  [appTooltip]="'pages.matrix.quadrants.expand' | t: { label: q.label }"
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                  >
+                    <polyline points="6,9 12,15 18,9" />
+                  </svg>
+                </button>
+              </div>
+            } @else {
+              <div class="quadrant-header">
+                <span class="quadrant-dot" [style.background]="q.color"></span>
+                <h3>{{ q.label }}</h3>
+                <span class="quadrant-count">{{ getQuadrantTasks(q.id).length }}</span>
+                <button
+                  class="collapse-btn add-task-btn"
+                  type="button"
+                  (click)="addTask(q.id)"
+                  [attr.aria-label]="'pages.matrix.quadrants.addTask' | t: { label: q.label }"
+                  [appTooltip]="'pages.matrix.quadrants.addTask' | t: { label: q.label }"
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                  >
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                </button>
+                <!-- Maximise is a shortcut for "collapse the other three":
+                   it is what the drag handles can also do, in one click. -->
+                <button
+                  class="collapse-btn"
+                  type="button"
+                  (click)="toggleMaximized(q.id)"
+                  [attr.aria-label]="
+                    maximizedId() === q.id
+                      ? ('pages.matrix.quadrants.restore' | t)
+                      : ('pages.matrix.quadrants.maximize' | t: { label: q.label })
+                  "
+                  [appTooltip]="
+                    maximizedId() === q.id
+                      ? ('pages.matrix.quadrants.restoreTooltip' | t)
+                      : ('pages.matrix.quadrants.maximizeTooltip' | t: { label: q.label })
+                  "
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                  >
+                    @if (maximizedId() === q.id) {
+                      <polyline points="4,14 10,14 10,20" />
+                      <polyline points="20,10 14,10 14,4" />
+                      <line x1="14" y1="10" x2="21" y2="3" />
+                      <line x1="3" y1="21" x2="10" y2="14" />
+                    } @else {
+                      <polyline points="15,3 21,3 21,9" />
+                      <polyline points="9,21 3,21 3,15" />
+                      <line x1="21" y1="3" x2="14" y2="10" />
+                      <line x1="3" y1="21" x2="10" y2="14" />
+                    }
+                  </svg>
+                </button>
+                <button
+                  class="collapse-btn"
+                  type="button"
+                  (click)="toggleQuadrant(q.id)"
+                  aria-expanded="true"
+                  [attr.aria-label]="'pages.matrix.quadrants.collapse' | t: { label: q.label }"
+                  [appTooltip]="'pages.matrix.quadrants.collapse' | t: { label: q.label }"
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                  >
+                    <polyline points="18,15 12,9 6,15" />
+                  </svg>
+                </button>
+              </div>
+              <p class="quadrant-desc">{{ q.desc }}</p>
+              <div
+                class="task-drop-zone"
+                cdkDropList
+                [cdkDropListData]="dropListData(q.id)"
+                [id]="q.id"
+                [cdkDropListConnectedTo]="allIds"
+                (cdkDropListDropped)="onDrop($event)"
+              >
+                @for (task of getQuadrantTasks(q.id); track task.id) {
+                  <div
+                    class="matrix-card"
+                    [class.status-todo]="task.status === 'todo'"
+                    [class.status-in-progress]="task.status === 'in-progress'"
+                    [class.status-done]="task.status === 'done'"
+                    cdkDrag
+                    [cdkDragData]="task"
+                    tabindex="0"
+                    [attr.aria-label]="cardLabel(task)"
+                    (keydown)="onCardKeydown(task, $event)"
+                    (contextmenu)="openContextMenu(task, $event)"
+                  >
+                    <div
+                      class="status-switch"
+                      role="group"
+                      [attr.aria-label]="'pages.matrix.card.statusFor' | t: { title: task.title }"
+                      (pointerdown)="$event.stopPropagation()"
+                      (mousedown)="$event.stopPropagation()"
+                      (keydown)="$event.stopPropagation()"
+                    >
+                      @for (option of statusOptions; track option.status) {
+                        <button
+                          type="button"
+                          class="status-segment"
+                          [attr.data-status]="option.status"
+                          [class.active]="task.status === option.status"
+                          [attr.aria-pressed]="task.status === option.status"
+                          [appTooltip]="option.tooltip"
+                          (click)="setCardStatus(task, option.status)"
+                        >
+                          {{ option.shortLabel }}
+                        </button>
+                      }
+                    </div>
+                    <div class="card-body">
+                      <span class="card-title" [appTooltip]="cardTooltip(task)">{{
+                        task.title
+                      }}</span>
+                      @if (task.deadline) {
+                        <span class="card-deadline">{{
+                          'pages.matrix.card.due' | t: { deadline: formatDeadline(task.deadline) }
+                        }}</span>
+                      }
+                    </div>
+                    <span
+                      class="card-priority"
+                      [style.background]="'var(--priority-p' + task.priority + '-color)'"
+                      [appTooltip]="'pages.matrix.card.priority' | t: { priority: task.priority }"
+                    ></span>
+                    @if (canStartFocus(task)) {
+                      <button
+                        class="card-focus"
+                        type="button"
+                        [attr.aria-label]="'pages.matrix.card.focusAria' | t: { title: task.title }"
+                        [appTooltip]="'pages.matrix.card.focusTooltip' | t"
+                        (pointerdown)="$event.stopPropagation()"
+                        (mousedown)="$event.stopPropagation()"
+                        (click)="startFocus(task, $event)"
+                      >
+                        <svg
+                          width="13"
+                          height="13"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                        >
+                          <circle cx="12" cy="12" r="9" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      </button>
+                    }
+                    <button
+                      class="card-edit"
+                      type="button"
+                      [attr.aria-label]="'pages.matrix.card.editAria' | t: { title: task.title }"
+                      [appTooltip]="'pages.matrix.card.editTooltip' | t"
+                      (pointerdown)="$event.stopPropagation()"
+                      (mousedown)="$event.stopPropagation()"
+                      (click)="editTask(task, $event)"
+                    >
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                      </svg>
+                    </button>
+                  </div>
+                }
+                @if (getQuadrantTasks(q.id).length === 0) {
+                  <div class="empty-hint">{{ 'pages.matrix.card.emptyDrop' | t }}</div>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <!-- The board's own dividers. They are grid items in the tracks the
+           layout reserved for them, which is what makes the drag land where
+           the divider is drawn rather than a few pixels beside it. -->
+        @if (layout().columnSplitter; as splitter) {
+          <div
+            class="board-splitter vertical"
+            role="separator"
+            aria-orientation="vertical"
+            [attr.aria-label]="'pages.matrix.splitters.resizeQuadrantsAria' | t"
+            tabindex="0"
+            [appTooltip]="'pages.matrix.splitters.resizeQuadrantsTooltip' | t"
+            [style.grid-column]="splitter.column"
+            [style.grid-row]="splitter.row"
+            (pointerdown)="onColumnSplitterDown($event)"
+            (pointermove)="onColumnSplitterMove($event)"
+            (pointerup)="onColumnSplitterUp($event)"
+            (pointercancel)="onColumnSplitterUp($event)"
+            (dblclick)="evenColumns()"
+            (keydown)="onColumnSplitterKeydown($event)"
+          >
+            <span class="splitter-grip"></span>
+          </div>
+        }
+        @if (layout().rowSplitter; as row) {
+          <div
+            class="board-splitter horizontal"
+            role="separator"
+            aria-orientation="horizontal"
+            [attr.aria-label]="'pages.matrix.splitters.resizeRowsAria' | t"
+            tabindex="0"
+            [appTooltip]="'pages.matrix.splitters.resizeQuadrantsTooltip' | t"
+            [style.grid-row]="row"
+            style="grid-column: 1 / -1"
+            (pointerdown)="onRowSplitterDown($event)"
+            (pointermove)="onRowSplitterMove($event)"
+            (pointerup)="onRowSplitterUp($event)"
+            (pointercancel)="onRowSplitterUp($event)"
+            (dblclick)="evenRows()"
+            (keydown)="onRowSplitterKeydown($event)"
+          >
+            <span class="splitter-grip"></span>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Divider: drag to resize the task list -->
+    @if (!paneCollapsed()) {
+      <div
+        class="pane-splitter"
+        role="separator"
+        aria-orientation="vertical"
+        [attr.aria-label]="'pages.matrix.splitters.resizeListAria' | t"
+        [attr.aria-valuenow]="paneWidth()"
+        [attr.aria-valuemin]="minPaneWidth"
+        [attr.aria-valuemax]="maxPaneWidth()"
+        tabindex="0"
+        [appTooltip]="'pages.matrix.splitters.resizeListTooltip' | t"
+        (pointerdown)="onSplitterPointerDown($event)"
+        (pointermove)="onSplitterPointerMove($event)"
+        (pointerup)="onSplitterPointerUp($event)"
+        (pointercancel)="onSplitterPointerUp($event)"
+        (dblclick)="resetPaneWidth()"
+        (keydown)="onSplitterKeydown($event)"
+      >
+        <span class="splitter-grip"></span>
+      </div>
+    }
+
+    <!-- Unassigned sidebar -->
+    <div class="unassigned-panel" [class.is-collapsed]="paneCollapsed()">
+      <div class="panel-title">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <rect x="3" y="3" width="7" height="7" />
+          <rect x="14" y="3" width="7" height="7" />
+          <rect x="3" y="14" width="7" height="7" />
+          <rect x="14" y="14" width="7" height="7" />
+        </svg>
+        @if (!paneCollapsed()) {
+          {{ 'pages.matrix.unassigned.title' | t }}
+          <span class="unassigned-count">{{ taskService.getUnassignedTasks().length }}</span>
+          <button
+            class="collapse-btn add-task-btn"
+            type="button"
+            (click)="addTask(null)"
+            [attr.aria-label]="'pages.matrix.unassigned.addAria' | t"
+            [appTooltip]="'pages.matrix.unassigned.addTooltip' | t"
+          >
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+            >
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+          </button>
+        }
+        <button
+          class="collapse-btn"
+          type="button"
+          (click)="togglePane()"
+          [attr.aria-expanded]="!paneCollapsed()"
+          [appTooltip]="
+            (paneCollapsed()
+              ? 'pages.matrix.unassigned.expandList'
+              : 'pages.matrix.unassigned.collapseList'
+            ) | t
+          "
+        >
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            @if (paneCollapsed()) {
+              <polyline points="15,18 9,12 15,6" />
+            } @else {
+              <polyline points="9,6 15,12 9,18" />
+            }
+          </svg>
+        </button>
+      </div>
+      <div
+        class="unassigned-list"
+        [class.is-collapsed]="paneCollapsed()"
+        cdkDropList
+        id="unassigned"
+        [cdkDropListData]="dropListData(null)"
+        [cdkDropListConnectedTo]="allIds"
+        (cdkDropListDropped)="onDrop($event)"
+      >
+        @if (paneCollapsed()) {
+          <span class="rail-count">{{ taskService.getUnassignedTasks().length }}</span>
+          <span class="rail-label">{{ 'pages.matrix.unassigned.dropHere' | t }}</span>
+        } @else {
+          @for (task of taskService.getUnassignedTasks(); track task.id) {
+            <div
+              class="matrix-card"
+              [class.status-todo]="task.status === 'todo'"
+              [class.status-in-progress]="task.status === 'in-progress'"
+              [class.status-done]="task.status === 'done'"
+              cdkDrag
+              [cdkDragData]="task"
+              tabindex="0"
+              [attr.aria-label]="cardLabel(task)"
+              (keydown)="onCardKeydown(task, $event)"
+              (contextmenu)="openContextMenu(task, $event)"
+            >
+              <div
+                class="status-switch"
+                role="group"
+                [attr.aria-label]="'pages.matrix.card.statusFor' | t: { title: task.title }"
+                (pointerdown)="$event.stopPropagation()"
+                (mousedown)="$event.stopPropagation()"
+                (keydown)="$event.stopPropagation()"
+              >
+                @for (option of statusOptions; track option.status) {
+                  <button
+                    type="button"
+                    class="status-segment"
+                    [attr.data-status]="option.status"
+                    [class.active]="task.status === option.status"
+                    [attr.aria-pressed]="task.status === option.status"
+                    [appTooltip]="option.tooltip"
+                    (click)="setCardStatus(task, option.status)"
+                  >
+                    {{ option.shortLabel }}
+                  </button>
+                }
+              </div>
+              <div class="card-body">
+                <span class="card-title" [appTooltip]="cardTooltip(task)">{{ task.title }}</span>
+                @if (task.deadline) {
+                  <span class="card-deadline">{{
+                    'pages.matrix.card.due' | t: { deadline: formatDeadline(task.deadline) }
+                  }}</span>
+                }
+              </div>
+              <span
+                class="card-priority"
+                [style.background]="'var(--priority-p' + task.priority + '-color)'"
+                [appTooltip]="'pages.matrix.card.priority' | t: { priority: task.priority }"
+              ></span>
+              @if (canStartFocus(task)) {
+                <button
+                  class="card-focus"
+                  type="button"
+                  [attr.aria-label]="'pages.matrix.card.focusAria' | t: { title: task.title }"
+                  [appTooltip]="'pages.matrix.card.focusTooltip' | t"
+                  (pointerdown)="$event.stopPropagation()"
+                  (mousedown)="$event.stopPropagation()"
+                  (click)="startFocus(task, $event)"
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              }
+              <button
+                class="card-edit"
+                type="button"
+                [attr.aria-label]="'pages.matrix.card.editAria' | t: { title: task.title }"
+                [appTooltip]="'pages.matrix.card.editTooltip' | t"
+                (pointerdown)="$event.stopPropagation()"
+                (mousedown)="$event.stopPropagation()"
+                (click)="editTask(task, $event)"
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+              </button>
+            </div>
+          }
+          @if (taskService.getUnassignedTasks().length === 0) {
+            <p class="empty-text">{{ 'pages.matrix.unassigned.allAssigned' | t }}</p>
+          }
+        }
+      </div>
+    </div>
+  </div>
+}
+
+@if (contextMenu(); as menu) {
+  <div
+    #contextMenu
+    class="matrix-menu"
+    role="menu"
+    tabindex="-1"
+    [attr.aria-label]="'pages.matrix.menu.actionsFor' | t: { title: menu.task.title }"
+    [style.left.px]="menu.x"
+    [style.top.px]="menu.y"
+    (click)="$event.stopPropagation()"
+    (contextmenu)="$event.preventDefault(); $event.stopPropagation()"
+    (keydown.escape)="closeContextMenu()"
+  >
+    <div class="menu-header">
+      <span class="menu-title">{{ menu.task.title }}</span>
+      <span class="menu-subtitle">{{ taskContextLabel(menu.task) }}</span>
+    </div>
+
+    <div class="menu-section">
+      <button
+        class="menu-option"
+        type="button"
+        role="menuitem"
+        (click)="editTaskFromMenu(menu.task)"
+      >
+        <span class="menu-dot edit"></span>
+        <span class="menu-option-label">{{ 'pages.matrix.menu.editTask' | t }}</span>
+        <span class="menu-option-desc">{{ 'pages.matrix.menu.editTaskDesc' | t }}</span>
+      </button>
+      @if (canStartFocus(menu.task)) {
+        <button
+          class="menu-option"
+          type="button"
+          role="menuitem"
+          (click)="startFocusFromMenu(menu.task)"
+        >
+          <span class="menu-dot focus"></span>
+          <span class="menu-option-label">{{ 'pages.matrix.menu.startFocus' | t }}</span>
+          <span class="menu-option-desc">{{ 'pages.matrix.menu.startFocusDesc' | t }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="menu-section">
+      <span class="menu-section-title">{{ 'pages.matrix.menu.moveToQuadrant' | t }}</span>
+      @for (q of quadrants; track q.id) {
+        <button
+          class="menu-option"
+          type="button"
+          role="menuitemradio"
+          [attr.aria-checked]="menu.task.quadrant === q.id"
+          [class.is-current]="menu.task.quadrant === q.id"
+          (click)="moveFromMenu(menu.task, q.id)"
+        >
+          <span class="menu-dot" [style.background]="q.color"></span>
+          <span class="menu-option-label">{{ q.label }}</span>
+          <span class="menu-option-desc">{{ q.desc }}</span>
+          @if (menu.task.quadrant === q.id) {
+            <svg
+              class="menu-check"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+            >
+              <polyline points="20,6 9,17 4,12" />
+            </svg>
+          }
+        </button>
+      }
+      @if (menu.task.quadrant) {
+        <button
+          class="menu-option"
+          type="button"
+          role="menuitemradio"
+          aria-checked="false"
+          (click)="moveFromMenu(menu.task, null)"
+        >
+          <span class="menu-dot unassigned"></span>
+          <span class="menu-option-label">{{ 'pages.matrix.menu.unassigned' | t }}</span>
+          <span class="menu-option-desc">{{ 'pages.matrix.menu.backToTaskList' | t }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="menu-section">
+      <span class="menu-section-title">{{ 'pages.matrix.menu.status' | t }}</span>
+      @for (option of statusOptions; track option.status) {
+        <button
+          class="menu-option"
+          type="button"
+          role="menuitemradio"
+          [attr.aria-checked]="menu.task.status === option.status"
+          [class.is-current]="menu.task.status === option.status"
+          (click)="setStatusFromMenu(menu.task, option.status)"
+        >
+          <span class="menu-dot" [style.background]="option.color"></span>
+          <span class="menu-option-label">{{ option.label }}</span>
+          <span class="menu-option-desc">{{ option.hint }}</span>
+          @if (menu.task.status === option.status) {
+            <svg
+              class="menu-check"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+            >
+              <polyline points="20,6 9,17 4,12" />
+            </svg>
+          }
+        </button>
+      }
+    </div>
+  </div>
+}

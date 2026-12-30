@@ -2,7 +2,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { signal, WritableSignal } from '@angular/core';
 import { MovementReminderService } from '../../src/app/core/services/movement-reminder.service';
-import { NotificationService } from '../../src/app/core/services/notification.service';
+import {
+  NotificationService,
+  type NotificationOptions,
+} from '../../src/app/core/services/notification.service';
 import { AttentionService } from '../../src/app/core/services/attention.service';
 import { SettingsService } from '../../src/app/core/services/settings.service';
 import { UiService } from '../../src/app/core/services/ui.service';
@@ -27,7 +30,7 @@ describe('MovementReminderService', () => {
   let quoteCursor = 0;
 
   const notifications = {
-    announce: vi.fn(async () => true),
+    announce: vi.fn(async (_title: string, _body: string, _options: NotificationOptions) => true),
     nextQuote: vi.fn(() => `move line ${(quoteCursor += 1)}`),
     chime: vi.fn(),
     init: vi.fn(),

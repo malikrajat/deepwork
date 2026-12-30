@@ -1,0 +1,56 @@
+<div class="page-header animate-fade-in">
+  <a class="back-link" routerLink="/about">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <line x1="19" y1="12" x2="5" y2="12" />
+      <polyline points="12,19 5,12 12,5" />
+    </svg>
+    {{ 'pages.legal.back' | t }}
+  </a>
+  <h1 class="gradient-text page-title">{{ document().title }}</h1>
+  <p class="page-subtitle">{{ document().subtitle }}</p>
+  <p class="updated">{{ 'pages.legal.updated' | t: { date: document().updated } }}</p>
+</div>
+
+<article class="legal-card animate-fade-in-delay-1">
+  @for (section of document().sections; track section.heading) {
+    <section class="legal-section">
+      <h2>{{ section.heading }}</h2>
+      @for (paragraph of section.paragraphs; track paragraph) {
+        <p>{{ paragraph }}</p>
+      }
+      @if (section.bullets?.length) {
+        <ul>
+          @for (bullet of section.bullets; track bullet) {
+            <li>{{ bullet }}</li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  <footer class="legal-footer">
+    <p>
+      {{ 'pages.legal.questionsBefore' | t
+      }}<a class="inline-link" [href]="mailto">{{ contactEmail }}</a
+      >{{ 'pages.legal.questionsAfter' | t }}
+    </p>
+    <nav class="legal-nav" [attr.aria-label]="i18n.t('pages.legal.navAria')">
+      <a routerLink="/privacy" [class.current]="document().id === 'privacy'">{{
+        'pages.legal.privacy' | t
+      }}</a>
+      <a routerLink="/terms" [class.current]="document().id === 'terms'">{{
+        'pages.legal.terms' | t
+      }}</a>
+      <a routerLink="/contact">{{ 'pages.legal.contact' | t }}</a>
+    </nav>
+  </footer>
+</article>

@@ -1,7 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
 import { computed, signal } from '@angular/core';
 import { MiniWidgetComponent } from '../../src/app/shared/components/mini-widget/mini-widget.component';
 import { NotificationService } from '../../src/app/core/services/notification.service';
@@ -9,6 +7,7 @@ import { TimerService } from '../../src/app/core/services/timer.service';
 import { UiService } from '../../src/app/core/services/ui.service';
 import { TimerType } from '../../src/app/core/models/session.model';
 import { ALERT_COLOURS } from '../../src/app/core/constants/alert.constants';
+import { readComponent } from './component-source.helper';
 
 const SESSION_SECONDS = 25 * 60;
 
@@ -63,10 +62,8 @@ const makeMockNotifications = () => {
   };
 };
 
-const SOURCE = resolve(
-  __dirname,
-  '../../src/app/shared/components/mini-widget/mini-widget.component.ts',
-);
+const SOURCE = () =>
+  readComponent('src/app/shared/components/mini-widget/mini-widget.component.ts');
 
 /**
  * The widget is the only thing on screen while the window is shrunk, so its two
@@ -306,7 +303,7 @@ describe('MiniWidgetComponent', () => {
 });
 
 describe('MiniWidgetComponent (template affordances)', () => {
-  const src = readFileSync(SOURCE, 'utf8');
+  const src = SOURCE();
 
   it('draws a gradient countdown ring around the running time', () => {
     expect(src).toContain('ring-track');

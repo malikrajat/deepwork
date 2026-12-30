@@ -135,6 +135,50 @@ export class TimerService implements OnDestroy {
     this.watchDay();
   }
 
+  /**
+   * Re-reads the persisted timer state after a backup restore.
+   *
+   * Any running interval belongs to the data that was just replaced, so it is
+   * stopped first; a restored running session is presented like an interrupted
+   * one from startup (countdown adjusted to now, waiting for the user to resume)
+   * and the next periodic persist cannot overwrite the imported row with stale
+   * in-memory state.
+   */
+  async reloadFromDb(): Promise<void> {
+    if (!this._initialized) {
+      await this.init();
+      return;
+    }
+    this.stopInterval();
+    this.isRunning.set(false);
+    this.activeStartedAt.set(null);
+    this.startedAt = null;
+    this.hasInterruptedSession.set(false);
+    this.currentTaskTitle = null;
+
+    const today = localDayKey(new Date());
+    this.day = today;
+    const saved = await this.db.getTimerState();
+    if (!saved || !saved.lastActiveDate || saved.lastActiveDate !== today) {
+      this.beginFreshDay();
+      void this.persistState();
+      return;
+    }
+
+    this.timerType.set(saved.type);
+    this.sessionCount.set(saved.sessionCount);
+    this.currentTaskId.set(saved.taskId);
+    if (saved.isRunning && saved.startedAt) {
+      const elapsed = Math.floor((Date.now() - new Date(saved.startedAt).getTime()) / 1000);
+      this.remainingSeconds.set(Math.max(0, saved.remainingSeconds - elapsed));
+      this.activeStartedAt.set(saved.startedAt);
+      this.startedAt = saved.startedAt;
+      this.hasInterruptedSession.set(true);
+    } else {
+      this.remainingSeconds.set(saved.remainingSeconds || this.getDurationForType(saved.type));
+    }
+  }
+
   onComplete(callback: ((completedType: TimerType) => void) | null): void {
     this.onCompleteCallback = callback;
   }

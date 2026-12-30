@@ -80,10 +80,14 @@ test.describe('Task CRUD', () => {
 
     // The search field and the sort dropdown are the same control height, and
     // a one-line card stays compact instead of reserving empty vertical space.
-    const searchHeight = await page.locator('.search-box').evaluate(el => el.getBoundingClientRect().height);
-    const sortHeight = await page.locator('.sort-control select').evaluate(el => el.getBoundingClientRect().height);
+    const searchHeight = await page
+      .locator('.search-box')
+      .evaluate((el) => el.getBoundingClientRect().height);
+    const sortHeight = await page
+      .locator('.sort-control select')
+      .evaluate((el) => el.getBoundingClientRect().height);
     expect(Math.abs(searchHeight - sortHeight)).toBeLessThanOrEqual(1);
-    const cardHeight = await taskCard.evaluate(el => el.getBoundingClientRect().height);
+    const cardHeight = await taskCard.evaluate((el) => el.getBoundingClientRect().height);
     expect(cardHeight).toBeLessThanOrEqual(60);
 
     // Search for a known non-matching string

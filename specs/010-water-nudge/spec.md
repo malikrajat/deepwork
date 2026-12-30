@@ -92,9 +92,10 @@ on the Dashboard — with these amendments:
   line does not come back every hour; `quoteFor` is pure and total (an
   unreadable index falls back to the first line).
 - **AC-7** Turning the reminder off takes back a card that is still on screen.
-- **AC-8** While the card is up, the window is restored from the mini widget and
-  raised (`UiService.surfaceForNudge`), without taking focus; when it is
-  answered the user's own always-on-top preference is reapplied.
+- **AC-8** While the card is up, the window is left exactly where the user put
+  it. A minimised or background app is never restored, focused, expanded from
+  the widget or forced always-on-top by a reminder; the desktop notification is
+  the non-blocking surface.
 - **AC-9** `WATER_INTERVAL_OPTIONS` offers cadences **below** 30 minutes (15, 20,
   25) and above 120 (180); `WATER_AMOUNT_OPTIONS` offers a 30 ml mouthful, a run
   of small steps a glass actually holds (50, 70, 90), and a 1000 ml bottle — a
@@ -110,8 +111,8 @@ on the Dashboard — with these amendments:
   forward; **Yes** logs one drink at the configured size, **Not now** logs
   nothing, and either answer withdraws the notification and restarts the cadence
   from that moment. If the post cannot actually carry the answers (an old shell,
-  a refused toast), the full window is brought up with the card rather than
-  leaving a question nobody can answer. On a surface that never carries answers
+  a refused toast), the card remains available when the user returns to the app,
+  but the window is not raised or pinned. On a surface that never carries answers
   at all (the notification plugin and the browser build) the reminder rings, logs
   one drink at the configured size, continues the cadence from that moment, and
   raises no card. With the setting off, or with the full window up (however far
@@ -148,7 +149,7 @@ on the Dashboard — with these amendments:
 | Raising and answering the question        | `src/app/core/services/water-reminder.service.ts`                 |
 | Whether the notification can carry them   | `NotificationService.canAnswerOnNotification` (Windows toast)     |
 | Crossing it, and the three-minute re-ask  | `WaterReminderService.scheduleNudgeReminder`, `NotificationService.onToastDismissed`, `UNANSWERED_NOTIFICATION_REMINDER_MS` |
-| Bringing the window forward               | `src/app/core/services/ui.service.ts` (`surfaceForNudge`)         |
+| Keeping the window in place               | `WaterNudgeComponent` never raises, focuses or pins the window     |
 | The card itself                           | `src/app/shared/components/water-nudge/`                          |
 | The settings that ask the questions       | `src/app/pages/settings/settings.component.ts`                    |
 | The minimised-window setting              | `src-tauri/migrations/007_add_water_autolog.sql`                  |

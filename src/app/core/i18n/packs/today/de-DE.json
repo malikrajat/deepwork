@@ -1,0 +1,36 @@
+{
+  "pages": {
+    "today": {
+      "eyebrow": "Den Tag planen",
+      "title": "Heute",
+      "subtitle": "{date} · {open} offen, {done} erledigt",
+      "focusNext": "Nächstes fokussieren",
+      "focusNextTooltip": "Die nächste Aufgabe in der heutigen Fokusreihenfolge starten",
+      "addTask": "Aufgabe hinzufügen",
+      "addTaskTooltip": "Das Aufgabenformular für heute öffnen – die Aufgabe landet auf dieser Tafel",
+      "doneCount": "{done}/{total} erledigt",
+      "filters": {
+        "aria": "Heutige Aufgaben filtern",
+        "all": "Alle {count}",
+        "open": "Offen {count}",
+        "done": "Erledigt {count}",
+        "searchPlaceholder": "Heutige Aufgaben suchen...",
+        "clearSearch": "Suche leeren",
+        "searchCount": "{shown} von {total}"
+      },
+      "empty": {
+        "noTasksTitle": "Keine Aufgaben für heute",
+        "noTasksBody": "Erstellen Sie eine Aufgabe mit heutigem Datum oder setzen Sie die Frist auf heute",
+        "addTask": "Aufgabe für heute hinzufügen",
+        "noMatchTitle": "Keine Aufgaben passen zur Suche",
+        "noMatchBody": "Versuchen Sie ein anderes Wort oder leeren Sie die Suche.",
+        "clearSearch": "Suche leeren",
+        "nothingFilterTitle": "Nichts in diesem Filter",
+        "nothingDoneBody": "Heute wurde noch nichts erledigt.",
+        "nothingOpenBody": "Alle Aufgaben sind erledigt – ein guter Moment zum Aufhören.",
+        "showAll": "Alle Aufgaben anzeigen",
+        "boardEmpty": "Heute nichts hier"
+      }
+    }
+  }
+}
