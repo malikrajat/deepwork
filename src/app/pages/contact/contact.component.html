@@ -1,0 +1,159 @@
+<div class="page-header animate-fade-in">
+  <h1 class="gradient-text page-title">{{ 'pages.contact.title' | t }}</h1>
+  <p class="page-subtitle">{{ 'pages.contact.subtitle' | t }}</p>
+</div>
+
+<app-language-request-panel />
+
+<div class="contact-layout animate-fade-in-delay-1">
+  <section class="card" aria-labelledby="contact-form-title">
+    @if (isDesktopApp) {
+      <div class="card-header">
+        <h2 id="contact-form-title">{{ 'pages.contact.desktop.title' | t }}</h2>
+        <p class="card-subtitle">{{ 'pages.contact.desktop.body' | t }}</p>
+      </div>
+      <a
+        class="submit-btn desktop-link"
+        appExternalLink
+        [href]="webContactUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {{ 'pages.contact.desktop.open' | t }}
+      </a>
+    } @else {
+      @if (sent()) {
+        <div class="sent" role="status" aria-live="polite">
+          <span class="sent-icon" aria-hidden="true">
+            <svg
+              width="26"
+              height="26"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+            >
+              <polyline points="20,6 9,17 4,12" />
+            </svg>
+          </span>
+          <h2 id="contact-form-title">{{ 'pages.contact.sent.title' | t }}</h2>
+          <p class="sent-message">{{ 'pages.contact.sent.body' | t }}</p>
+          <p class="sent-note">{{ 'pages.contact.replyNote' | t }}</p>
+          <button type="button" class="ghost-btn" (click)="writeAnother()">
+            {{ 'pages.contact.sent.again' | t }}
+          </button>
+        </div>
+      } @else {
+        <div class="card-header">
+          <h2 id="contact-form-title">{{ 'pages.contact.form.title' | t }}</h2>
+          <p class="card-subtitle">{{ 'pages.contact.form.subtitle' | t }}</p>
+        </div>
+      }
+
+      <form class="contact-form" [hidden]="sent()" novalidate (submit)="submitForm($event)">
+        <app-form-field
+          [label]="'pages.contact.form.nameLabel' | t"
+          [fieldState]="contactForm.name()"
+        >
+          <input
+            type="text"
+            [formField]="contactForm.name"
+            [placeholder]="'pages.contact.form.namePlaceholder' | t"
+            autocomplete="name"
+          />
+        </app-form-field>
+
+        <div class="form-row">
+          <app-form-field
+            [label]="'pages.contact.form.emailLabel' | t"
+            [fieldState]="contactForm.email()"
+          >
+            <input
+              type="email"
+              [formField]="contactForm.email"
+              [placeholder]="'pages.contact.form.emailPlaceholder' | t"
+              autocomplete="email"
+            />
+          </app-form-field>
+
+          <app-form-field
+            [label]="'pages.contact.form.mobileLabel' | t"
+            [fieldState]="contactForm.mobile()"
+          >
+            <input
+              type="tel"
+              inputmode="tel"
+              [formField]="contactForm.mobile"
+              [placeholder]="'pages.contact.form.mobilePlaceholder' | t"
+              autocomplete="tel"
+            />
+          </app-form-field>
+        </div>
+
+        <app-form-field
+          [label]="'pages.contact.form.messageLabel' | t"
+          [fieldState]="contactForm.message()"
+        >
+          <textarea
+            [formField]="contactForm.message"
+            rows="6"
+            [placeholder]="'pages.contact.form.messagePlaceholder' | t"
+          ></textarea>
+        </app-form-field>
+
+        <div class="captcha-row">
+          <div #captchaHost class="captcha-host"></div>
+          @if (captchaError()) {
+            <p class="captcha-error" role="alert">{{ captchaError() }}</p>
+          }
+        </div>
+
+        <div class="submit-row">
+          <button
+            type="submit"
+            class="submit-btn"
+            [disabled]="contactForm().invalid() || submitting()"
+          >
+            {{ (submitting() ? 'pages.contact.form.sending' : 'pages.contact.form.send') | t }}
+          </button>
+          <span class="submit-note">{{ 'pages.contact.form.privacyNote' | t }}</span>
+        </div>
+        @if (submitError()) {
+          <p class="submit-error" role="alert" aria-live="polite">{{ submitError() }}</p>
+        }
+      </form>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="direct-contact-title">
+    <div class="card-header">
+      <h2 id="direct-contact-title">{{ 'pages.contact.direct.title' | t }}</h2>
+      <p class="card-subtitle">{{ 'pages.contact.direct.subtitle' | t }}</p>
+    </div>
+
+    <div class="email-block">
+      <span class="channel-label">{{ 'pages.contact.direct.emailLabel' | t }}</span>
+      <a class="email-address" appExternalLink [href]="emailUrl">{{ emailLink.value }}</a>
+      <p class="email-note">{{ 'pages.contact.replyNote' | t }}</p>
+    </div>
+
+    <ul class="channel-list">
+      @for (link of channels; track link.url) {
+        <li>
+          <a appExternalLink [href]="link.url" target="_blank" rel="noopener noreferrer">
+            <span class="channel-label">{{ link.label }}</span>
+            <span class="channel-value">{{ link.value }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+
+    <p class="policy-note">
+      {{ 'pages.contact.direct.policyLead' | t }}
+      <a routerLink="/privacy">{{ 'pages.contact.direct.privacy' | t }}</a>
+      <span aria-hidden="true">&middot;</span>
+      <a routerLink="/terms">{{ 'pages.contact.direct.terms' | t }}</a>
+    </p>
+  </section>
+</div>

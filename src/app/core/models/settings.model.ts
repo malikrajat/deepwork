@@ -11,6 +11,7 @@ import {
   DEFAULT_MOVEMENT_START,
 } from '../constants/movement.constants';
 import { DEFAULT_ALERT_SHAKE_MS } from '../constants/alert.constants';
+import { DEFAULT_LOCALE_PREFERENCE, type LocalePreference } from './i18n.model';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type NotificationSound = 'bell' | 'chime' | 'ding' | 'none';
@@ -39,6 +40,14 @@ export interface AppSettings {
    */
   trayBehavior: 'minimize' | 'quit';
   theme: ThemePreference;
+  /**
+   * Display, AI-output and native-shell language.
+   *
+   * `system` follows the host operating system at every launch (mapped to the
+   * closest bundled pack, falling back to `en-US`); an explicit locale is a
+   * manual override stored locally and restored on future launches.
+   */
+  locale: LocalePreference;
   /**
    * Launch DeepWork automatically when the user signs in to the computer.
    *
@@ -137,17 +146,20 @@ export interface AppSettings {
   /** Minutes between movement reminders; see `MOVEMENT_INTERVAL_OPTIONS`. */
   movementIntervalMinutes: number;
   /**
-   * What happens to work that was not finished on the day it was for.
+   * Whether unfinished work from earlier days is carried forward onto today's
+   * list.
    *
-   * On — an unfinished task keeps its place and stays open, so nothing the user
-   * wrote down is ever closed behind their back. This is the behaviour DeepWork
-   * had before the choice existed, which is why it is the default.
+   * Off (the default) — today's list holds only tasks dated today (and anything
+   * explicitly starred "Add to Today"). Earlier work stays on its own day, in
+   * the status the user left it in; the app never closes or rewrites it behind
+   * their back.
    *
-   * Off — an unfinished task whose own day has passed (its deadline when it has
-   * one, otherwise the day it was written) is closed automatically at the start
-   * of the next day. The day a task names then means something: a board that is
-   * not finished is a board that is done, and the backlog cannot grow quietly.
-   * See `TaskService.closeExpiredTasks`.
+   * On (explicit opt-in in Settings) — a To Do or In Progress task whose own
+   * day has passed appears on today's list, and on every following day, until
+   * it is finished. Nothing is moved or re-dated: the task stays on its own day
+   * in its own status, so Tasks history remains truthful.
+   *
+   * See `TaskService.isOnToday`.
    */
   carryForwardTasks: boolean;
 }
@@ -166,6 +178,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   // for anyone who really is finished.
   trayBehavior: 'minimize',
   theme: 'system',
+  locale: DEFAULT_LOCALE_PREFERENCE,
   // Both are opt-in: nothing changes the user's desktop until they ask for it.
   startWithSystem: false,
   alwaysOnTop: false,
@@ -197,8 +210,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   movementStart: DEFAULT_MOVEMENT_START,
   movementEnd: DEFAULT_MOVEMENT_END,
   movementIntervalMinutes: DEFAULT_MOVEMENT_INTERVAL_MINUTES,
-  // On by default: this is what the app did before the choice existed, and
-  // closing someone's work for them is the kind of thing that has to be asked
-  // for. Turning it off is what an empty-every-morning board looks like.
-  carryForwardTasks: true,
+  // Off by default: carrying yesterday's unfinished work onto today is an
+  // explicit choice in Settings. With it off, history stays on its own day and
+  // Today shows only today's work.
+  carryForwardTasks: false,
 };

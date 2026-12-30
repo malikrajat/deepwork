@@ -154,9 +154,7 @@ export class VisitorStatsService {
    * "nobody yet", not a page of sections that look like they failed. It is only
    * said after the all-time figure has actually arrived.
    */
-  readonly noData = computed(
-    () => !this.loading() && this.hasToken() && this.kpis().allTime === 0,
-  );
+  readonly noData = computed(() => !this.loading() && this.hasToken() && this.kpis().allTime === 0);
 
   /**
    * The environment is read once, when this service is first built.
@@ -371,12 +369,7 @@ export class VisitorStatsService {
    * a missing "this month" is not a broken report, and a reader who wants the
    * reason has the dashboard link at the foot of it.
    */
-  private async tile(
-    key: VisitorKpiKey,
-    token: string,
-    start: string,
-    end: string,
-  ): Promise<void> {
+  private async tile(key: VisitorKpiKey, token: string, start: string, end: string): Promise<void> {
     try {
       const total = await this.fetchTotalFor(token, start, end);
       this.kpis.update((current) => ({ ...current, [key]: total }));
@@ -424,11 +417,7 @@ export class VisitorStatsService {
   }
 
   /** The app's own pages, biggest first. */
-  private async fetchPages(
-    token: string,
-    start: string,
-    end: string,
-  ): Promise<VisitorStatRow[]> {
+  private async fetchPages(token: string, start: string, end: string): Promise<VisitorStatRow[]> {
     const response = await this.api<GoatCounterHitsResponse>(
       '/stats/hits',
       { start, end, limit: String(GOATCOUNTER_API_LIMIT), group: 'day' },

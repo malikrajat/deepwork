@@ -1,5 +1,9 @@
 import { computed, inject, Injectable, OnDestroy, signal } from '@angular/core';
-import { REMINDER_REASK_MS, REMINDER_SNOOZE_MINUTES } from '../constants/reminder.constants';
+import {
+  REMINDER_REASK_MS,
+  REMINDERS_STORAGE_KEY,
+  REMINDER_SNOOZE_MINUTES,
+} from '../constants/reminder.constants';
 import { ReminderDraft, StandingReminder } from '../models/reminder.model';
 import {
   clockTime,
@@ -17,9 +21,6 @@ import { NotificationAction, NotificationService } from './notification.service'
 
 /** How often the clock is looked at. */
 const TICK_MS = 15_000;
-
-/** Where the list is remembered, so a restart is not a forgetting. */
-const STORAGE_KEY = 'deepwork.standingReminders.v1';
 
 /** What the user can answer a standing reminder with, wherever it is shown. */
 export type ReminderAnswer = 'done' | 'snooze' | 'stop';
@@ -488,13 +489,33 @@ export class ReminderService implements OnDestroy {
     }
   }
 
+  /**
+   * Re-reads the stored list after a backup restore or another external change.
+   *
+   * Keeps the loop running if it already was, clears any re-ask from the old
+   * list, and asks immediately for anything that is now due.
+   */
+  reloadFromStorage(now: Date = new Date()): void {
+    this.clearReask();
+    this.activeQuote.set(null);
+    this.restore();
+    this.now.set(now);
+    if (this.running) void this.tick(now);
+  }
+
   /** Reads the stored list, dropping rows that are not reminders this build knows. */
   private restore(): void {
     try {
-      const raw = globalThis.localStorage?.getItem(STORAGE_KEY);
-      if (!raw) return;
+      const raw = globalThis.localStorage?.getItem(REMINDERS_STORAGE_KEY);
+      if (!raw) {
+        this.items.set([]);
+        return;
+      }
       const parsed: unknown = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return;
+      if (!Array.isArray(parsed)) {
+        this.items.set([]);
+        return;
+      }
       const reminders = parsed
         .map((value) => parseReminder(value))
         .filter((value): value is StandingReminder => value !== null);
@@ -509,7 +530,7 @@ export class ReminderService implements OnDestroy {
   /** Writes the list, best effort. */
   private persist(): void {
     try {
-      globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(this.items()));
+      globalThis.localStorage?.setItem(REMINDERS_STORAGE_KEY, JSON.stringify(this.items()));
     } catch {
       // A list that cannot be remembered still works for this run.
     }

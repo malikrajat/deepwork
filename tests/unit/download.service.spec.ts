@@ -28,7 +28,7 @@ describe('DownloadService (browser build)', () => {
     });
     URL.revokeObjectURL = vi.fn();
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
-      this: HTMLAnchorElement
+      this: HTMLAnchorElement,
     ) {
       clickedNames.push(this.download);
     });

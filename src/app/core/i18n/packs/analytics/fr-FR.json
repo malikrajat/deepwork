@@ -1,0 +1,138 @@
+{
+  "pages": {
+    "analytics": {
+      "eyebrow": "Mesures",
+      "title": "Analyses",
+      "subtitle": "Ce que disent vos données — et quoi en faire",
+      "header": {
+        "focusAllTime": "{minutes} min de concentration au total",
+        "sessionsAllTime": "{count, plural, one {# session de concentration} other {# sessions de concentration}}",
+        "offlineAi": "IA hors ligne",
+        "offlineAiTooltip": "Analysé hors ligne, sur cette machine — rien n'est envoyé nulle part"
+      },
+      "nav": {
+        "aria": "Aller à une lecture",
+        "numbers": "Chiffres",
+        "readings": "Ce que cela signifie",
+        "consistency": "Régularité",
+        "rhythm": "Rythme",
+        "flow": "Flux des tâches"
+      },
+      "numbersAria": "Chiffres clés",
+      "kpis": {
+        "focus7": {
+          "label": "Concentration · 7 derniers jours",
+          "hint": "7 jours précédents : {duration}"
+        },
+        "completed7": {
+          "label": "Tâches terminées · 7 derniers jours",
+          "hint": "{count} terminées au total"
+        },
+        "streak": {
+          "label": "Série de concentration",
+          "hint": "{count, plural, one {# jour actif} other {# jours actifs}} jusqu'ici"
+        },
+        "completion": {
+          "label": "Taux d'achèvement · 30 jours",
+          "hint": "{open} encore ouvertes · {overdue} en retard"
+        },
+        "habits": {
+          "label": "Régularité des habitudes · 30 jours",
+          "hintTracked": "{count, plural, one {# habitude suivie} other {# habitudes suivies}}",
+          "hintNone": "Aucune habitude pour l'instant"
+        },
+        "journal": {
+          "label": "Journal · 12 semaines",
+          "hintWritten": "{words} mots · série de {streak} jours",
+          "hintEmpty": "Rien d'écrit pour l'instant"
+        },
+        "deltaMore": "Plus que la période précédente",
+        "deltaLess": "Moins que la période précédente"
+      },
+      "readings": {
+        "title": "Ce que disent les chiffres",
+        "empty": "Pas encore assez d'historique. Terminez quelques sessions de concentration, clôturez des tâches et écrivez une entrée de journal — les lectures apparaissent dès qu'un motif se dessine."
+      },
+      "heatmap": {
+        "title": "Régularité de concentration · 12 dernières semaines",
+        "note": "chaque carré est un jour · plus foncé = plus de concentration",
+        "cellLabel": "{day} · {duration} de concentration",
+        "less": "Moins",
+        "more": "Plus",
+        "scale": "<25 min · 25 min · 50 min · 100 min+"
+      },
+      "rhythm": {
+        "title": "Quand vous vous concentrez",
+        "peak": "pic {from}:00–{to}:00 · {share}% de toute la concentration",
+        "hourTooltip": "{hour}:00 · {value}",
+        "weekdayTitle": "Concentration moyenne par jour de la semaine",
+        "weekdayNote": "12 dernières semaines",
+        "weekdayTooltip": "{day} · {value} en moyenne"
+      },
+      "flow": {
+        "title": "Flux des tâches",
+        "note": "créées vs terminées, 8 dernières semaines",
+        "weekTooltip": "{week} · {created} créées, {completed} terminées",
+        "created": "créées",
+        "closed": "terminées"
+      },
+      "quadrants": {
+        "title": "Où se situe votre travail",
+        "note": "Quadrants d'Eisenhower",
+        "q1": "Q1 · À faire d'abord",
+        "q2": "Q2 · Planifier",
+        "q3": "Q3 · Déléguer",
+        "q4": "Q4 · Éliminer"
+      },
+      "habits": {
+        "title": "Régularité des habitudes",
+        "note": "30 derniers jours",
+        "rowStats": "série de {current} j · record {best} j",
+        "empty": "Aucune habitude suivie — ajoutez-en une dans Habitudes pour voir la régularité ici."
+      },
+      "journal": {
+        "title": "Journal",
+        "note": "12 dernières semaines",
+        "daysWritten": "jours écrits",
+        "dayStreak": "jours de suite",
+        "words": "mots",
+        "avgPerEntry": "moy. / entrée",
+        "weekTooltip": "{week} · {entries, plural, one {# entrée} other {# entrées}}, {words, plural, one {# mot} other {# mots}}",
+        "correlation": {
+          "lead": "La concentration moyenne est de ",
+          "onWrote": "les {days, plural, one {# jour} other {# jours}} où vous avez écrit, contre ",
+          "onDidNotWrite": "les {days, plural, one {# jour} other {# jours}} où vous n'avez pas écrit."
+        },
+        "empty": "Écrivez une entrée de journal pour débloquer ces chiffres."
+      },
+      "sessions": {
+        "title": "Sessions de concentration récentes",
+        "note": "{average} min en moyenne · {percent}% interrompues",
+        "unknownTask": "Inconnue",
+        "noTask": "Aucune tâche",
+        "interrupted": "interrompue",
+        "empty": "Aucune session pour l'instant — lancez le minuteur depuis le tableau de bord.",
+        "today": "aujourd'hui",
+        "yesterday": "hier"
+      },
+      "insights": {
+        "peak": "Votre créneau le plus net est {from}:00–{to}:00 — {percent}% de votre temps de concentration y tombe. Protégez-le.",
+        "focusFlat": "Le temps de concentration est stable par rapport à la semaine dernière ({current} vs {previous}).",
+        "focusUp": "Le temps de concentration a augmenté de {percent}% par rapport à la semaine dernière ({current} vs {previous}).",
+        "focusDown": "Le temps de concentration a baissé de {percent}% par rapport à la semaine dernière ({current} vs {previous}).",
+        "weekdays": "{strong} est votre meilleur jour ({strongAverage} en moyenne) et {weak} le plus faible ({weakAverage}). Envisagez de déplacer le travail profond hors de {weak}.",
+        "tasksClosed": "Vous avez terminé {closed} des {created} tâches créées cette semaine ({percent}%).",
+        "overdue": "{count, plural, one {# tâche est} other {# tâches sont}} après l'échéance — le plus rapide est de les replanifier ou de les supprimer.",
+        "heaviestQuadrant": "{quadrant} contient {total} tâches mais seulement {percent}% sont terminées — c'est là que vit votre arriéré.",
+        "bestHabit": "Meilleure habitude : {name} à {percent}% sur 30 jours (série de {streak} jours).",
+        "slidingHabit": "{name} glisse à {percent}% — un objectif quotidien plus petit corrige souvent cela plus vite que plus de motivation.",
+        "journalSummary": "Vous avez écrit dans le journal {entries, plural, one {# jour} other {# jours}}, avec {average} mots en moyenne{streakPart}.",
+        "journalStreakPart": ", {days} jours de suite",
+        "journalCorrelationMore": "Les jours où vous écrivez, vous vous concentrez {difference} min de plus en moyenne ({journalled} min vs {other} min) — le bilan semble préparer la journée.",
+        "journalCorrelationLess": "Vous vous concentrez {difference} min de moins les jours où vous écrivez ({journalled} min vs {other} min) — à voir si l'écriture mange le temps de concentration.",
+        "focusStreak": "Vous vous êtes concentré {count} jours de suite — l'habitude fait le travail.",
+        "interrupted": "{percent}% de vos sessions de concentration ont été interrompues. Des blocs plus courts (ou des notifications coupées) améliorent généralement cela."
+      }
+    }
+  }
+}

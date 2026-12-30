@@ -1,0 +1,89 @@
+{
+  "pages": {
+    "journal": {
+      "eyebrow": "Reflect",
+      "title": "Journal",
+      "subtitle": {
+        "withContent": "{words, plural, one {# word today} other {# words today}} · {minutes} min read",
+        "empty": "Reflect on your day — one honest paragraph is enough"
+      },
+      "stats": {
+        "streakTitle": "Consecutive days (including today) with a journal entry",
+        "streakLabel": "day streak",
+        "entriesTitle": "Total journal entries you've written",
+        "entriesLabel": "entries"
+      },
+      "writeToday": "Write today",
+      "numbers": {
+        "aria": "Writing numbers",
+        "daysWritten": "days written",
+        "wordsAllTime": "words all-time",
+        "avgPerEntry": "avg / entry",
+        "dayStreak": "day streak",
+        "bestStreak": "best streak",
+        "consistency": "30-day consistency",
+        "weekTooltip": "{label} · {entries} entries, {words} words"
+      },
+      "editor": {
+        "previousDay": "Previous day",
+        "nextDay": "Next day",
+        "jumpToday": "Jump to today",
+        "saving": "Saving...",
+        "saved": "✓ Saved",
+        "modeAria": "Writing or reading",
+        "write": "Write",
+        "preview": "Preview",
+        "delete": "Delete",
+        "deleteTooltip": "Delete this entry",
+        "wordsAndTime": "{words, plural, one {# word} other {# words}} · {minutes} min read",
+        "voiceTyping": "Voice typing",
+        "highlightsAria": "Highlight the selection",
+        "highlightTooltip": "Highlight {colour}",
+        "shortcut": "Ctrl+S to save now",
+        "readAria": "This entry, read-only",
+        "backToWriting": "Back to writing"
+      },
+      "previewCard": {
+        "title": "Preview",
+        "badge": "Read mode",
+        "aria": "Preview of this entry"
+      },
+      "sidebar": {
+        "title": "Past Entries",
+        "searchPlaceholder": "Search entries...",
+        "clearSearch": "Clear search",
+        "today": "Today",
+        "noMatch": "No entries match \"{query}\"",
+        "empty": "No past entries yet. Start writing above!"
+      },
+      "prompts": {
+        "p1": "What went well today? What could be improved? What are you grateful for?",
+        "p2": "What was the most focused moment of your day? What pulled your attention away?",
+        "p3": "What did you learn today that you didn't know yesterday?",
+        "p4": "What is one small win worth celebrating? What would make tomorrow even better?",
+        "p5": "How did you feel during your deep work sessions today?"
+      },
+      "colors": {
+        "yellow": "yellow",
+        "green": "green",
+        "blue": "blue",
+        "rose": "rose"
+      },
+      "validation": {
+        "contentMax": "Journal entry must be 50,000 characters or fewer"
+      },
+      "deleteDialog": {
+        "title": "Delete this journal entry?",
+        "message": "The entry for this day is removed from this device. This cannot be undone.",
+        "confirm": "Delete entry",
+        "cancel": "Keep entry"
+      },
+      "reading": {
+        "consistencyHigh": "You have written on {percent}% of the last 30 days — this is a solid routine.",
+        "consistencySome": "You have written on {percent}% of the last 30 days; a short entry still counts.",
+        "bestWeekday": "{weekday} is your most reflective day ({words} words on average).",
+        "longestStreak": "Longest run so far: {days} days."
+      }
+    }
+  }
+}

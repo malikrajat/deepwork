@@ -1,0 +1,202 @@
+{
+  "pages": {
+    "about": {
+      "eyebrow": "The app and its maker",
+      "title": "About",
+      "subtitle": "Who builds {name}, and what you are running",
+      "updateAvailable": "Update available",
+      "checkUpdates": "Check for updates",
+      "checking": "Checking…",
+      "sectionsAria": "About sections",
+      "tabs": {
+        "developer": "About the developer",
+        "app": "{name} & updates",
+        "updateDotAria": "An update is available"
+      },
+      "developer": {
+        "role": "Senior Lead Software Engineer & Frontend Architect",
+        "location": "Gurgaon, India · works remotely with teams anywhere",
+        "status": "Open to new work",
+        "summary": {
+          "intro": "Hello — I am Rajat, the developer of DeepWork. I have spent more than 16 years building and leading software delivery, and I am currently a senior lead software architect working across energy, mobility, parcel and many more domains — expertise I carry into the work I take on, staying hands-on in the code that ships.",
+          "scope": "I am open to work of almost any shape: a full-time senior or lead role, an architecture or consulting engagement, a contract or freelance project, part-time or fractional support, or a fixed block of hours when your team needs extra hands. I work across the whole stack — web frontends, backends and APIs, desktop applications like this one, and the testing, performance and release practices that hold them together.",
+          "contact": "If you are hiring, or you have a problem you would like a second opinion on, write to me. Tell me the short version and I will give you a straight answer about fit and how I would approach it."
+        },
+        "replyNote": "I read and answer every message myself, usually within one business day."
+      },
+      "actions": {
+        "sendMessage": "Send a message",
+        "emailMe": "Email me",
+        "website": "Visit rajatmalik.dev",
+        "sponsor": "Sponsor on GitHub"
+      },
+      "help": {
+        "title": "How I can help",
+        "subtitle": "Tell me which of these fits, and I will tell you honestly whether I am the right person for it.",
+        "options": {
+          "fullTime": {
+            "title": "Full-time role",
+            "description": "Senior or lead engineer, or architect, at any company — remote, hybrid or on-site."
+          },
+          "contract": {
+            "title": "Contract & freelance",
+            "description": "A defined project, a fixed number of hours, or an ongoing retainer."
+          },
+          "partTime": {
+            "title": "Part-time & fractional",
+            "description": "A few days a week alongside your team, for as long as you need them."
+          },
+          "hourly": {
+            "title": "Hourly consulting",
+            "description": "Architecture reviews, performance audits, code reviews, debugging, pairing sessions."
+          },
+          "speaking": {
+            "title": "Speaking & workshops",
+            "description": "Angular, web performance and frontend architecture for your team or meetup."
+          },
+          "delivery": {
+            "title": "End-to-end delivery",
+            "description": "Frontend, backend, APIs, desktop apps and CI/CD — one person who can hold the whole picture."
+          }
+        }
+      },
+      "contact": {
+        "title": "Get in touch",
+        "links": {
+          "email": "Email",
+          "website": "Portfolio",
+          "linkedin": "LinkedIn",
+          "github": "GitHub",
+          "writing": "Medium"
+        }
+      },
+      "policies": {
+        "title": "Policies & contact",
+        "subtitle": "What {name} does with your data, the terms it ships under, and the quickest way to reach me.",
+        "contact": {
+          "name": "Contact us",
+          "note": "Send a message, or write to {email}"
+        },
+        "guides": {
+          "name": "Guides",
+          "note": "Practical writing on focus, planning and habits"
+        },
+        "advertising": {
+          "name": "Advertising policy",
+          "note": "Where ads appear, and the rules the site follows"
+        },
+        "privacy": {
+          "name": "Privacy policy",
+          "note": "What stays on your machine, and what does not"
+        },
+        "terms": {
+          "name": "Terms & conditions",
+          "note": "The licence you get, and the limits of the promise"
+        }
+      },
+      "app": {
+        "tagline": "A secure, lightweight, cross-platform focus timer and task manager that keeps its data on your own machine.",
+        "facts": {
+          "installed": "Installed version",
+          "builtWith": "Built with",
+          "builtWithValue": "Tauri 2 · Angular 21 · SQLite, stored on this machine",
+          "runsOn": "Runs on",
+          "runsOnValue": "Windows, macOS and Linux — and in the browser",
+          "fits": "Fits any screen",
+          "fitsValue": "Phone, tablet, laptop and any size of monitor or TV — one layout that adapts to the screen it is opened on, so it runs on whatever you have",
+          "analysis": "Analysis",
+          "analysisValue": "AI-assisted, run offline against your own data — nothing leaves this machine"
+        },
+        "offlineAi": {
+          "headline": "Offline AI",
+          "summary": "DeepWork reads your own sessions, tasks, habits and journal on this machine and turns it into the figures and the plain-language readings on the Analytics page — the \"what should I change?\" half, not only the charts.",
+          "notes": {
+            "offline": {
+              "title": "The analysis runs offline",
+              "detail": "No account, no API key, no server of its own: the reading of your data happens on the computer you are sitting at, whether or not it is online."
+            },
+            "leaves": {
+              "title": "Your data never leaves",
+              "detail": "Nothing is uploaded, pooled with other people or used to train anything — there is nowhere for it to go, because DeepWork has no backend to send it to."
+            },
+            "checkable": {
+              "title": "Every figure is checkable",
+              "detail": "Each number comes from records you can open, export or delete yourself, so you can always see what the reading was drawn from."
+            }
+          }
+        },
+        "devices": {
+          "title": "Get it on another device",
+          "subtitle": "The same {name}, from the same source: open it in a browser, or install it on Windows, macOS or Linux. It stores everything on the machine you run it on, so nothing has to be moved over.",
+          "targets": {
+            "web": {
+              "name": "Web app",
+              "detail": "Runs at {address} in any modern browser — nothing to install, and it can be added to your desktop from there."
+            },
+            "windows": {
+              "name": "Windows",
+              "detail": "Installer for Windows 10 and later, 64-bit."
+            },
+            "macos": {
+              "name": "macOS",
+              "detail": "Disk image (.dmg) for recent versions of macOS."
+            },
+            "linux": {
+              "name": "Linux",
+              "detail": "AppImage, .deb or .rpm for most distributions."
+            }
+          },
+          "thisDevice": "This device",
+          "openInBrowser": "Open in browser",
+          "downloadSize": "Download · {size}",
+          "findInReleases": "Find it in releases",
+          "noteBefore": "Every installer is published with its release on ",
+          "noteAfter": ". The web app is served from GitHub Pages."
+        },
+        "updates": {
+          "title": "Check for updates",
+          "subtitle": "New builds are published as GitHub releases. This checks the release list for anything newer than the copy you are running.",
+          "status": {
+            "checking": "Checking GitHub…",
+            "updateAvailable": "Version {version} is available",
+            "upToDate": "You are on the latest release ({version})",
+            "ahead": "You are running {version}, newer than the latest release",
+            "unavailable": "Could not check for updates",
+            "running": "You are running {version}"
+          },
+          "detail": {
+            "checking": "Reading the release list from GitHub.",
+            "fallbackError": "Something went wrong. Try again in a moment.",
+            "latestIs": "The latest published release is {version}.",
+            "nothingNewer": "Nothing newer is published.",
+            "latestIsNewerBuild": "The latest published release is {version}; this build is newer.",
+            "buildNewer": "This build is newer than anything published.",
+            "installs": "Installed: {version}. Update installs {asset}, or download it below.",
+            "noInstaller": "Installed: {version}. This release has no installer for your system — download {asset} and unpack it.",
+            "pickInstaller": "Installed: {version}. Open the release page to pick your installer.",
+            "prompt": "Press \"Check for updates\" to ask GitHub for the latest release."
+          },
+          "updateNow": "Update now",
+          "downloading": "Downloading… {percent}%",
+          "startingInstaller": "Starting the installer…",
+          "installerStarted": "Installer started",
+          "downloadAsset": "Download {asset} ({size})",
+          "allReleases": "All releases",
+          "published": "published {date}",
+          "preRelease": "pre-release",
+          "readNotes": "Read the full release notes",
+          "otherFiles": "Other files in this release"
+        },
+        "project": {
+          "title": "This project",
+          "report": "Report a bug or request a feature",
+          "bodyBefore": "{name} is built and maintained by ",
+          "bodyAfter": ". It stores everything locally, has no accounts and sends no telemetry about your tasks, sessions or notes.",
+          "sponsorTitle": "Sponsor {name}",
+          "sponsorDetail": "Free and MIT-licensed. If it helps you, you can support its development on GitHub.",
+          "sponsorHandle": "Sponsor @malikrajat"
+        }
+      }
+    }
+  }
+}

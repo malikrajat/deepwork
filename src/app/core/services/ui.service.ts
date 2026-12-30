@@ -101,14 +101,9 @@ export class UiService {
   /**
    * Connects the widget to the desktop shell.
    *
-   * The desktop event that matters here is the **system minimise button**:
-   * Windows reports it as a 0x0 resize, the Rust layer forwards it as
-   * `deepwork:minimize`, and the window turns into the widget. Small, always on
-   * top, and never lost behind other windows — the timer stays visible exactly
-   * when the user stops looking at the full app.
-   *
-   * Starting with the system is a different story: that opens the normal DeepWork
-   * window (see `restore_in_background` in `src-tauri/src/lib.rs`).
+   * A system minimise is deliberately left alone. The mini widget is entered
+   * only from the app's own explicit control; minimising never silently turns
+   * the window into an always-on-top surface.
    *
    * Safe to call more than once and inert outside the desktop app.
    */
@@ -127,14 +122,6 @@ export class UiService {
       // user with a window they cannot move, minimise or close.
       await this.restoreWindowFrame();
       await this.watchFullscreen(getCurrentWindow());
-
-      const { listen } = await import('@tauri-apps/api/event');
-      // The listener lives as long as the window does, so the handle is not kept.
-      await listen('deepwork:minimize', () => {
-        // Not "return if already a widget": repeating it also recovers the window
-        // if the widget itself was minimized from the taskbar.
-        void this.enterMiniMode({ wasMinimized: true });
-      });
     } catch (e) {
       console.warn('Tauri window API unavailable', e);
     }
@@ -408,43 +395,6 @@ export class UiService {
     } catch (e) {
       console.warn('Tauri window API unavailable', e);
     }
-  }
-
-  /**
-   * Makes the window visible enough for the water nudge to be answered.
-   *
-   * The nudge is the one thing in the app that asks a question and then waits:
-   * it cannot be missed and it cannot be dismissed by waiting, so it also cannot
-   * be delivered to a window that is behind a maximized browser or shrunk into
-   * the 136x76 widget. The full window is restored first (the widget has no room
-   * for a question), then raised above whatever the user is working in.
-   *
-   * Focus is deliberately *not* taken: the user may be mid-sentence in another
-   * app, and the card is on top of their work either way.
-   */
-  async surfaceForNudge(): Promise<void> {
-    if (this.isMiniMode()) await this.exitMiniMode();
-    if (!this.isTauriEnv) return;
-    try {
-      const { getCurrentWindow } = await import('@tauri-apps/api/window');
-      const win = getCurrentWindow();
-      await win.unminimize();
-      await win.show();
-      await win.setAlwaysOnTop(true);
-    } catch (e) {
-      console.warn('Tauri window API unavailable', e);
-    }
-  }
-
-  /**
-   * Hands the window back to the always-on-top preference the user chose.
-   *
-   * `surfaceForNudge` forces always-on-top on so the question is actually seen;
-   * answering it puts the window back the way the user left it.
-   */
-  async releaseNudgeSurface(): Promise<void> {
-    if (!this.isTauriEnv) return;
-    await this.prefs.reapplyAlwaysOnTop();
   }
 
   /**

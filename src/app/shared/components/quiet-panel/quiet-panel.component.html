@@ -1,0 +1,94 @@
+<p class="quiet-state" [class.on]="quiet.active()" role="status">{{ quiet.statusLabel() }}</p>
+
+<section class="quiet-block">
+  <div class="quiet-copy">
+    <span class="quiet-title">{{ i18n.t('components.quiet.focusMode') }}</span>
+    <small class="quiet-note">{{ i18n.t('components.quiet.focusNote') }}</small>
+  </div>
+  <button
+    type="button"
+    class="quiet-action"
+    [class.on]="quiet.focusMode()"
+    [attr.aria-pressed]="quiet.focusMode()"
+    (click)="quiet.toggleFocus()"
+  >
+    {{
+      quiet.focusMode()
+        ? i18n.t('components.quiet.exitFocus')
+        : i18n.t('components.quiet.enterFocus')
+    }}
+  </button>
+</section>
+
+<section class="quiet-block">
+  <div class="quiet-copy">
+    <span class="quiet-title">{{ i18n.t('components.quiet.pauseReminders') }}</span>
+    <small class="quiet-note">
+      @if (quiet.paused()) {
+        {{ i18n.t('components.quiet.pauseNotePaused', { until: attention.pauseLabel() }) }}
+      } @else {
+        {{ i18n.t('components.quiet.pauseNote') }}
+      }
+    </small>
+  </div>
+  @if (quiet.paused()) {
+    <button type="button" class="quiet-action primary" (click)="quiet.resume()">
+      {{ i18n.t('components.quiet.resume') }}
+    </button>
+  } @else {
+    <div
+      class="quiet-options"
+      role="group"
+      [attr.aria-label]="i18n.t('components.quiet.pauseForAria')"
+    >
+      <button type="button" class="quiet-chip" (click)="quiet.pause(30)">
+        {{ i18n.t('components.quiet.min30') }}
+      </button>
+      <button type="button" class="quiet-chip" (click)="quiet.pause(60)">
+        {{ i18n.t('components.quiet.hour1') }}
+      </button>
+      <button type="button" class="quiet-chip" (click)="quiet.pause(240)">
+        {{ i18n.t('components.quiet.hours4') }}
+      </button>
+      <button type="button" class="quiet-chip" (click)="quiet.pause(null)">
+        {{ i18n.t('components.quiet.untilResume') }}
+      </button>
+    </div>
+  }
+</section>
+
+<section class="quiet-block">
+  <div class="quiet-copy">
+    <span class="quiet-title">{{ i18n.t('components.quiet.reminderSound') }}</span>
+    <small class="quiet-note">
+      @if (quiet.muted()) {
+        {{ i18n.t('components.quiet.soundMutedNote', { until: attention.muteLabel() }) }}
+      } @else {
+        {{ i18n.t('components.quiet.soundNote') }}
+      }
+    </small>
+  </div>
+  @if (quiet.muted()) {
+    <button type="button" class="quiet-action primary" (click)="quiet.unmute()">
+      {{ i18n.t('components.quiet.soundOn') }}
+    </button>
+  } @else {
+    <div
+      class="quiet-options"
+      role="group"
+      [attr.aria-label]="i18n.t('components.quiet.muteForAria')"
+    >
+      <button type="button" class="quiet-chip" (click)="quiet.mute(30)">
+        {{ i18n.t('components.quiet.min30') }}
+      </button>
+      <button type="button" class="quiet-chip" (click)="quiet.mute(60)">
+        {{ i18n.t('components.quiet.hour1') }}
+      </button>
+      <button type="button" class="quiet-chip" (click)="quiet.mute('today')">
+        {{ i18n.t('components.quiet.restOfToday') }}
+      </button>
+    </div>
+  }
+</section>
+
+<p class="quiet-footnote">{{ i18n.t('components.quiet.footnote') }}</p>

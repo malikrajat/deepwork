@@ -13,6 +13,11 @@
  */
 
 import { Task } from '../models/task.model';
+import type { SupportedLocale } from '../models/i18n.model';
+import type { IcuParams } from './icu.util';
+import { translate } from '../i18n/catalogs';
+import '../i18n/packs/time';
+import { getActiveLocale } from '../i18n/i18n-state';
 import {
   TimeBucket,
   TimeBucketGrain,
@@ -28,64 +33,34 @@ import {
 
 const DAY_MS = 86_400_000;
 
-const MONTHS_SHORT = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-const MONTHS_LONG = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function tr(locale: SupportedLocale, key: string, params: IcuParams = {}): string {
+  return translate(locale, key, params);
+}
 
 /** Group key for sessions the timer recorded without a task. */
 export const UNTASKED_KEY = '__untasked__';
 export const UNTASKED_TITLE = 'Untasked focus';
 
-const CADENCE_LABELS: Record<TimeCadence, string> = {
-  daily: 'Repeats daily',
-  weekly: 'Repeats weekly',
-  monthly: 'Repeats monthly',
-  occasional: 'Repeats occasionally',
-  'multi-day': 'Multi-day',
-  'one-off': 'One-off',
-  untasked: 'Not linked to a task',
-};
-
 /** The cadences that mean the work keeps coming back. */
 const REPEATING: readonly TimeCadence[] = ['daily', 'weekly', 'monthly', 'occasional'];
 
 /** Periods, in the order the page offers them. */
-export const TIME_PERIODS: readonly { key: TimePeriodKey; label: string }[] = [
-  { key: 'today', label: 'Today' },
-  { key: 'week', label: 'This week' },
-  { key: 'month', label: 'This month' },
-  { key: 'year', label: 'This year' },
-  { key: 'all', label: 'All time' },
-  { key: 'custom', label: 'Custom' },
+export const TIME_PERIODS: readonly { key: TimePeriodKey; labelKey: string }[] = [
+  { key: 'today', labelKey: 'pages.time.periods.today.label' },
+  { key: 'week', labelKey: 'pages.time.periods.week.label' },
+  { key: 'month', labelKey: 'pages.time.periods.month.label' },
+  { key: 'year', labelKey: 'pages.time.periods.year.label' },
+  { key: 'all', labelKey: 'pages.time.periods.all.label' },
+  { key: 'custom', labelKey: 'pages.time.periods.custom.label' },
 ];
+
+function cadenceLabel(cadence: TimeCadence, locale: SupportedLocale): string {
+  return tr(locale, `pages.time.cadence.${cadence.replace('-', '')}`);
+}
+
+function cadenceSentence(cadence: TimeCadence, locale: SupportedLocale): string {
+  return tr(locale, `pages.time.cadenceSentence.${cadence.replace('-', '')}`);
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Dates (local days, as everywhere the user reads a date)
@@ -117,38 +92,50 @@ function dayDiff(from: string, to: string): number {
   return Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / DAY_MS);
 }
 
-function dayMonth(iso: string): string {
-  const date = parseDay(iso);
-  return `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}`;
+function monthShort(date: Date, locale: SupportedLocale): string {
+  return date.toLocaleDateString(locale, { month: 'short' });
 }
 
-function fullDay(iso: string): string {
-  const date = parseDay(iso);
-  return `${WEEKDAYS_SHORT[date.getDay()]} ${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}`;
+function monthLong(date: Date, locale: SupportedLocale): string {
+  return date.toLocaleDateString(locale, { month: 'long' });
 }
 
-function shortRange(from: string, to: string): string {
-  if (from === to) return dayMonth(from);
+function dayMonth(iso: string, locale: SupportedLocale): string {
+  const date = parseDay(iso);
+  return `${date.getDate()} ${monthShort(date, locale)}`;
+}
+
+function fullDay(iso: string, locale: SupportedLocale): string {
+  const date = parseDay(iso);
+  const weekday = date.toLocaleDateString(locale, { weekday: 'short' });
+  return `${weekday} ${date.getDate()} ${monthShort(date, locale)}`;
+}
+
+function shortRange(from: string, to: string, locale: SupportedLocale): string {
+  if (from === to) return dayMonth(from, locale);
   const start = parseDay(from);
   const end = parseDay(to);
   if (start.getMonth() === end.getMonth()) {
-    return `${start.getDate()}–${end.getDate()} ${MONTHS_SHORT[end.getMonth()]}`;
+    return `${start.getDate()}–${end.getDate()} ${monthShort(end, locale)}`;
   }
-  return `${dayMonth(from)} – ${dayMonth(to)}`;
+  return `${dayMonth(from, locale)} – ${dayMonth(to, locale)}`;
 }
 
-/** "19 Sep 2026" for a session timestamp or a day key. */
-export function formatDayLabel(value: string): string {
+/** "19 Sep 2026" for a session timestamp or a day key, in the active locale. */
+export function formatDayLabel(value: string, locale: SupportedLocale = getActiveLocale()): string {
   const date = value.length === 10 ? parseDay(value) : new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return `${date.getDate()} ${MONTHS_SHORT[date.getMonth()]} ${date.getFullYear()}`;
+  return `${date.getDate()} ${monthShort(date, locale)} ${date.getFullYear()}`;
 }
 
 /** "10:05" in the reader's own locale for a session timestamp. */
-export function formatTimeOfDay(value: string): string {
+export function formatTimeOfDay(
+  value: string,
+  locale: SupportedLocale = getActiveLocale(),
+): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 }
 
 /**
@@ -157,18 +144,19 @@ export function formatTimeOfDay(value: string): string {
  * Rounded to the minute because the page is about where the hours went, not
  * about seconds; a session shorter than a minute still reads as time spent.
  */
-export function formatDuration(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) return '0m';
-  if (seconds < 60) return '<1m';
+export function formatDuration(
+  seconds: number,
+  locale: SupportedLocale = getActiveLocale(),
+): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return tr(locale, 'common.duration.zeroMinutes');
+  if (seconds < 60) return tr(locale, 'common.duration.lessThanMinute');
   const minutes = Math.round(seconds / 60);
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  if (hours === 0) return `${rest}m`;
-  return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
-}
-
-function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : pluralForm}`;
+  if (hours === 0) return tr(locale, 'common.duration.minutes', { minutes: rest });
+  return rest === 0
+    ? tr(locale, 'common.duration.hours', { hours })
+    : tr(locale, 'common.duration.hoursMinutes', { hours, minutes: rest });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -193,13 +181,19 @@ function grainForSpan(span: number): TimeBucketGrain {
   return span <= 31 ? 'day' : span <= 180 ? 'week' : span <= 1100 ? 'month' : 'year';
 }
 
-const BUCKET_HEADERS: Record<TimeBucketGrain, string> = {
-  hour: 'Time of day',
-  day: 'Day',
-  week: 'Week',
-  month: 'Month',
-  year: 'Year',
-};
+function grainHeader(grain: TimeBucketGrain, locale: SupportedLocale): string {
+  return tr(locale, `pages.time.bucketHeader.${grain}`);
+}
+
+function grainHeaderLower(grain: TimeBucketGrain, locale: SupportedLocale): string {
+  return tr(locale, `pages.time.bucketHeaderLower.${grain}`);
+}
+
+type PeriodField = 'label' | 'labelRange' | 'short' | 'description';
+
+function periodField(key: TimePeriodKey, field: PeriodField, locale: SupportedLocale): string {
+  return tr(locale, `pages.time.periods.${key}.${field}`);
+}
 
 /**
  * The window a period key means, and how to divide it.
@@ -217,50 +211,37 @@ export function timePeriodFor(
   earliestDay: string | null = null,
   customFrom: string | null = null,
   customTo: string | null = null,
+  locale: SupportedLocale = getActiveLocale(),
 ): TimePeriod {
   const to = dayKey(now);
+  const period = (
+    periodKey: TimePeriodKey,
+    from: string,
+    toDay: string,
+    grain: TimeBucketGrain,
+    descriptionKey: PeriodField = 'description',
+    labelKey: 'label' | 'labelRange' = 'label',
+  ): TimePeriod => ({
+    key: periodKey,
+    label: periodField(periodKey, labelKey, locale),
+    shortLabel: periodField(periodKey, 'short', locale),
+    description: periodField(periodKey, descriptionKey, locale),
+    from,
+    to: toDay,
+    grain,
+    bucketHeader: grainHeader(grain, locale),
+    bucketHeaderLower: grainHeaderLower(grain, locale),
+  });
 
   switch (key) {
     case 'today':
-      return {
-        key,
-        label: 'Today',
-        description: 'today',
-        from: to,
-        to,
-        grain: 'hour',
-        bucketHeader: 'Time of day',
-      };
+      return period('today', to, to, 'hour');
     case 'week':
-      return {
-        key,
-        label: 'This week',
-        description: 'the last seven days',
-        from: addDays(to, -6),
-        to,
-        grain: 'day',
-        bucketHeader: 'Day',
-      };
+      return period('week', addDays(to, -6), to, 'day');
     case 'month':
-      return {
-        key,
-        label: 'This month',
-        description: 'this month',
-        from: `${to.slice(0, 7)}-01`,
-        to,
-        grain: 'week',
-        bucketHeader: 'Week',
-      };
+      return period('month', `${to.slice(0, 7)}-01`, to, 'week');
     case 'year':
-      return {
-        key,
-        label: 'This year',
-        description: 'this year',
-        from: `${to.slice(0, 4)}-01-01`,
-        to,
-        grain: 'month',
-        bucketHeader: 'Month',
-      };
+      return period('year', `${to.slice(0, 4)}-01-01`, to, 'month');
     case 'custom': {
       const first = realDay(customFrom) ?? addDays(to, -6);
       const second = realDay(customTo) ?? to;
@@ -271,28 +252,17 @@ export function timePeriodFor(
       if (end > to) end = to;
       if (from > end) from = end;
       const grain: TimeBucketGrain = from === end ? 'hour' : grainForSpan(dayDiff(from, end));
-      return {
-        key: 'custom',
-        label: 'Custom range',
-        description: 'the selected range',
-        from,
-        to: end,
-        grain,
-        bucketHeader: BUCKET_HEADERS[grain],
-      };
+      return period('custom', from, end, grain, 'description', 'labelRange');
     }
     case 'all':
     default: {
       const from = earliestDay && earliestDay < to ? earliestDay : to;
       const grain = grainForSpan(dayDiff(from, to));
       return {
-        key: 'all',
-        label: 'All time',
-        description: `all time, by ${grain}`,
-        from,
-        to,
-        grain,
-        bucketHeader: BUCKET_HEADERS[grain],
+        ...period('all', from, to, grain),
+        description: tr(locale, 'pages.time.periods.all.description', {
+          grain: tr(locale, `pages.time.grain.${grain}`),
+        }),
       };
     }
   }
@@ -305,6 +275,7 @@ function bucketDefinitions(
   grain: TimeBucketGrain,
   today: string,
   nowHour: number,
+  locale: SupportedLocale,
 ): TimeBucket[] {
   const buckets: TimeBucket[] = [];
 
@@ -337,7 +308,7 @@ function bucketDefinitions(
       const date = parseDay(cursor);
       buckets.push({
         key: cursor,
-        label: fullDay(cursor),
+        label: fullDay(cursor, locale),
         axisLabel: String(date.getDate()),
         from: cursor,
         to: cursor,
@@ -359,8 +330,8 @@ function bucketDefinitions(
       const end = proposedEnd > to ? to : proposedEnd;
       buckets.push({
         key: `w-${cursor}`,
-        label: shortRange(cursor, end),
-        axisLabel: `W${index}`,
+        label: shortRange(cursor, end, locale),
+        axisLabel: tr(locale, 'pages.time.weekShort', { index }),
         from: cursor,
         to: end,
         seconds: 0,
@@ -385,8 +356,8 @@ function bucketDefinitions(
       const bucketFrom = cursor < from ? from : cursor;
       buckets.push({
         key: cursor.slice(0, 7),
-        label: `${MONTHS_LONG[start.getMonth()]} ${start.getFullYear()}`,
-        axisLabel: MONTHS_SHORT[start.getMonth()],
+        label: `${monthLong(start, locale)} ${start.getFullYear()}`,
+        axisLabel: monthShort(start, locale),
         from: bucketFrom,
         to: end,
         seconds: 0,
@@ -516,6 +487,7 @@ function buildGroup(
   periodTo: string,
   bucketDefs: readonly TimeBucket[],
   tasksByTitle: ReadonlyMap<string, Task[]>,
+  locale: SupportedLocale,
 ): TimeGroup | null {
   const periodSessions = all.filter(
     (session) => session.day >= periodFrom && session.day <= periodTo,
@@ -523,7 +495,7 @@ function buildGroup(
   if (!periodSessions.length) return null;
 
   // The groups are built newest-first, so the first title is the latest naming.
-  const title = key === UNTASKED_KEY ? UNTASKED_TITLE : all[0].title;
+  const title = key === UNTASKED_KEY ? tr(locale, 'pages.time.untaskedTitle') : all[0].title;
   const days = distinctDays(all);
   const taskIds = [
     ...new Set(all.map((session) => session.taskId).filter((id): id is string => id !== null)),
@@ -560,7 +532,7 @@ function buildGroup(
     title,
     isUntasked: key === UNTASKED_KEY,
     cadence,
-    cadenceLabel: CADENCE_LABELS[cadence],
+    cadenceLabel: cadenceLabel(cadence, locale),
     totalSeconds,
     totalSessionCount,
     totalDays,
@@ -584,14 +556,17 @@ function buildInsights(
   groups: readonly TimeGroup[],
   totals: TimeTotals,
   period: TimePeriod,
+  locale: SupportedLocale,
 ): string[] {
   if (totals.allTimeSessions === 0) return [];
 
   if (totals.sessions === 0) {
     return [
-      `No focus sessions in ${period.description}. All time you have tracked ` +
-        `${formatDuration(totals.allTimeSeconds)} across ` +
-        `${plural(totals.allTimeSessions, 'session')}.`,
+      tr(locale, 'pages.time.insights.noSessions', {
+        period: period.description,
+        duration: formatDuration(totals.allTimeSeconds, locale),
+        sessions: totals.allTimeSessions,
+      }),
     ];
   }
 
@@ -599,32 +574,48 @@ function buildInsights(
   const top = groups[0];
   const share = totals.seconds > 0 ? top.periodSeconds / totals.seconds : 0;
   const repeats = isRepeating(top.cadence);
+  const topLine = tr(
+    locale,
+    share >= 0.5 ? 'pages.time.insights.topMost' : 'pages.time.insights.topLargest',
+    {
+      title: top.title,
+      duration: formatDuration(top.periodSeconds, locale),
+      sessions: top.periodSessionCount,
+      days: top.periodDays,
+    },
+  );
   lines.push(
-    `${share >= 0.5 ? 'Most of this period went to' : 'Your largest tracked task this period was'} ` +
-      `${top.title}: ${formatDuration(top.periodSeconds)} across ` +
-      `${plural(top.periodSessionCount, 'session')} on ${plural(top.periodDays, 'day')}.` +
-      (repeats
-        ? ` It ${top.cadenceLabel.toLowerCase()}, so it is the work worth protecting a slot for.`
-        : ''),
+    repeats
+      ? topLine +
+          tr(locale, 'pages.time.insights.repeatNote', {
+            cadence: cadenceSentence(top.cadence, locale),
+          })
+      : topLine,
   );
 
   const repeatShare = totals.seconds > 0 ? totals.repeatSeconds / totals.seconds : 0;
   if (repeatShare >= 0.5) {
     lines.push(
-      `${Math.round(repeatShare * 100)}% of this period went to work that repeats — ` +
-        `${formatDuration(totals.repeatSeconds)} on ${plural(totals.repeatSessions, 'session')}.`,
+      tr(locale, 'pages.time.insights.repeatShare', {
+        percent: Math.round(repeatShare * 100),
+        duration: formatDuration(totals.repeatSeconds, locale),
+        sessions: totals.repeatSessions,
+      }),
     );
   } else if (totals.oneOffSeconds > 0 && totals.seconds > 0) {
     if (totals.repeatSeconds === 0) {
       lines.push(
-        `Work that does not repeat took all of this period — ` +
-          `${formatDuration(totals.oneOffSeconds)} of one-off, multi-day or untasked time.`,
+        tr(locale, 'pages.time.insights.noRepeatAll', {
+          duration: formatDuration(totals.oneOffSeconds, locale),
+        }),
       );
     } else {
       const nonRepeating = Math.round((totals.oneOffSeconds / totals.seconds) * 100);
       lines.push(
-        `Work that does not repeat took ${nonRepeating}% of this period; ` +
-          `work that repeats the other ${Math.round(repeatShare * 100)}%.`,
+        tr(locale, 'pages.time.insights.noRepeatSplit', {
+          nonRepeating,
+          repeating: Math.round(repeatShare * 100),
+        }),
       );
     }
   }
@@ -634,24 +625,22 @@ function buildInsights(
     .sort((a, b) => b.consistency - a.consistency || b.totalDays - a.totalDays)[0];
   if (steady) {
     lines.push(
-      `${steady.title} appears on ${plural(steady.totalDays, 'day')} of the ` +
-        `${plural(steady.spanDays, 'day')} since ${formatDayLabel(steady.firstDay)} — ` +
-        `${Math.round(steady.consistency * 100)}% consistency.`,
+      tr(locale, 'pages.time.insights.steady', {
+        title: steady.title,
+        days: steady.totalDays,
+        span: steady.spanDays,
+        since: formatDayLabel(steady.firstDay, locale),
+        percent: Math.round(steady.consistency * 100),
+      }),
     );
   }
 
   if (lines.length < 3) {
     const minutes = Math.round(totals.seconds / totals.sessions / 60);
     if (minutes >= 45) {
-      lines.push(
-        `The average focus block was ${minutes} minutes; blocks this long are worth splitting ` +
-          `if the work does not need them.`,
-      );
+      lines.push(tr(locale, 'pages.time.insights.longBlocks', { minutes }));
     } else if (minutes <= 15 && totals.sessions >= 4) {
-      lines.push(
-        `The average focus block was ${minutes} minutes — short enough that a longer block may ` +
-          `protect the work from interruptions.`,
-      );
+      lines.push(tr(locale, 'pages.time.insights.shortBlocks', { minutes }));
     }
   }
 
@@ -670,6 +659,7 @@ function buildInsights(
  */
 export function buildTimeReport(input: TimeReportInput): TimeReport {
   const now = input.now ?? new Date();
+  const locale = input.locale ?? getActiveLocale();
   const today = dayKey(now);
 
   const tasksById = new Map(input.tasks.map((task) => [task.id, task]));
@@ -714,14 +704,22 @@ export function buildTimeReport(input: TimeReportInput): TimeReport {
     earliest,
     input.customFrom ?? null,
     input.customTo ?? null,
+    locale,
   );
   const periodFrom = period.from ?? earliest;
   const periodTo = period.to;
-  const bucketDefs = bucketDefinitions(periodFrom, periodTo, period.grain, today, now.getHours());
+  const bucketDefs = bucketDefinitions(
+    periodFrom,
+    periodTo,
+    period.grain,
+    today,
+    now.getHours(),
+    locale,
+  );
 
   const groups: TimeGroup[] = [];
   for (const [key, sessions] of groupByTitle(views)) {
-    const group = buildGroup(key, sessions, periodFrom, periodTo, bucketDefs, tasksByTitle);
+    const group = buildGroup(key, sessions, periodFrom, periodTo, bucketDefs, tasksByTitle, locale);
     if (group) groups.push(group);
   }
   groups.sort(
@@ -766,7 +764,7 @@ export function buildTimeReport(input: TimeReportInput): TimeReport {
     period,
     groups,
     totals,
-    insights: buildInsights(groups, totals, period),
+    insights: buildInsights(groups, totals, period, locale),
     hasAnySessions: views.length > 0,
   };
 }

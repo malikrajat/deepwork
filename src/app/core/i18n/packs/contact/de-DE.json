@@ -1,0 +1,53 @@
+{
+  "pages": {
+    "contact": {
+      "title": "Kontakt",
+      "subtitle": "Fragen, Fehlerberichte, eine Rolle oder ein Projekt — schreiben Sie mir, was Sie vorhaben.",
+      "replyNote": "Ich lese und beantworte jede Nachricht selbst, in der Regel innerhalb eines Werktags.",
+      "sent": {
+        "title": "Nachricht gesendet",
+        "body": "Ihre Nachricht wurde an den Entwickler zugestellt.",
+        "again": "Weitere Nachricht senden"
+      },
+      "form": {
+        "title": "Nachricht senden",
+        "subtitle": "Name und Nachricht genügen. E-Mail und Mobilnummer sind optional — ergänzen Sie eines davon, wenn Sie eine Antwort auf diesem Weg möchten.",
+        "nameLabel": "Name",
+        "namePlaceholder": "Ihr vollständiger Name",
+        "emailLabel": "E-Mail (optional)",
+        "emailPlaceholder": "you@example.com",
+        "mobileLabel": "Mobilnummer (optional)",
+        "mobilePlaceholder": "+00 00000 00000",
+        "messageLabel": "Nachricht",
+        "messagePlaceholder": "Beschreiben Sie kurz Ihr Anliegen — eine Rolle, ein Projekt oder etwas zur App.",
+        "sending": "Wird gesendet…",
+        "send": "Nachricht senden",
+        "privacyNote": "Kein Newsletter. Ihre Angaben werden nur für die Antwort verwendet.",
+        "captchaRequired": "Bitte lösen Sie das Captcha, bevor Sie senden.",
+        "sendFailed": "Ihre Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
+      },
+      "desktop": {
+        "title": "Den Entwickler online kontaktieren",
+        "body": "Die Desktop-App führt keine Kontakt- oder Captcha-Skripte von Drittanbietern aus. Öffnen Sie die Kontaktseite auf der Website, um eine Nachricht zu senden, oder nutzen Sie die direkten Kanäle daneben.",
+        "open": "Kontaktseite öffnen"
+      },
+      "direct": {
+        "title": "Direkt erreichen",
+        "subtitle": "Lieber E-Mail oder Chat? Nutzen Sie, was Ihnen am angenehmsten ist.",
+        "emailLabel": "E-Mail",
+        "policyLead": "Suchen Sie die Richtlinien der App?",
+        "privacy": "Datenschutz",
+        "terms": "Nutzungsbedingungen"
+      },
+      "validation": {
+        "nameRequired": "Bitte geben Sie Ihren Namen ein",
+        "nameMax": "Der Name darf höchstens {max} Zeichen enthalten",
+        "emailInvalid": "Geben Sie eine gültige E-Mail-Adresse ein",
+        "emailMax": "Die E-Mail-Adresse darf höchstens {max} Zeichen enthalten",
+        "mobileInvalid": "Geben Sie eine gültige Mobilnummer ein",
+        "messageRequired": "Bitte schreiben Sie eine kurze Nachricht",
+        "messageMax": "Die Nachricht darf höchstens {max} Zeichen enthalten"
+      }
+    }
+  }
+}

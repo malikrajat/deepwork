@@ -1,0 +1,14 @@
+{
+  "pages": {
+    "legal": {
+      "back": "Zurück zu Über",
+      "updated": "Zuletzt aktualisiert am {date}",
+      "questionsBefore": "Fragen? Schreiben Sie an ",
+      "questionsAfter": ".",
+      "navAria": "Richtlinien und Kontakt",
+      "privacy": "Datenschutzerklärung",
+      "terms": "Nutzungsbedingungen",
+      "contact": "Kontakt"
+    }
+  }
+}

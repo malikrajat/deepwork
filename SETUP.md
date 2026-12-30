@@ -37,7 +37,7 @@ Download [vs_BuildTools.exe](https://aka.ms/vs/17/release/vs_BuildTools.exe) and
 vs_BuildTools.exe --wait --passive --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended
 ```
 
-This installs the MSVC linker and Windows SDK (~3-5 GB).
+This installs the MSVC linker and Windows SDK (~3-5 GB). DeepWork's embedded speech engine (whisper.cpp) is compiled during the Rust build and needs CMake 3.22+; Visual Studio Build Tools ships one under `Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin`, or install it with `winget install Kitware.CMake` and make sure `cmake` is on your `PATH`.
 
 ### 5. VS Code
 
@@ -73,7 +73,13 @@ Included with Xcode CLT. Or: `brew install git`
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
-### 5. VS Code
+### 5. CMake (for the embedded whisper.cpp engine)
+
+```bash
+brew install cmake
+```
+
+### 6. VS Code
 
 ```bash
 brew install --cask visual-studio-code
@@ -87,7 +93,7 @@ brew install --cask visual-studio-code
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential pkg-config curl wget file \
+sudo apt install -y build-essential pkg-config cmake curl wget file \
   libwebkit2gtk-4.1-dev libgtk-3-dev libssl-dev \
   libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
 ```
@@ -155,12 +161,28 @@ cd deepwork
 # Install npm dependencies
 npm install
 
+# Fetch the pinned speech model (~181 MB; required for Tauri builds)
+npm run voice:model
+
 # Verify the Angular build
 npx ng build
 
 # Run the full Tauri desktop app (first Rust build takes 15–25 minutes)
 npx tauri dev
 ```
+
+### The bundled speech model
+
+Offline dictation ships `ggml-small-q5_1.bin` inside the desktop installer, but
+the ~181 MB file is not committed to git (GitHub rejects files over 100 MB).
+`npm run voice:model` downloads it from Hugging Face
+(`ggerganov/whisper.cpp`) and checks its exact size and SHA-256
+(`ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb`) before
+writing `src-tauri/resources/voice/models/ggml-small-q5_1.bin`.
+`npm run tauri:build` and the installer CI job run this step automatically;
+`npm run voice:model:check` verifies the file without network access. Without
+the model the browser build and the rest of the desktop app still work, but
+`voice_status` reports the model as missing.
 
 ---
 
@@ -187,8 +209,9 @@ uv tool install specify-cli
 | ------- | --------------------- | ---------------------------- |
 | Node    | `node --version`      | v22.22.3+, v24.15.0+ or v26+ |
 | npm     | `npm --version`       | 11.x                         |
-| Rust    | `rustc --version`     | 1.77.2+                      |
-| Cargo   | `cargo --version`     | 1.77.2+                      |
+| Rust    | `rustc --version`     | 1.88.0+ (whisper-rs)         |
+| Cargo   | `cargo --version`     | 1.88.0+                      |
+| CMake   | `cmake --version`     | 3.22+ (embedded whisper.cpp) |
 | Git     | `git --version`       | 2.x                          |
 | Angular | `npx ng version`      | 22.x (framework and CLI)     |
 | Tauri   | `npx tauri --version` | 2.x                          |
@@ -196,6 +219,12 @@ uv tool install specify-cli
 Then, with the repo installed, `npm run start` serves the browser build on
 **http://localhost:4999** — the port `tauri.conf.json` points its `devUrl` at. The
 Playwright suite starts its own server on 4202 so the two never collide.
+
+Supported OS/architecture requirements, the Linux glibc baseline of prebuilt
+packages and what has actually been validated per platform are listed in
+[`docs/platform-support.md`](docs/platform-support.md). In-app updates need
+`curl` or `wget` on `PATH`; the updater verifies both the release's byte size and
+SHA-256 digest before running an installer.
 
 ---
 
@@ -243,14 +272,14 @@ regardless of either setting — which is why the feature can stay out.
 npm run build:windows -- --debug
 
 # The installer will be at:
-# src-tauri/target/x86_64-pc-windows-msvc/debug/bundle/nsis/DeepWork_3.6.0_x64-setup.exe
+# src-tauri/target/x86_64-pc-windows-msvc/debug/bundle/nsis/DeepWork_5.1.0_x64-setup.exe
 ```
 
 ### Toggle DevTools for Release Builds
 
 To **enable** DevTools in production:
 
-1. Set `"devtools": true` in `src-tauri/tauri.conf.json` (window config — already true, and harmless on its own)
+1. Set `"devtools": true` in `src-tauri/tauri.conf.json` window config (it is `false` in the shipped config)
 2. Add `"devtools"` to the `tauri` features in `src-tauri/Cargo.toml` (it is deliberately absent — see the comment beside it)
 3. Rebuild: `npm run build:windows`
 

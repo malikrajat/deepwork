@@ -1,0 +1,270 @@
+{
+  "pages": {
+    "goals": {
+      "eyebrow": "Makro-KI",
+      "title": "Ziele",
+      "subtitle": "Verwandeln Sie Aufgaben, Fokus-Sitzungen, Notizen und Aktivitätsprotokolle in strukturierte Ziele — vollständig auf diesem Gerät extrahiert und validiert.",
+      "quickSubtitle": "Definieren Sie das Ergebnis und zerlegen Sie es dann in klare Schritte.",
+      "header": {
+        "focusAlignment": "Fokus-Ausrichtung",
+        "activeGoals": "aktive Ziele",
+        "needAttention": "brauchen Aufmerksamkeit",
+        "breakdown": "Aufschlüsselung",
+        "newGoal": "Neues Ziel"
+      },
+      "flow": {
+        "aria": "Schritte der Zielplanung",
+        "goals": "Ziel definieren",
+        "goalsHint": "Ergebnis und Daten festlegen",
+        "breakdown": "Ziel aufschlüsseln",
+        "breakdownHint": "Das Ziel in kleinere Schritte zerlegen",
+        "schedule": "Fokuszeit schützen",
+        "scheduleHint": "Die Schritte im Kalender platzieren"
+      },
+      "legend": {
+        "aria": "Ziel-Status-Chips",
+        "title": "Status-Chips",
+        "on-track": {
+          "label": "Im Plan",
+          "description": "Aktiv, im Tempo und frei von Zeitplanüberschneidungen."
+        },
+        "at-risk": {
+          "label": "Risiko / Überschneidungswarnung",
+          "description": "Hinter dem Plan oder kollidiert mit einem Fokusblock, übergeordneten oder gleichrangigen Ziel."
+        },
+        "blocked": {
+          "label": "Blockiert / Überfällig",
+          "description": "Der Zeitplan ist ungültig oder das Zieldatum ist bereits verstrichen."
+        },
+        "planned": {
+          "label": "Geplant",
+          "description": "Ein künftiger Start oder ein heute beginnendes Ziel ohne Fortschritt."
+        },
+        "completed": {
+          "label": "Abgeschlossen",
+          "description": "Das Ziel ist geschlossen."
+        }
+      },
+      "form": {
+        "editTitle": "Ziel bearbeiten",
+        "newTitle": "Neues Ziel",
+        "note": "Jedes strukturierte Feld bleibt erhalten: Daten, Kadenz, Aufschlüsselungsmethode, übergeordnete Verknüpfung und Zeitplanregeln.",
+        "quickNote": "Benennen Sie das Ergebnis, setzen Sie die Daten und fügen Sie kleinere Schritte hinzu, wenn Sie sie schon kennen.",
+        "nameHelp": "Schreiben Sie das gewünschte Ergebnis, nicht nur eine Tätigkeit.",
+        "domainHelp": "Wählen Sie, in welchen Lebensbereich dieses Ziel gehört.",
+        "steps": "Kleinere Schritte (optional)",
+        "stepsPlaceholder": "Vorschlag entwerfen\nMit dem Team prüfen\nLaunch veröffentlichen",
+        "stepsHelp": "Ein Schritt pro Zeile. Daraus werden Ihre Checkliste und die Bausteine auf der Aufschlüsselungsseite. Sie können sie später ergänzen.",
+        "moreOptions": "Wiederholungsrhythmus und Gruppierung",
+        "moreHint": "Optional – lassen Sie es einfach, wenn Sie keinen Rhythmus oder übergeordnetes Ziel brauchen.",
+        "scheduleHelp": "Wie oft Sie an diesem Ziel arbeiten möchten. Wochentage sind optional.",
+        "parentHelp": "Wählen Sie ein übergeordnetes Ziel nur, wenn dieses Ziel ein Teil eines größeren Ziels ist.",
+        "linksHelp": "Verknüpfen Sie verwandte Aufgaben, damit die Aufschlüsselung deren Daten und Fokusblöcke prüfen kann.",
+        "closeAria": "Zielformular schließen",
+        "name": "Zielname",
+        "namePlaceholder": "z. B. Den nächsten Produktmeilenstein ausliefern",
+        "domain": "Lebensbereich",
+        "domainOptions": {
+          "professional": "Beruflich",
+          "personal": "Persönlich"
+        },
+        "breakdown": "Wie soll die Aufschlüsselung die Arbeit teilen?",
+        "breakdownLabels": {
+          "focus-blocks": "Deep-Work-Block-Plan",
+          "weekly-sprints": "Wöchentliche Sprints",
+          "milestones": "Meilensteinleiter",
+          "checklist": "Sequentielle Checkliste"
+        },
+        "breakdownHints": {
+          "focus-blocks": "Kurze Meilensteine, jeder für einen geschützten DeepWork-Block bemessen.",
+          "weekly-sprints": "Ein Wochenergebnis und Prüfpunkt pro Sprint.",
+          "milestones": "Meilensteine gleichmäßig von Anfang bis Ende verteilt, laufend geprüft.",
+          "checklist": "Eine gebündelte Checkliste für flache Arbeit, in einem Slot abgearbeitet."
+        },
+        "startDate": "Startdatum",
+        "endDate": "Enddatum",
+        "frequency": "Check-in-Rhythmus",
+        "frequencyOptions": {
+          "daily": "Täglich",
+          "weekly": "Wöchentlich",
+          "custom": "Benutzerdefiniert"
+        },
+        "repeatEvery": "Wiederholen alle",
+        "intervalSuffix": {
+          "day": "Tag",
+          "days": "Tage",
+          "week": "Woche",
+          "weeks": "Wochen",
+          "cycle": "Zyklus",
+          "cycles": "Zyklen"
+        },
+        "weekdays": "Wöchentliche Fokustage",
+        "cadenceDetail": "Rhythmusnotiz",
+        "optional": "optional",
+        "cadencePlaceholders": {
+          "daily": "z. B. Jeden Morgen vor dem Öffnen des Posteingangs",
+          "weekly": "z. B. 3 Deep-Work-Blöcke pro Woche",
+          "custom": "z. B. Jeden zweiten Samstagmorgen"
+        },
+        "parentId": "Teil eines größeren Ziels",
+        "parentTopLevel": "Nein – dies ist ein eigenständiges Ziel",
+        "why": "Warum es zählt",
+        "whyPlaceholder": "Das Ergebnis oder der Nachweis, der dies zur Fokuspriorität macht",
+        "taskPicker": "Verwandte Aufgaben verknüpfen ({count} ausgewählt)",
+        "taskPickerEmpty": "Noch keine DeepWork-Aufgaben. Verknüpfte Aufgaben helfen der Prüfung, geplante Fokusblöcke außerhalb der Zieldaten oder in Kollision mit einem anderen Ziel zu erkennen.",
+        "done": "Erledigt",
+        "saveChanges": "Änderungen speichern",
+        "createGoal": "Ziel erstellen",
+        "cancel": "Abbrechen"
+      },
+      "extraction": {
+        "title": "Zielextraktion",
+        "note": "Liest Aufgaben, Fokussitzungen, Tagebucheinträge, Gewohnheiten und geplante Blöcke – auf diesem Rechner, mit Regeln und ohne Modell.",
+        "disclosureTitle": "Ziele aus Notizen und Datensätzen hinzufügen",
+        "disclosureMeta": "Optional – fügen Sie ein Aktivitätsprotokoll ein oder nutzen Sie die bereits vorhandenen Datensätze.",
+        "offlinePill": "Offline-Regeln",
+        "pasteLabel": "Notizen, Aktivitäts- oder Aufgabenprotokolle einfügen",
+        "pastePlaceholder": "Fügen Sie hier Ihre eigenen Notizen, Aufgaben- oder Aktivitätsprotokolle ein…",
+        "hint": "Aufgabenzeilen: {task}, {todo}, {tag}, {important}, {due}. Aktivitätszeilen: {deepWork}, {pomodoros}. Andere Zeilen gelten als Notizen.",
+        "includeRecords": "Meine DeepWork-Datensätze einbeziehen",
+        "signalsOnDevice": "({count} Signale auf diesem Gerät)",
+        "extract": "Ziele extrahieren",
+        "clearResults": "Ergebnisse leeren",
+        "staleNote": "Quellen haben sich geändert – erneut extrahieren, um Vorschläge zu aktualisieren.",
+        "sideAria": "Lokale Datensätze für die Extraktion",
+        "sideTitle": "In Ihren DeepWork-Datensätzen",
+        "sources": {
+          "tasks": {
+            "title": "Aufgabenprotokolle",
+            "detail": "Fristen, Priorität, Quadranten, Wiederholung und Tags."
+          },
+          "activities": {
+            "title": "Aktivitäten",
+            "detail": "Arbeitssitzungen, Unterbrechungen und geplante DeepWork-Blöcke."
+          },
+          "notes": {
+            "title": "Notizen & Rituale",
+            "detail": "Tagebuchsätze und Namen von Gewohnheiten."
+          }
+        },
+        "sideFoot": "Nichts wird hochgeladen. Die Extraktion ist Arithmetik über diese Datensätze und jeden eingefügten Text.",
+        "result": {
+          "focusAlignment": "Fokus-Ausrichtung",
+          "aria": "Fokus-Ausrichtung {score} Prozent, {grade}",
+          "tasks": "{count, plural, one {# Aufgabe} other {# Aufgaben}} ({open} offen)",
+          "sessions": "{count, plural, one {# Sitzung} other {# Sitzungen}} · {minutes} Min.",
+          "notes": "{count, plural, one {# Notiz} other {# Notizen}}",
+          "habits": "{count, plural, one {# Gewohnheit} other {# Gewohnheiten}}",
+          "focusBlocks": "{count, plural, one {# geplanter Block} other {# geplante Blöcke}}",
+          "priorities": "Sofortige Prioritäten",
+          "prioritiesHint": "Sortiert nach Frist, Hebelwirkung, Ausrichtung und Zeitplanrisiko",
+          "priorityScoreAria": "Prioritätswert",
+          "emptyTitle": "Noch keine klaren Zielsignale",
+          "emptyBody": "Fügen Sie eine Aufgabe hinzu, beenden Sie eine Fokussitzung, schreiben Sie eine Tagebuchnotiz oder fügen Sie ein Aktivitätsprotokoll mit ein paar Zeilen ein. Fokusziele brauchen mindestens ein starkes Signal."
+        }
+      },
+      "suggested": {
+        "title": "Vorgeschlagene Ziele",
+        "note": "Strukturierte Vorschau. Verfolgen Sie die schützenswerten Ziele und klappen Sie eine Karte für Teilaufgaben, automatische Prüfregeln und Nachweise auf.",
+        "quickNote": "Prüfen Sie diese Vorschläge. Übernehmen Sie die schützenswerten Ziele in Ihre Ziele.",
+        "trackAll": "Alle verfolgen ({count})",
+        "extracted": "Extrahiert",
+        "alignment": "Ausrichtung · {grade}",
+        "scoreAria": "Fokus-Ausrichtung {score} Prozent",
+        "disclosure": "Schritte und Prüfungen",
+        "disclosureMeta": "{milestones} Schritte · {issues}",
+        "milestonesTitle": "Kleinere Schritte",
+        "rulesTitle": "Automatische Prüfregeln (Zeitplanüberschneidungen)",
+        "validationOk": "Startdatum ≤ Enddatum. Keine überlappenden DeepWork-Blöcke, Bereichskonflikte oder Geschwisterüberschneidungen.",
+        "why": "Warum dieses Ziel",
+        "linkedTasks": "Verknüpfte Aufgaben:",
+        "trackedState": "In Ihren Zielen verfolgt",
+        "trackGoal": "Ziel verfolgen",
+        "trackAria": "Ziel verfolgen: {name}",
+        "meta": {
+          "startDate": "Startdatum",
+          "endDate": "Enddatum",
+          "frequency": "Häufigkeit",
+          "breakdown": "Aufschlüsselungsmethode",
+          "parentId": "Übergeordnete relationale ID",
+          "topLevel": "Übergeordnet"
+        }
+      },
+      "tracked": {
+        "title": "Verfolgte Ziele",
+        "note": "Zusammenfassung zuerst. Klappen Sie ein Ziel für Teilaufgaben, automatische Prüfregeln und Fokusnachweise auf.",
+        "quickNote": "Ihre Ziele und ihr Fortschritt. Öffnen Sie die Aufschlüsselung, um ein Ziel in kleinere Schritte zu zerlegen.",
+        "emptyTitle": "Noch keine Ziele verfolgt",
+        "emptyBody": "Extrahieren Sie Ziele aus Ihren Datensätzen oben oder schreiben Sie eines von Hand. Jedes Ziel erhält Daten, Häufigkeit, eine Aufschlüsselungsmethode, eine übergeordnete Verknüpfung und live geprüfte Zeitplanregeln.",
+        "emptyBodyShort": "Erstellen Sie ein Ziel und öffnen Sie dann die Aufschlüsselung, um es in klare Schritte und geschützte Fokusblöcke zu zerlegen.",
+        "childGoal": "Unterziel",
+        "priority": "Priorität {rank}",
+        "milestonesDone": "Schritte {done}/{total}",
+        "progress": "{progress}% abgeschlossen · {expected}% der Zeit verstrichen",
+        "progressAria": "{name}: Meilensteinfortschritt",
+        "disclosure": "Schritte und Fortschrittsdetails",
+        "disclosureMeta": "{milestones} Schritte · {issues}",
+        "childGoals": "{count, plural, one {· # Unterziel} other {· # Unterziele}}",
+        "milestonesTitle": "Kleinere Schritte",
+        "milestonesEmpty": "Noch keine Meilensteine. Bearbeiten Sie das Ziel oder wählen Sie eine Aufschlüsselungsmethode, um Teilaufgaben neu zu erstellen.",
+        "noSteps": "Noch keine kleineren Schritte. Fügen Sie sie über Bearbeiten hinzu, einen pro Zeile.",
+        "rulesTitle": "Automatische Prüfregeln (Zeitplanüberschneidungen)",
+        "validationOk": "Startdatum ≤ Enddatum. Keine überlappenden DeepWork-Blöcke, Bereichskonflikte oder Geschwisterüberschneidungen.",
+        "why": "Warum dieses Ziel",
+        "whyFallback": "Von Hand geschrieben, um eine Fokuspriorität zu schützen.",
+        "linkedTasks": "Verknüpfte Aufgaben:",
+        "parentGoal": "Übergeordnetes Ziel:",
+        "reopen": "Wieder öffnen",
+        "reopenAria": "Ziel wieder öffnen: {name}",
+        "markComplete": "Als abgeschlossen markieren",
+        "completeAria": "Ziel als abgeschlossen markieren: {name}",
+        "edit": "Bearbeiten",
+        "editAria": "Ziel bearbeiten: {name}",
+        "delete": "Löschen",
+        "deleteAria": "Ziel löschen: {name}",
+        "manual": "Manuell",
+        "openBreakdown": "Aufschlüsselung öffnen"
+      },
+      "issue": {
+        "blocking": "Blockierend",
+        "warning": "Warnung",
+        "suggestion": "Vorschlag:"
+      },
+      "method": {
+        "title": "Wie die Ausrichtung gemessen wird",
+        "note": "Deterministische Regeln · gleiche Daten, gleiche Antwort",
+        "deepWorkRatio": "Deep-Work-Anteil – ununterbrochene Fokussitzungen",
+        "taskLeverage": "Aufgabenhebel – wichtige/dringende Quadranten und Priorität",
+        "consistency": "Beständigkeit – aktive und geplante Fokustage",
+        "shallowLoad": "Kontrolle flacher Last – Bündelung und weniger Unterbrechungen",
+        "foot": "Status-Chips aktualisieren sich live: überfällige und ungültige Zeitpläne werden rot, Überschneidungs- oder Konfliktfälle bernsteinfarben, ein künftiger Start blau und abgeschlossene Ziele grau."
+      },
+      "errors": {
+        "nameRequired": "Aufgabenname ist erforderlich. Benennen Sie das Ziel als Handlung.",
+        "invalidDates": "Start- und Enddatum müssen echte Kalendertage sein.",
+        "endBeforeStart": "Enddatum ({end}) liegt vor dem Startdatum ({start}). Verschieben Sie das Enddatum auf {start} oder später oder das Startdatum auf {end} oder früher."
+      },
+      "notices": {
+        "updated": "Ziel aktualisiert: {name}",
+        "added": "Ziel hinzugefügt: {name}",
+        "extracted": "{count, plural, one {# Ziel aus Ihren Signalen extrahiert.} other {# Ziele aus Ihren Signalen extrahiert.}}",
+        "noSignals": "Noch keine klaren Zielsignale gefunden – fügen Sie eine Aufgabe, Sitzung oder Notizzeile hinzu.",
+        "tracking": "Ziel wird verfolgt: {name}",
+        "trackingMany": "{count, plural, one {# Ziel aus den Vorschlägen wird verfolgt.} other {# Ziele aus den Vorschlägen werden verfolgt.}}",
+        "completed": "Ziel abgeschlossen: {name}",
+        "reopened": "Ziel wieder geöffnet: {name}",
+        "deleted": "Ziel gelöscht: {name}"
+      },
+      "delete": {
+        "title": "Dieses Ziel löschen?",
+        "message": "„{name}“ wird entfernt. Unterziele werden übergeordnet, und Ihre verknüpften Aufgaben und Fokussitzungen werden nicht gelöscht.",
+        "confirm": "Ziel löschen"
+      },
+      "issues": {
+        "blocking": "{count, plural, one {# blockierendes Problem} other {# blockierende Probleme}}",
+        "warning": "{count, plural, one {# Warnung} other {# Warnungen}}",
+        "none": "Keine Konflikte"
+      }
+    }
+  }
+}

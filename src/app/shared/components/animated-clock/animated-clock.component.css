@@ -1,0 +1,140 @@
+.clock-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: var(--clock-size, clamp(180px, 40vmin, 360px));
+  max-height: var(--clock-size, clamp(180px, 40vmin, 360px));
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-text-primary);
+}
+.clock-container::before {
+  content: '';
+  position: absolute;
+  inset: -26px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.14) 0%, transparent 68%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.clock-container.running::before {
+  opacity: 1;
+  animation: glow-breathe 4s ease-in-out infinite;
+}
+.clock-face {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.tick-major {
+  stroke: currentColor;
+  opacity: 0.3;
+}
+.tick-minor {
+  stroke: currentColor;
+  opacity: 0.12;
+}
+.clock-track {
+  stroke: var(--clock-track);
+}
+.clock-aura {
+  opacity: var(--clock-aura-opacity, 0.18);
+}
+.elapsed-arc {
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.clock-container.running .elapsed-arc {
+  filter: drop-shadow(0 0 6px var(--color-accent-glow));
+}
+/* Drains with the arc; the pair reads as one glowing stroke with two hard
+ edges rather than a blurred one. */
+.arc-halo {
+  opacity: 0.14;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dashoffset 1s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.arc-tip-glow {
+  opacity: 0.2;
+}
+.arc-tip {
+  fill: var(--color-text-primary);
+}
+.digital-time {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  z-index: 2;
+  pointer-events: none;
+}
+.time-value {
+  font-family: var(--font-mono);
+  font-size: clamp(30px, 6.2vmin, 46px);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  /* Solid ink, not a clipped gradient: the timer is the one number the eye
+     lands on first, and a mask-painted fill softens its edges. */
+  color: var(--color-text-primary);
+}
+.timer-label {
+  font-size: clamp(12px, 1.6vmin, 13px);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+@keyframes glow-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clock-container.running::before {
+    animation: none;
+    opacity: 0.6;
+  }
+  .elapsed-arc,
+  .arc-halo {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .tick-major,
+  .tick-minor {
+    stroke: CanvasText;
+  }
+  .elapsed-arc,
+  .arc-halo {
+    stroke: Highlight;
+    filter: none;
+  }
+  .arc-tip-glow,
+  .arc-tip {
+    fill: Highlight;
+  }
+  .time-value {
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+  }
+}

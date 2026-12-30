@@ -138,9 +138,9 @@ describe('form model factories', () => {
       expect(d.movementIntervalMinutes).toBe(DEFAULT_SETTINGS.movementIntervalMinutes);
     });
 
-    it('starts carry-forward on, which is what the app did before the choice existed', () => {
+    it('starts carry-forward off by default', () => {
       const d = createSettingsFormDefaults();
-      expect(d.carryForwardTasks).toBe(true);
+      expect(d.carryForwardTasks).toBe(false);
       expect(d.carryForwardTasks).toBe(DEFAULT_SETTINGS.carryForwardTasks);
     });
   });

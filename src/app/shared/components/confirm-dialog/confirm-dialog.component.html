@@ -1,0 +1,83 @@
+@if (dialog.request(); as question) {
+  <div class="confirm-backdrop" role="presentation" (click)="onBackdropClick($event)">
+    <div
+      class="confirm-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-dialog-title"
+      aria-describedby="confirm-dialog-message"
+    >
+      <div class="confirm-icon" [class.danger]="question.tone === 'danger'" aria-hidden="true">
+        @switch (question.icon) {
+          @case ('focus') {
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="13" r="8" />
+              <path d="M12 9v4l2.5 1.5" />
+              <path d="M9 2h6" />
+            </svg>
+          }
+          @case ('warning') {
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"
+              />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+          }
+          @default {
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4" />
+              <line x1="12" y1="17.5" x2="12.01" y2="17.5" />
+            </svg>
+          }
+        }
+      </div>
+
+      <h2 id="confirm-dialog-title" class="confirm-title">{{ question.title }}</h2>
+      <p id="confirm-dialog-message" class="confirm-message">{{ question.message }}</p>
+
+      <div class="confirm-actions">
+        <button #cancelButton type="button" class="btn-ghost" (click)="answer(false)">
+          {{ question.cancelLabel }}
+        </button>
+        <button
+          type="button"
+          class="btn-primary"
+          [class.danger]="question.tone === 'danger'"
+          (click)="answer(true)"
+        >
+          {{ question.confirmLabel }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

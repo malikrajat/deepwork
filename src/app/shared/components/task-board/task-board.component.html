@@ -1,0 +1,339 @@
+<div class="board" cdkDropListGroup>
+  @for (column of columns(); track column.status) {
+    <section
+      class="board-column"
+      [class]="column.cardClass"
+      [attr.aria-label]="column.label + ' column'"
+    >
+      <header class="column-header">
+        <span class="column-dot" aria-hidden="true"></span>
+        <h2 class="column-title">{{ column.label }}</h2>
+        <span class="column-count">{{ column.tasks.length }}</span>
+      </header>
+
+      <div
+        class="column-body"
+        cdkDropList
+        [cdkDropListData]="column.status"
+        (cdkDropListDropped)="onDrop($event)"
+      >
+        @for (task of column.tasks; track task.id; let i = $index) {
+          <article
+            class="task-card"
+            [class]="column.cardClass"
+            cdkDrag
+            [cdkDragData]="task"
+            tabindex="0"
+            [attr.aria-label]="cardLabel(task)"
+            (click)="opened.emit(task)"
+            (keydown)="onCardKeydown(task, $event)"
+            (contextmenu)="openContextMenu(task, $event)"
+          >
+            <span class="card-accent" aria-hidden="true"></span>
+
+            <span class="drag-grip" aria-hidden="true">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="9" cy="6" r="2" />
+                <circle cx="15" cy="6" r="2" />
+                <circle cx="9" cy="12" r="2" />
+                <circle cx="15" cy="12" r="2" />
+                <circle cx="9" cy="18" r="2" />
+                <circle cx="15" cy="18" r="2" />
+              </svg>
+            </span>
+
+            @if (showOrder()) {
+              <span class="order-num">{{ i + 1 }}</span>
+            }
+
+            <div class="card-body">
+              <span class="card-title" [appTooltip]="task.title">{{ task.title }}</span>
+              <div class="card-meta">
+                @if (task.deadline) {
+                  <span class="meta-badge deadline" [class.overdue]="isOverdue(task)">
+                    <svg
+                      width="10"
+                      height="10"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12,6 12,12 16,14" />
+                    </svg>
+                    {{ formatDeadline(task.deadline) }}
+                  </span>
+                }
+                @if (task.quadrant) {
+                  <span class="meta-badge quadrant">{{ quadrantLabel(task.quadrant) }}</span>
+                }
+                @if (task.recurrence) {
+                  <span class="meta-badge recurring">
+                    <svg
+                      width="10"
+                      height="10"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path d="M17 2l4 4-4 4" />
+                      <path d="M3 11V9a4 4 0 014-4h14" />
+                      <path d="M7 22l-4-4 4-4" />
+                      <path d="M21 13v2a4 4 0 01-4 4H3" />
+                    </svg>
+                    {{ task.recurrence.frequency }}
+                  </span>
+                }
+                @if (completedLabel(task); as completed) {
+                  <span class="meta-badge updated">{{ completed }}</span>
+                } @else {
+                  <span
+                    class="meta-badge updated"
+                    [appTooltip]="'Last changed ' + activityLabel(task)"
+                  >
+                    {{ activityLabel(task) }}
+                  </span>
+                }
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <span
+                class="priority-badge p{{ task.priority }}"
+                appTooltip="Priority {{ task.priority }}"
+                >P{{ task.priority }}</span
+              >
+
+              @if (hasAction('today')) {
+                <button
+                  class="icon-btn today-btn"
+                  type="button"
+                  [class.on]="pinnedToday(task)"
+                  [appTooltip]="pinnedToday(task) ? 'Remove from Today' : 'Add to Today'"
+                  (click)="todayToggled.emit(task); $event.stopPropagation()"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    [attr.fill]="pinnedToday(task) ? 'currentColor' : 'none'"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"
+                    />
+                  </svg>
+                </button>
+              }
+
+              @if (canStartFocus(task)) {
+                <button
+                  class="icon-btn focus-btn"
+                  type="button"
+                  [class.on]="task.id === highlightedTaskId()"
+                  appTooltip="Start focus on this task"
+                  [attr.aria-label]="'Start focus on ' + task.title"
+                  (click)="focusRequested.emit(task); $event.stopPropagation()"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              }
+
+              @if (hasAction('edit')) {
+                <button
+                  class="icon-btn edit-btn"
+                  type="button"
+                  appTooltip="Edit task"
+                  [attr.aria-label]="'Edit ' + task.title"
+                  (click)="editRequested.emit(task); $event.stopPropagation()"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </button>
+              }
+
+              @if (hasAction('delete')) {
+                <button
+                  class="icon-btn danger delete"
+                  type="button"
+                  appTooltip="Delete"
+                  (click)="deleteRequested.emit(task); $event.stopPropagation()"
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <polyline points="3,6 5,6 21,6" />
+                    <path
+                      d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6M8,6V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2V6"
+                    />
+                  </svg>
+                </button>
+              }
+            </div>
+          </article>
+        } @empty {
+          <p class="column-empty">{{ emptyText() }}</p>
+        }
+      </div>
+    </section>
+  }
+</div>
+
+@if (contextMenu(); as menu) {
+  <div
+    #contextMenu
+    class="board-menu"
+    role="menu"
+    tabindex="-1"
+    [attr.aria-label]="'Actions for ' + menu.task.title"
+    [style.left.px]="menu.x"
+    [style.top.px]="menu.y"
+    (pointerdown)="$event.stopPropagation()"
+    (click)="$event.stopPropagation()"
+    (contextmenu)="$event.preventDefault(); $event.stopPropagation()"
+    (keydown.escape)="closeContextMenu()"
+  >
+    <div class="menu-header">
+      <span class="menu-title">{{ menu.task.title }}</span>
+      <span class="menu-subtitle">{{ taskContextLabel(menu.task) }}</span>
+    </div>
+
+    <div class="menu-section">
+      <button class="menu-option" type="button" role="menuitem" (click)="editFromMenu(menu.task)">
+        <span class="menu-dot edit"></span>
+        <span class="menu-option-label">Edit task</span>
+        <span class="menu-option-desc">Title, date, priority, repeat</span>
+      </button>
+      @if (canStartFocus(menu.task)) {
+        <button
+          class="menu-option"
+          type="button"
+          role="menuitem"
+          (click)="focusFromMenu(menu.task)"
+        >
+          <span class="menu-dot focus"></span>
+          <span class="menu-option-label">Start focus</span>
+          <span class="menu-option-desc">Start timer on dashboard</span>
+        </button>
+      }
+      @if (hasAction('today')) {
+        <button
+          class="menu-option"
+          type="button"
+          role="menuitem"
+          (click)="toggleTodayFromMenu(menu.task)"
+        >
+          <span class="menu-dot today"></span>
+          <span class="menu-option-label">{{
+            pinnedToday(menu.task) ? 'Remove from Today' : 'Add to Today'
+          }}</span>
+          <span class="menu-option-desc">{{
+            pinnedToday(menu.task) ? 'Take it off the day' : 'Work on it today'
+          }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="menu-section">
+      <span class="menu-section-title">Move to quadrant</span>
+      @for (q of quadrantOptions; track q.id) {
+        <button
+          class="menu-option"
+          type="button"
+          role="menuitemradio"
+          [attr.aria-checked]="menu.task.quadrant === q.id"
+          [class.is-current]="menu.task.quadrant === q.id"
+          (click)="moveFromMenu(menu.task, q.id)"
+        >
+          <span class="menu-dot" [style.background]="q.color"></span>
+          <span class="menu-option-label">{{ q.label }}</span>
+          <span class="menu-option-desc">{{ q.desc }}</span>
+          @if (menu.task.quadrant === q.id) {
+            <svg
+              class="menu-check"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+            >
+              <polyline points="20,6 9,17 4,12" />
+            </svg>
+          }
+        </button>
+      }
+      @if (menu.task.quadrant) {
+        <button
+          class="menu-option"
+          type="button"
+          role="menuitemradio"
+          aria-checked="false"
+          (click)="moveFromMenu(menu.task, null)"
+        >
+          <span class="menu-dot unassigned"></span>
+          <span class="menu-option-label">Unassigned</span>
+          <span class="menu-option-desc">Back to task list</span>
+        </button>
+      }
+    </div>
+
+    <div class="menu-section">
+      <span class="menu-section-title">Status</span>
+      @for (option of statusOptions; track option.status) {
+        <button
+          class="menu-option"
+          type="button"
+          role="menuitemradio"
+          [attr.aria-checked]="menu.task.status === option.status"
+          [class.is-current]="menu.task.status === option.status"
+          (click)="setStatusFromMenu(menu.task, option.status)"
+        >
+          <span class="menu-dot" [style.background]="option.color"></span>
+          <span class="menu-option-label">{{ option.label }}</span>
+          <span class="menu-option-desc">{{ option.hint }}</span>
+          @if (menu.task.status === option.status) {
+            <svg
+              class="menu-check"
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+            >
+              <polyline points="20,6 9,17 4,12" />
+            </svg>
+          }
+        </button>
+      }
+    </div>
+  </div>
+}

@@ -1,0 +1,88 @@
+:host {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 950;
+  pointer-events: none;
+  max-width: min(420px, calc(100vw - 48px));
+}
+.attention-banner {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px 9px 12px;
+  border-radius: 10px;
+  background: var(--surface-float, rgba(15, 11, 31, 0.94));
+  border: 1px solid rgba(139, 92, 246, 0.28);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(14px);
+  pointer-events: auto;
+  animation: banner-in 0.25s ease-out;
+}
+.banner-icon {
+  display: inline-flex;
+  color: var(--color-accent-primary, #a78bfa);
+  flex: 0 0 auto;
+}
+.banner-text {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--color-text-secondary, #d4d4d8);
+}
+.banner-button {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--color-text-primary, #fff);
+  background: rgba(139, 92, 246, 0.24);
+  border: 1px solid rgba(139, 92, 246, 0.5);
+}
+.banner-button:hover {
+  background: rgba(139, 92, 246, 0.36);
+}
+.banner-close {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted, #a1a1aa);
+  cursor: pointer;
+}
+.banner-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--color-text-primary, #fff);
+}
+@keyframes banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* On a phone the banner takes the width it has and clears the home
+   indicator; the toast above it is the one that owns the bottom-right
+   corner, so this stays left and full-width rather than beside it. */
+@media (max-width: 640px) {
+  :host {
+    left: calc(12px + var(--safe-left));
+    right: calc(12px + var(--safe-right));
+    bottom: calc(12px + var(--safe-bottom));
+    max-width: none;
+  }
+  .banner-close {
+    width: 44px;
+    height: 44px;
+  }
+}

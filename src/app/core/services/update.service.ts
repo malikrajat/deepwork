@@ -376,11 +376,15 @@ function toAssets(payload: unknown): ReleaseAsset[] {
       typeof raw['browser_download_url'] === 'string' ? raw['browser_download_url'] : '';
     if (!name || !downloadUrl) return [];
 
+    const rawDigest = typeof raw['digest'] === 'string' ? raw['digest'].trim() : '';
+    const digest = /^sha256:[0-9a-fA-F]{64}$/.test(rawDigest) ? rawDigest : null;
+
     return [
       {
         name,
         size: typeof raw['size'] === 'number' ? raw['size'] : 0,
         downloadUrl,
+        digest,
       },
     ];
   });

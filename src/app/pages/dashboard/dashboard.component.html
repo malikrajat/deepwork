@@ -1,0 +1,750 @@
+<!-- ===== Fullscreen focus ===== -->
+@if (isFullscreen()) {
+  <div
+    class="fullscreen-overlay"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="'pages.dashboard.fullscreen.dialogAria' | t"
+  >
+    <div class="fullscreen-ambient" aria-hidden="true"></div>
+    <button
+      #exitFullscreenBtn
+      class="exit-fullscreen-btn"
+      type="button"
+      (click)="toggleFullscreen()"
+      [attr.aria-label]="'pages.dashboard.fullscreen.exitAria' | t"
+    >
+      <app-icon name="contract" [size]="16" />
+      {{ 'pages.dashboard.fullscreen.exit' | t }}
+    </button>
+    <div class="fullscreen-clock">
+      <app-animated-clock
+        [displayTime]="timer.displayTime()"
+        [progress]="timer.progress()"
+        [timerType]="timer.timerType()"
+      />
+    </div>
+    <div
+      class="fullscreen-controls"
+      role="group"
+      [attr.aria-label]="'pages.dashboard.fullscreen.controlsAria' | t"
+    >
+      @if (timer.isRunning()) {
+        <button class="btn btn-secondary btn-lg" type="button" (click)="timer.pause()">
+          <app-icon name="pause" [size]="16" />
+          {{ 'pages.dashboard.timer.pause' | t }}
+        </button>
+      } @else {
+        <button class="btn btn-primary btn-lg" type="button" (click)="startTimer()">
+          <app-icon name="play" [size]="16" />
+          {{ startLabel() }}
+        </button>
+      }
+      <button
+        class="btn btn-ghost"
+        type="button"
+        (click)="stopTimer()"
+        [disabled]="!timer.isRunning() && timer.remainingSeconds() === timer.totalDuration()"
+        [attr.aria-label]="'pages.dashboard.fullscreen.stopAria' | t"
+        [attr.title]="'pages.dashboard.fullscreen.stopTitle' | t"
+      >
+        <app-icon name="stop" [size]="16" />
+      </button>
+      <button
+        class="btn btn-ghost"
+        type="button"
+        (click)="skipTimer()"
+        [attr.aria-label]="'pages.dashboard.fullscreen.skipAria' | t"
+        [attr.title]="'pages.dashboard.fullscreen.skipTitle' | t"
+      >
+        <app-icon name="skip" [size]="16" />
+      </button>
+    </div>
+  </div>
+}
+
+<!-- ===== Dashboard ===== -->
+<div class="dashboard-wrapper" [class.hidden]="isFullscreen() || ui.isNativeWidget()">
+  <header class="dashboard-header animate-fade-in">
+    <div class="dashboard-heading">
+      <span class="eyebrow">{{ greeting() }}</span>
+      <h1 class="page-title gradient-text">{{ 'pages.dashboard.title' | t }}</h1>
+      <p class="page-subtitle">
+        <time [attr.datetime]="todayKey()">{{ todayLabel() }}</time>
+        <span class="subtitle-separator" aria-hidden="true">·</span>
+        <span class="header-live" role="status" aria-live="polite">{{ timerStateLabel() }}</span>
+      </p>
+    </div>
+    <div class="header-actions">
+      <button
+        class="header-action palette-trigger"
+        type="button"
+        (click)="openPalette()"
+        [attr.title]="'pages.dashboard.palette.openTitle' | t"
+      >
+        <app-icon name="search" [size]="16" />
+        <span class="header-action-label">{{ 'pages.dashboard.palette.jumpLabel' | t }}</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <button
+        class="header-action icon-only"
+        type="button"
+        (click)="openShortcuts()"
+        [attr.aria-label]="'pages.dashboard.palette.helpAria' | t"
+        [attr.title]="'pages.dashboard.palette.helpTitle' | t"
+      >
+        <app-icon name="help" [size]="17" />
+      </button>
+    </div>
+  </header>
+
+  <!-- Hero: clock + live rail -->
+  <div class="main-row animate-fade-in-delay-1">
+    <div class="timer-card">
+      <div class="timer-card-inner">
+        <div class="timer-ambient" aria-hidden="true"></div>
+
+        <div class="timer-topbar">
+          <div class="timer-mode-row">
+            <span class="mode-chip" [attr.data-mode]="timer.timerType()">
+              <span class="mode-glyph" aria-hidden="true">
+                <app-icon [name]="timerModeIcon()" [size]="13" />
+              </span>
+              {{ timerModeLabel() }}
+            </span>
+            <span class="timer-state" [class.running]="timer.isRunning()">
+              <span class="state-dot" aria-hidden="true"></span>
+              {{
+                (timer.isRunning()
+                  ? 'pages.dashboard.timer.stateRunning'
+                  : 'pages.dashboard.timer.stateReady'
+                ) | t
+              }}
+            </span>
+          </div>
+
+          <div class="card-actions">
+            <button
+              class="action-btn"
+              type="button"
+              [attr.title]="'pages.dashboard.timer.miniTitle' | t"
+              [attr.aria-label]="'pages.dashboard.timer.miniAria' | t"
+              (click)="toggleMiniMode()"
+              [appTooltip]="'pages.dashboard.timer.miniTooltip' | t"
+            >
+              <app-icon name="mini" [size]="15" />
+            </button>
+            <button
+              #fullscreenActionBtn
+              class="action-btn"
+              type="button"
+              [attr.title]="'pages.dashboard.timer.fullscreenTitle' | t"
+              [attr.aria-label]="'pages.dashboard.timer.fullscreenAria' | t"
+              (click)="toggleFullscreen()"
+            >
+              <app-icon name="fullscreen" [size]="15" />
+            </button>
+          </div>
+        </div>
+
+        <app-animated-clock
+          [displayTime]="timer.displayTime()"
+          [progress]="timer.progress()"
+          [timerType]="timer.timerType()"
+        />
+
+        @if (taskGroups().length > 0) {
+          <div class="task-selector">
+            <div class="task-selector-pill">
+              <app-icon name="target" [size]="14" />
+              <label class="task-selector-label" for="dashboard-task-select">{{
+                'pages.dashboard.timer.focusTask' | t
+              }}</label>
+              <div class="select-shell">
+                <select
+                  id="dashboard-task-select"
+                  [formField]="taskSelectForm.taskId"
+                  (change)="onTaskSelect()"
+                  [appTooltip]="
+                    selectedTaskFullTitle() || ('pages.dashboard.timer.linkTaskTooltip' | t)
+                  "
+                >
+                  <option value="">{{ 'pages.dashboard.timer.noTask' | t }}</option>
+                  @for (group of taskGroups(); track group.quadrant) {
+                    <optgroup [label]="group.label">
+                      @for (task of group.tasks; track task.id) {
+                        <option [value]="task.id">{{ taskOptionLabel(task.title) }}</option>
+                      }
+                    </optgroup>
+                  }
+                </select>
+                <app-icon class="select-chevron" name="chevron-down" [size]="14" />
+              </div>
+            </div>
+            @if (selectedTaskId() && selectedTaskQuadrant()) {
+              <span
+                class="selected-task-quadrant"
+                [class]="selectedTaskQuadrant()"
+                [attr.data-quadrant]="selectedTaskQuadrant()"
+              >
+                <app-icon [name]="quadrantIcon(selectedTaskQuadrant())" [size]="11" />
+                {{ quadrantFullLabel(selectedTaskQuadrant()) }}
+              </span>
+            }
+          </div>
+        } @else {
+          <div class="task-empty">
+            <span class="task-empty-copy">
+              <app-icon name="target" [size]="14" />
+              {{ 'pages.dashboard.timer.noTaskLinked' | t }}
+            </span>
+            <button class="task-empty-action" type="button" (click)="addTaskForToday()">
+              <app-icon name="plus" [size]="13" />
+              {{ 'pages.dashboard.timer.addTaskToday' | t }}
+            </button>
+          </div>
+        }
+
+        <div
+          class="timer-controls"
+          role="group"
+          [attr.aria-label]="'pages.dashboard.timer.controlsAria' | t"
+        >
+          @if (timer.isRunning()) {
+            <button class="btn btn-secondary btn-lg" type="button" (click)="timer.pause()">
+              <app-icon name="pause" [size]="16" />
+              {{ 'pages.dashboard.timer.pause' | t }}
+            </button>
+          } @else {
+            <button class="btn btn-primary btn-lg" type="button" (click)="startTimer()">
+              <app-icon name="play" [size]="16" />
+              {{ startLabel() }}
+            </button>
+          }
+          <button
+            class="btn btn-ghost"
+            type="button"
+            (click)="stopTimer()"
+            [disabled]="!timer.isRunning() && timer.remainingSeconds() === timer.totalDuration()"
+            [attr.aria-label]="'pages.dashboard.timer.stopAria' | t"
+            [attr.title]="'pages.dashboard.timer.stopTitle' | t"
+          >
+            <app-icon name="stop" [size]="16" />
+          </button>
+          <button
+            class="btn btn-ghost"
+            type="button"
+            (click)="skipTimer()"
+            [attr.aria-label]="'pages.dashboard.timer.skipAria' | t"
+            [attr.title]="'pages.dashboard.timer.skipTitle' | t"
+          >
+            <app-icon name="skip" [size]="16" />
+          </button>
+        </div>
+
+        <div class="timer-footer">
+          <span class="cycle-caption">
+            <strong>{{ cyclePosition() }}</strong>
+            {{ 'pages.dashboard.timer.cycleTail' | t: { total: sessionsBeforeLongBreak() } }}
+          </span>
+          <div class="cycle-segments" aria-hidden="true">
+            @for (step of cycleSteps(); track step.index) {
+              <span
+                class="cycle-segment"
+                [class.done]="step.done"
+                [class.current]="step.current"
+              ></span>
+            }
+          </div>
+          <span class="timer-hints">
+            <kbd>Space</kbd> {{ 'pages.dashboard.timer.hintStart' | t }} · <kbd>S</kbd>
+            {{ 'pages.dashboard.timer.hintSkip' | t }} · <kbd>F</kbd>
+            {{ 'pages.dashboard.timer.hintFocus' | t }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="focus-rail" [attr.aria-label]="'pages.dashboard.focusRail.aria' | t">
+      <article class="rail-card goal-card">
+        <div class="goal-main">
+          <div
+            class="goal-ring"
+            role="progressbar"
+            [attr.aria-label]="'pages.dashboard.focusRail.goalRingAria' | t"
+            [attr.aria-valuenow]="dailyGoalPercentage()"
+            [attr.aria-valuetext]="dailyGoalValueText()"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <linearGradient id="goal-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#8b5cf6" />
+                  <stop offset="100%" stop-color="#06b6d4" />
+                </linearGradient>
+              </defs>
+              <circle class="goal-ring-track" cx="60" cy="60" r="52" />
+              <circle
+                class="goal-ring-fill"
+                cx="60"
+                cy="60"
+                r="52"
+                [attr.stroke-dasharray]="goalRingCircumference"
+                [attr.stroke-dashoffset]="goalRingOffset()"
+              />
+            </svg>
+            <span class="goal-ring-label">
+              <strong>{{ completedWorkSessions() }}</strong>
+              <span>{{ 'pages.dashboard.focusRail.goalOf' | t: { total: dailyGoalTarget } }}</span>
+            </span>
+          </div>
+          <div class="goal-copy">
+            <span class="eyebrow">{{ 'pages.dashboard.focusRail.goalEyebrow' | t }}</span>
+            <h2>{{ dailyGoalMessage() }}</h2>
+            <span class="goal-percent">{{
+              'pages.dashboard.focusRail.goalPercent' | t: { percent: dailyGoalPercentage() }
+            }}</span>
+          </div>
+        </div>
+        <div class="goal-stats">
+          <span class="goal-stat">
+            <app-icon name="clock" [size]="13" />
+            <span
+              ><strong>{{ focusTimeDisplay() }}</strong>
+              {{ 'pages.dashboard.focusRail.focusTimeUnit' | t }}</span
+            >
+          </span>
+          <span class="goal-stat">
+            <app-icon name="check" [size]="13" />
+            <span
+              ><strong>{{ completedWorkSessions() }}</strong>
+              {{ 'pages.dashboard.focusRail.sessionsUnit' | t }}</span
+            >
+          </span>
+          <span class="goal-stat">
+            <app-icon name="coffee" [size]="13" />
+            <span
+              ><strong>{{ completedBreakSessions() }}</strong>
+              {{ 'pages.dashboard.focusRail.breaksUnit' | t }}</span
+            >
+          </span>
+        </div>
+      </article>
+
+      <article class="rail-card cycle-card">
+        <div class="insight-header">
+          <div>
+            <span class="eyebrow">{{ 'pages.dashboard.focusRail.cycleEyebrow' | t }}</span>
+            <h2>{{ 'pages.dashboard.focusRail.cycleTitle' | t }}</h2>
+          </div>
+          <span class="cycle-status" [class.break-ready]="timer.timerType() === 'long-break'">{{
+            (timer.timerType() === 'long-break'
+              ? 'pages.dashboard.focusRail.cycleReady'
+              : 'pages.dashboard.focusRail.cycleInProgress'
+            ) | t
+          }}</span>
+        </div>
+        <p>{{ nextBreakMessage() }}</p>
+        <div class="cycle-row">
+          <div class="cycle-dots" aria-hidden="true">
+            @for (step of cycleSteps(); track step.index) {
+              <span class="cycle-dot" [class.done]="step.done" [class.current]="step.current">{{
+                step.index
+              }}</span>
+            }
+          </div>
+          <div
+            class="cycle-progress"
+            role="progressbar"
+            [attr.aria-label]="'pages.dashboard.focusRail.cycleProgressAria' | t"
+            [attr.aria-valuenow]="cycleProgressPercent()"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuetext]="
+              'pages.dashboard.focusRail.cycleProgressText'
+                | t
+                  : {
+                      current: cyclePosition(),
+                      total: sessionsBeforeLongBreak(),
+                    }
+            "
+          >
+            <span [style.width.%]="cycleProgressPercent()"></span>
+          </div>
+        </div>
+      </article>
+
+      <article class="rail-card live-card" aria-labelledby="live-activity-title">
+        <div class="insight-header">
+          <div>
+            <span class="eyebrow">{{ 'pages.dashboard.focusRail.liveEyebrow' | t }}</span>
+            <h2 id="live-activity-title">{{ 'pages.dashboard.focusRail.liveTitle' | t }}</h2>
+          </div>
+          <span
+            class="rail-count"
+            role="status"
+            [attr.aria-label]="
+              'pages.dashboard.focusRail.liveCountAria' | t: { count: todaySessions().length }
+            "
+          >
+            {{ todaySessions().length }}
+            @if (todaySessions().length > 3) {
+              <app-icon class="rail-count-cue" name="chevron-down" [size]="11" />
+            }
+          </span>
+        </div>
+
+        @if (sessionsLoading()) {
+          <div class="live-loading" role="status" aria-live="polite">
+            {{ 'pages.dashboard.focusRail.liveLoading' | t }}
+          </div>
+        } @else if (recentSessions().length > 0) {
+          <ul
+            class="activity-list"
+            [attr.aria-label]="'pages.dashboard.focusRail.liveListAria' | t"
+            tabindex="0"
+          >
+            @for (session of recentSessions(); track session.id) {
+              <li class="activity-item">
+                <span class="activity-glyph" [attr.data-type]="session.type" aria-hidden="true">
+                  <app-icon [name]="sessionIcon(session.type)" [size]="13" />
+                </span>
+                <span class="activity-copy">
+                  <span class="activity-title">{{ sessionTitle(session) }}</span>
+                  <span class="activity-meta">
+                    {{ sessionTypeLabel(session.type) }} · {{ sessionDuration(session) }}
+                    @if (session.interrupted) {
+                      <span class="activity-flag">{{
+                        'pages.dashboard.focusRail.interrupted' | t
+                      }}</span>
+                    }
+                  </span>
+                </span>
+                <time class="activity-time" [attr.datetime]="session.startedAt">{{
+                  sessionClock(session)
+                }}</time>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="live-empty">
+            <span class="live-empty-icon" aria-hidden="true">
+              <app-icon name="sparkles" [size]="18" />
+            </span>
+            <p>{{ 'pages.dashboard.focusRail.liveEmpty' | t }}</p>
+            <button class="empty-action" type="button" (click)="startTimer()">
+              <app-icon name="play" [size]="12" />
+              {{ 'pages.dashboard.focusRail.startFirst' | t }}
+            </button>
+          </div>
+        }
+      </article>
+    </aside>
+  </div>
+
+  <!-- Current task + one-tap actions -->
+  <section
+    class="focus-plan animate-fade-in-delay-2"
+    [attr.aria-label]="'pages.dashboard.focusPlan.sectionAria' | t"
+  >
+    <article class="insight-card task-card">
+      <div class="task-head">
+        <span class="card-icon" aria-hidden="true">
+          <app-icon name="target" [size]="20" />
+        </span>
+        <div class="task-copy">
+          <span class="eyebrow">{{ 'pages.dashboard.focusPlan.eyebrow' | t }}</span>
+          @if (activeTask(); as task) {
+            <h2 [appTooltip]="task.title">{{ task.title }}</h2>
+          } @else {
+            <h2>{{ 'pages.dashboard.focusPlan.choose' | t }}</h2>
+          }
+          <p class="task-meta">
+            {{
+              'pages.dashboard.focusPlan.meta'
+                | t: { open: openTodayTasks(), completed: completedTodayTasks() }
+            }}
+          </p>
+        </div>
+        @if (activeTask()?.quadrant; as quadrant) {
+          <span class="task-priority" [attr.data-quadrant]="quadrant">
+            <app-icon [name]="quadrantIcon(quadrant)" [size]="11" />
+            {{ quadrantFullLabel(quadrant) }}
+          </span>
+        }
+      </div>
+      <div class="task-actions">
+        <button
+          class="insight-action"
+          type="button"
+          (click)="focusNextTask()"
+          [disabled]="taskService.todayTasks().length === 0"
+        >
+          <app-icon name="arrow-right" [size]="14" />
+          {{ 'pages.dashboard.focusPlan.focusNext' | t }}
+        </button>
+        <button class="insight-action secondary" type="button" (click)="addTaskForToday()">
+          <app-icon name="plus" [size]="14" />
+          {{ 'pages.dashboard.focusPlan.addTask' | t }}
+        </button>
+        <button
+          class="icon-action"
+          type="button"
+          (click)="editActiveTask()"
+          [disabled]="!activeTask()"
+          [attr.aria-label]="'pages.dashboard.focusPlan.editAria' | t"
+          [attr.title]="'pages.dashboard.focusPlan.editTitle' | t"
+        >
+          <app-icon name="edit" [size]="15" />
+        </button>
+        <button
+          class="icon-action"
+          type="button"
+          (click)="clearFocusedTask()"
+          [disabled]="!selectedTaskId()"
+          [attr.aria-label]="'pages.dashboard.focusPlan.clearAria' | t"
+          [attr.title]="'pages.dashboard.focusPlan.clearTitle' | t"
+        >
+          <app-icon name="x" [size]="15" />
+        </button>
+      </div>
+      @if (!timer.isRunning() && focusQueue().length > 0) {
+        <div class="task-queue" [attr.aria-label]="'pages.dashboard.focusPlan.queueAria' | t">
+          <span class="task-queue-label">{{ 'pages.dashboard.focusPlan.queueLabel' | t }}</span>
+          @for (task of focusQueue(); track task.id) {
+            <button
+              class="queue-item"
+              type="button"
+              (click)="startTaskNow(task.id)"
+              [attr.aria-label]="
+                'pages.dashboard.focusPlan.startFocusAria' | t: { title: task.title }
+              "
+            >
+              <span
+                class="queue-dot"
+                [attr.data-quadrant]="task.quadrant"
+                aria-hidden="true"
+              ></span>
+              <span class="queue-title">{{ task.title }}</span>
+              <app-icon name="play" [size]="12" />
+            </button>
+          }
+        </div>
+      }
+    </article>
+
+    <article class="quick-panel">
+      <div class="quick-copy">
+        <span class="eyebrow">{{ 'pages.dashboard.quick.eyebrow' | t }}</span>
+        <h2>{{ 'pages.dashboard.quick.title' | t }}</h2>
+      </div>
+      <div class="quick-action-list">
+        @if (timer.isRunning()) {
+          <button class="quick-action primary" type="button" (click)="timer.pause()">
+            <app-icon name="pause" [size]="14" />
+            {{ 'pages.dashboard.timer.pause' | t }}
+            <kbd>Space</kbd>
+          </button>
+        } @else {
+          <button class="quick-action primary" type="button" (click)="startTimer()">
+            <app-icon name="play" [size]="14" />
+            {{ quickStartLabel() }}
+            <kbd>Space</kbd>
+          </button>
+        }
+        <button class="quick-action" type="button" (click)="skipTimer()">
+          <app-icon name="skip" [size]="13" />
+          {{
+            (timer.timerType() === 'work'
+              ? 'pages.dashboard.quick.skipFocus'
+              : 'pages.dashboard.quick.skipBreak'
+            ) | t
+          }}
+        </button>
+        <button class="quick-action" type="button" (click)="resetTimer()">
+          <app-icon name="reset" [size]="13" />
+          {{ 'pages.dashboard.quick.reset' | t }}
+        </button>
+      </div>
+    </article>
+  </section>
+
+  <!-- Timeline -->
+  <section class="activity-section animate-fade-in-delay-2" aria-labelledby="timeline-title">
+    <div class="timeline-panel">
+      <div class="timeline-panel-inner">
+        <div class="panel-header">
+          <app-icon name="clock" [size]="14" />
+          <span id="timeline-title">{{ 'pages.dashboard.timeline.title' | t }}</span>
+          <span class="panel-meta">{{
+            'pages.dashboard.timeline.meta'
+              | t
+                : {
+                    focus: completedWorkSessions(),
+                    breaks: completedBreakSessions(),
+                  }
+          }}</span>
+        </div>
+        <app-timeline-bar
+          [sessions]="todaySessions()"
+          [activeRunning]="timer.isRunning()"
+          [activeType]="timer.timerType()"
+          [activeStartedAt]="timer.activeStartedAt()"
+          [activeElapsedSec]="activeElapsedSec()"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- Wellbeing and app behaviour -->
+  <section
+    class="wellness-grid animate-fade-in-delay-2"
+    [attr.aria-label]="'pages.dashboard.wellnessAria' | t"
+  >
+    <app-desk-health-card />
+    <app-water-card />
+    <div class="dashboard-prefs">
+      <app-desktop-prefs-panel [title]="'pages.dashboard.prefsTitle' | t" />
+    </div>
+  </section>
+</div>
+
+<!-- ===== Command palette ===== -->
+@if (paletteOpen()) {
+  <div
+    class="dialog-backdrop"
+    (click)="closePalette()"
+    (keydown.escape)="closePalette()"
+    tabindex="-1"
+  >
+    <div
+      class="command-palette"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="palette-title"
+      (click)="$event.stopPropagation()"
+      (keydown)="onPaletteKeydown($event)"
+    >
+      <h2 id="palette-title" class="visually-hidden">
+        {{ 'pages.dashboard.palette.title' | t }}
+      </h2>
+      <div class="palette-search">
+        <app-icon name="search" [size]="18" />
+        <input
+          #paletteInput
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="true"
+          aria-controls="dashboard-command-list"
+          [attr.aria-activedescendant]="activeCommandId()"
+          [value]="paletteQuery()"
+          (input)="onPaletteInput($event)"
+          (keydown)="onPaletteKeydown($event)"
+          [placeholder]="'pages.dashboard.palette.placeholder' | t"
+          [attr.aria-label]="'pages.dashboard.palette.searchAria' | t"
+        />
+        <button
+          class="palette-close"
+          type="button"
+          (click)="closePalette()"
+          [attr.aria-label]="'pages.dashboard.palette.closeAria' | t"
+        >
+          <kbd>Esc</kbd>
+        </button>
+      </div>
+      <ul
+        id="dashboard-command-list"
+        class="palette-list"
+        role="listbox"
+        [attr.aria-label]="'pages.dashboard.palette.listAria' | t"
+      >
+        @for (group of paletteGroups(); track group.group) {
+          <li class="palette-group-label" role="presentation">{{ group.label }}</li>
+          @for (entry of group.items; track entry.command.id) {
+            <li
+              [id]="'dashboard-command-' + entry.command.id"
+              class="palette-item"
+              role="option"
+              [attr.aria-selected]="entry.index === paletteIndex()"
+              [class.is-active]="entry.index === paletteIndex()"
+              tabindex="-1"
+              (click)="runCommand(entry.command)"
+              (keydown.enter)="runCommand(entry.command)"
+              (mouseenter)="paletteIndex.set(entry.index)"
+            >
+              <span class="palette-glyph" aria-hidden="true">
+                <app-icon [name]="entry.command.icon" [size]="15" />
+              </span>
+              <span class="palette-copy">
+                <span class="palette-label">{{ entry.command.label }}</span>
+                <span class="palette-hint">{{ entry.command.hint }}</span>
+              </span>
+              @if (entry.command.shortcut) {
+                <kbd>{{ entry.command.shortcut }}</kbd>
+              }
+            </li>
+          }
+        } @empty {
+          <li class="palette-empty" role="option" aria-selected="false" aria-disabled="true">
+            {{ 'pages.dashboard.palette.empty' | t }}
+          </li>
+        }
+      </ul>
+      <p class="palette-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> {{ 'pages.dashboard.palette.navigate' | t }}</span>
+        <span><kbd>Enter</kbd> {{ 'pages.dashboard.palette.run' | t }}</span>
+        <span><kbd>Esc</kbd> {{ 'pages.dashboard.palette.close' | t }}</span>
+      </p>
+    </div>
+  </div>
+}
+
+<!-- ===== Keyboard shortcuts ===== -->
+@if (shortcutsOpen()) {
+  <div
+    class="dialog-backdrop"
+    (click)="closeShortcuts()"
+    (keydown.escape)="closeShortcuts()"
+    tabindex="-1"
+  >
+    <div
+      class="shortcuts-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shortcuts-title"
+      (click)="$event.stopPropagation()"
+      (keydown)="onShortcutsKeydown($event)"
+    >
+      <div class="dialog-head">
+        <div>
+          <span class="eyebrow">{{ 'pages.dashboard.shortcuts.eyebrow' | t }}</span>
+          <h2 id="shortcuts-title">{{ 'pages.dashboard.shortcuts.title' | t }}</h2>
+        </div>
+        <button
+          class="palette-close"
+          type="button"
+          (click)="closeShortcuts()"
+          [attr.aria-label]="'pages.dashboard.shortcuts.closeAria' | t"
+        >
+          <kbd>Esc</kbd>
+        </button>
+      </div>
+      <dl class="shortcut-list">
+        @for (shortcut of shortcuts(); track shortcut.keys) {
+          <div class="shortcut-row">
+            <dt>
+              <kbd>{{ shortcut.keys }}</kbd>
+            </dt>
+            <dd>{{ shortcut.label }}</dd>
+          </div>
+        }
+      </dl>
+      <p class="shortcut-note">{{ 'pages.dashboard.shortcuts.note' | t }}</p>
+    </div>
+  </div>
+}
+
+<!-- Confetti celebration -->
+<app-confetti [sessionsBeforeLongBreak]="sessionsBeforeLongBreak()" />

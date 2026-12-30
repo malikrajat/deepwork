@@ -6,6 +6,7 @@ name: GitLab Mirror
 # deleted on GitHub, and nothing else. No metadata, no visibility, no project
 # creation, no schedule.
 #
+# Opt-in: set the repository variable GITLAB_SYNC_ENABLED=true to run the mirror.
 # Needs one secret: GITLAB_TOKEN (GitLab personal access token, scope
 # `write_repository`).
 # Optional variables: GITLAB_HOST (default gitlab.com), GITLAB_NAMESPACE
@@ -24,6 +25,7 @@ concurrency:
 
 jobs:
   mirror:
+    if: vars.GITLAB_SYNC_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 

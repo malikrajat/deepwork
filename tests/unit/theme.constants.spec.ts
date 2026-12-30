@@ -10,24 +10,23 @@ import { TaskStatus, TaskQuadrant } from '../../src/app/core/models/task.model';
 import { TimerType } from '../../src/app/core/models/session.model';
 
 describe('theme constants', () => {
-
   // ── STATUS_CONFIG ──────────────────────────────────────────────────────
   describe('STATUS_CONFIG', () => {
     const statuses: TaskStatus[] = ['todo', 'in-progress', 'done'];
 
     it('covers all three task statuses', () => {
-      statuses.forEach(s => expect(STATUS_CONFIG[s]).toBeDefined());
+      statuses.forEach((s) => expect(STATUS_CONFIG[s]).toBeDefined());
     });
 
     it('each status entry has a non-empty label and tooltip', () => {
-      statuses.forEach(s => {
+      statuses.forEach((s) => {
         expect(STATUS_CONFIG[s].label.length).toBeGreaterThan(0);
         expect(STATUS_CONFIG[s].tooltip.length).toBeGreaterThan(0);
       });
     });
 
     it('each status entry has a color and bgColor string', () => {
-      statuses.forEach(s => {
+      statuses.forEach((s) => {
         expect(typeof STATUS_CONFIG[s].color).toBe('string');
         expect(typeof STATUS_CONFIG[s].bgColor).toBe('string');
       });
@@ -59,11 +58,11 @@ describe('theme constants', () => {
     const priorities = [1, 2, 3, 4] as const;
 
     it('covers all four priority levels', () => {
-      priorities.forEach(p => expect(PRIORITY_CONFIG[p]).toBeDefined());
+      priorities.forEach((p) => expect(PRIORITY_CONFIG[p]).toBeDefined());
     });
 
     it('each priority has a label, shortLabel, color, and bgColor', () => {
-      priorities.forEach(p => {
+      priorities.forEach((p) => {
         const cfg = PRIORITY_CONFIG[p];
         expect(cfg.label.length).toBeGreaterThan(0);
         expect(cfg.shortLabel).toBe(`P${p}`);
@@ -86,11 +85,11 @@ describe('theme constants', () => {
     const quadrants: TaskQuadrant[] = ['urgent-important', 'important', 'urgent', 'neither'];
 
     it('covers all four quadrants', () => {
-      quadrants.forEach(q => expect(QUADRANT_CONFIG[q]).toBeDefined());
+      quadrants.forEach((q) => expect(QUADRANT_CONFIG[q]).toBeDefined());
     });
 
     it('each quadrant has label, fullLabel, description, emoji', () => {
-      quadrants.forEach(q => {
+      quadrants.forEach((q) => {
         const cfg = QUADRANT_CONFIG[q];
         expect(cfg.label.length).toBeGreaterThan(0);
         expect(cfg.fullLabel.length).toBeGreaterThan(0);
@@ -100,7 +99,7 @@ describe('theme constants', () => {
     });
 
     it('sortOrders are unique integers 1–4', () => {
-      const orders = quadrants.map(q => QUADRANT_CONFIG[q].sortOrder).sort();
+      const orders = quadrants.map((q) => QUADRANT_CONFIG[q].sortOrder).sort();
       expect(orders).toEqual([1, 2, 3, 4]);
     });
 
@@ -118,11 +117,11 @@ describe('theme constants', () => {
     const types: TimerType[] = ['work', 'short-break', 'long-break'];
 
     it('covers all three timer types', () => {
-      types.forEach(t => expect(TIMER_TYPE_CONFIG[t]).toBeDefined());
+      types.forEach((t) => expect(TIMER_TYPE_CONFIG[t]).toBeDefined());
     });
 
     it('each type has a non-empty label, color, and gradient', () => {
-      types.forEach(t => {
+      types.forEach((t) => {
         const cfg = TIMER_TYPE_CONFIG[t];
         expect(cfg.label.length).toBeGreaterThan(0);
         expect(cfg.color.length).toBeGreaterThan(0);

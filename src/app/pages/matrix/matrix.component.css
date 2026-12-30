@@ -1,0 +1,1302 @@
+:host {
+  /* The page header can be taller than any fixed number guessed here, so
+     the board is a flex item that takes whatever height is left rather
+     than a block measured against the host with a hard-coded subtraction.
+     Without this the wrapper kept a height that assumed an 80px header,
+     which pushed the bottom of the board — the third and fourth quadrants
+     or their strips — under the host's clipped edge with no scrollbar to
+     reach them. */
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.page-header {
+  margin-bottom: 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.page-title {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.page-subtitle {
+  color: var(--color-text-muted);
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.progress-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: var(--glass-bg);
+  border: 1px solid rgba(139, 92, 246, 0.12);
+  text-align: center;
+}
+.progress-value {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--color-text-primary);
+}
+.progress-label {
+  font-size: 12px;
+  line-height: 1.15;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+}
+.guide-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 7px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  background: var(--control-bg);
+  border: 1px solid rgba(139, 92, 246, 0.15);
+  color: var(--color-text-secondary);
+}
+.guide-toggle svg {
+  flex-shrink: 0;
+  display: block;
+}
+.guide-toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.guide-panel {
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--glass-bg);
+  border: 1px solid rgba(139, 92, 246, 0.1);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 20px;
+  font-size: 13px;
+}
+.guide-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--color-text-secondary);
+  line-height: 1.5;
+}
+.guide-item strong {
+  color: var(--color-text-primary);
+}
+.guide-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+.guide-hint {
+  grid-column: 1 / -1;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  margin: 4px 0 0;
+  line-height: 1.6;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  padding: 60px 20px;
+  border-radius: 16px;
+  background: var(--glass-bg);
+  border: 1px dashed var(--glass-border);
+}
+.empty-icon {
+  font-size: 32px;
+}
+.empty-state h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.empty-state p {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+.empty-cta {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 10px;
+  text-decoration: none;
+  background: rgba(139, 92, 246, 0.15);
+  color: var(--color-text-primary);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+}
+
+.matrix-wrapper {
+  display: flex;
+  gap: 0;
+  /* Fill the space the header leaves instead of assuming it is 80px. */
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+}
+.matrix-wrapper.resizing {
+  user-select: none;
+  cursor: col-resize;
+}
+.matrix-grid {
+  flex: 1 1 auto;
+  min-width: 260px;
+  display: grid;
+  /* The real tracks are set from buildBoardLayout as inline styles; these
+     are the same 2x2 shape for the frame before that runs. The gap is 0
+     because the board's own divider tracks are what separate the
+     quadrants now — a gap on top of them would put 25px between two
+     columns and make the divider look like it was floating. */
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 0;
+  min-height: 0;
+}
+.matrix-grid.resizing {
+  user-select: none;
+  cursor: col-resize;
+}
+
+/* ===== The folded board =====
+   All four quadrants folded is a state of its own, not four strips. Four
+   auto rows in a full-height grid are stretched by the space left over,
+   which is what made the old all-folded board read as four tall empty
+   boxes; this panel fills the board with what is inside each quadrant and
+   one click back into it. */
+.folded-board {
+  flex: 1 1 auto;
+  min-width: 260px;
+  min-height: 0;
+  display: flex;
+  padding: 20px;
+  overflow: auto;
+  border-radius: 14px;
+  border: 1px solid var(--glass-border);
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(139, 92, 246, 0.09), transparent 62%), var(--glass-bg);
+  backdrop-filter: blur(16px);
+}
+.folded-inner {
+  /* Auto margins centre the summary when the board has room and collapse
+     to nothing when it does not, so a short window scrolls the overview
+     instead of cutting the heading off the top. */
+  width: 100%;
+  max-width: 880px;
+  margin: auto;
+}
+.folded-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.folded-kicker {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.folded-title {
+  margin-top: 2px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+.folded-sub {
+  max-width: 54ch;
+  margin-top: 4px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.folded-expand-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border: 1px solid rgba(139, 92, 246, 0.4);
+  border-radius: 10px;
+  background: rgba(139, 92, 246, 0.16);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+}
+.folded-expand-all:hover {
+  border-color: rgba(139, 92, 246, 0.7);
+  background: rgba(139, 92, 246, 0.28);
+}
+.folded-expand-all:focus-visible {
+  outline: 2px solid var(--color-accent-primary);
+  outline-offset: 2px;
+}
+.folded-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.folded-tile {
+  --folded-accent: var(--quadrant-q4-color);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 14px 12px 17px;
+  overflow: hidden;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: var(--control-bg);
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    transform 0.18s;
+}
+.folded-tile::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--folded-accent);
+  opacity: 0.85;
+}
+.folded-tile.urgent-important {
+  --folded-accent: var(--quadrant-q1-color);
+}
+.folded-tile.important {
+  --folded-accent: var(--quadrant-q2-color);
+}
+.folded-tile.urgent {
+  --folded-accent: var(--quadrant-q3-color);
+}
+.folded-tile:hover {
+  border-color: var(--glass-border-accent);
+  background: var(--glass-bg-hover);
+  transform: translateY(-1px);
+}
+.folded-tile:focus-visible {
+  outline: 2px solid var(--color-accent-primary);
+  outline-offset: 2px;
+}
+.folded-tile-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.folded-tile-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+.folded-tile-count {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: rgba(139, 92, 246, 0.1);
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.folded-tile-open {
+  flex: 0 0 auto;
+  color: var(--color-text-muted);
+  transition:
+    transform 0.18s,
+    color 0.18s;
+}
+.folded-tile:hover .folded-tile-open {
+  color: var(--color-text-primary);
+  transform: translateX(2px);
+}
+.folded-tile-desc {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.folded-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 2px;
+}
+.folded-preview-task {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+.folded-preview-task.status-todo {
+  --folded-status: var(--status-todo-color);
+}
+.folded-preview-task.status-in-progress {
+  --folded-status: var(--status-in-progress-color);
+}
+.folded-preview-task.status-done {
+  --folded-status: var(--status-done-color);
+}
+.folded-preview-dot {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--folded-status, var(--color-text-muted));
+}
+.folded-preview-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.folded-preview-empty,
+.folded-preview-more {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.folded-preview-more {
+  padding-left: 11px;
+}
+.folded-hint {
+  margin-top: 14px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.folded-hint strong {
+  color: var(--color-text-secondary);
+}
+/* min-height:0 lets each grid row stay at 1fr so a full quadrant scrolls
+ inside its own box instead of stretching the board. */
+.quadrant {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.quadrant.is-collapsed {
+  border-style: dashed;
+  /* A strip is one line tall, across the whole board, and the margin is
+     what keeps it from touching the row above it now that the grid's gap
+     is spent on the divider tracks. */
+  flex-direction: row;
+  align-items: center;
+  padding: 8px 14px;
+  margin-top: 8px;
+  min-height: 0;
+}
+.quadrant.is-maximized {
+  border-color: rgba(139, 92, 246, 0.34);
+}
+.quadrant-strip .quadrant-count {
+  margin-left: 0;
+}
+.quadrant-strip .collapse-btn {
+  margin-left: auto;
+}
+/* The quadrant's own description, reduced to one line in a strip so the
+   four of them still fit across the bottom of the board. */
+.strip-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quadrant-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.quadrant-header h3 {
+  font-size: 14px;
+  font-weight: 700;
+}
+.quadrant-count {
+  margin-left: auto;
+  font-size: 12px;
+  background: rgba(139, 92, 246, 0.1);
+  padding: 2px 7px;
+  border-radius: 10px;
+  color: var(--color-text-muted);
+}
+.quadrant-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.quadrant-desc {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-bottom: 10px;
+}
+
+.collapse-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--color-text-muted);
+  transition: all 0.2s;
+}
+.collapse-btn:hover {
+  background: rgba(139, 92, 246, 0.12);
+  color: var(--color-text-primary);
+}
+.collapse-btn:focus-visible {
+  outline: 2px solid var(--color-accent-primary);
+  outline-offset: 1px;
+}
+/* The "+" beside a quadrant's fold control: add a task to this quadrant. */
+.collapse-btn.add-task-btn {
+  color: var(--color-text-secondary);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+}
+.collapse-btn.add-task-btn:hover {
+  border-color: rgba(139, 92, 246, 0.5);
+  color: var(--color-text-primary);
+}
+
+/* Each quadrant scrolls on its own once its tasks no longer fit. */
+.task-drop-zone {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 4px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 92, 246, 0.35) transparent;
+}
+.task-drop-zone.cdk-drop-list-dragging {
+  background: rgba(139, 92, 246, 0.06);
+}
+
+.matrix-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px 8px 14px;
+  background: var(--control-bg);
+  border: 1px solid rgba(139, 92, 246, 0.08);
+  border-radius: 8px;
+  cursor: grab;
+}
+.matrix-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--matrix-status-color, transparent);
+  opacity: 0.85;
+}
+.matrix-card.status-todo {
+  --matrix-status-color: var(--status-todo-color);
+}
+.matrix-card.status-in-progress {
+  --matrix-status-color: var(--status-in-progress-color);
+}
+.matrix-card.status-done {
+  --matrix-status-color: var(--status-done-color);
+}
+.matrix-card:hover {
+  background: rgba(139, 92, 246, 0.06);
+  border-color: rgba(139, 92, 246, 0.2);
+}
+.matrix-card:focus-visible {
+  outline: 2px solid rgba(139, 92, 246, 0.7);
+  outline-offset: 1px;
+}
+.matrix-card:active {
+  cursor: grabbing;
+}
+.cdk-drag-preview {
+  background: var(--surface-float);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  border-radius: 8px;
+  padding: 8px 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  min-width: 240px;
+  max-width: 420px;
+}
+.cdk-drag-preview .card-title {
+  white-space: normal;
+  overflow: visible;
+  -webkit-line-clamp: none;
+}
+.cdk-drag-placeholder {
+  background: rgba(139, 92, 246, 0.05);
+  border: 1px dashed rgba(139, 92, 246, 0.3);
+  border-radius: 8px;
+}
+.cdk-drag-animating {
+  transition: transform 200ms ease;
+}
+
+/* Inline status switch — the quick, always-visible alternative to a menu. */
+.status-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  padding: 2px;
+  border-radius: 8px;
+  user-select: none;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(139, 92, 246, 0.12);
+}
+.status-segment {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.status-segment:hover {
+  color: var(--color-text-primary);
+  background: rgba(139, 92, 246, 0.1);
+}
+.status-segment:focus-visible {
+  outline: 2px solid var(--color-accent-primary);
+  outline-offset: 1px;
+}
+.status-segment.active[data-status='todo'] {
+  color: var(--status-todo-color);
+  background: var(--status-todo-bg);
+}
+.status-segment.active[data-status='in-progress'] {
+  color: var(--status-in-progress-color);
+  background: var(--status-in-progress-bg);
+}
+.status-segment.active[data-status='done'] {
+  color: var(--status-done-color);
+  background: var(--status-done-bg);
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.card-priority {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+/* The way into the task form straight from a card, without right-clicking
+   for the menu — the complaint this answers was that a card could be read
+   here but never changed. */
+.card-edit,
+.card-focus {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.card-edit:hover,
+.card-focus:hover {
+  background: rgba(139, 92, 246, 0.12);
+  color: var(--color-text-primary);
+}
+.card-edit:focus-visible,
+.card-focus:focus-visible {
+  outline: 2px solid var(--color-accent-primary);
+  outline-offset: 1px;
+}
+/* Titles wrap onto two lines so they stay readable in a narrow list. */
+.card-title {
+  /* The title carries the tooltip, so it must be only as wide as its
+     text: stretched across the card, a short title popped the tooltip
+     over the empty space beside it. Long titles still clamp at the
+     card's full width. */
+  align-self: flex-start;
+  max-width: 100%;
+  font-size: 13px;
+  color: var(--color-text-primary);
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.card-deadline {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.empty-hint {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--glass-border);
+  border-radius: 10px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+/* Right-click menu: quadrant moves and status changes in one panel. */
+.matrix-menu {
+  position: fixed;
+  z-index: 1200;
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  /* The height is capped against the dynamic viewport, not the small
+     one: on a phone vh is the height the window would have with the URL
+     bar hidden, so a menu measured against it can open with its last
+     options below the fold. The vh line stays first as the fallback for a
+     browser without dvh, and the two are identical on a desktop, so
+     nothing above the breakpoints moves. */
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--surface-float);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(139, 92, 246, 0.28);
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  animation: matrix-menu-in 0.12s ease-out;
+}
+@keyframes matrix-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.menu-header {
+  padding: 6px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--glass-border);
+}
+.menu-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.menu-subtitle {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.menu-section {
+  padding: 2px 0;
+}
+.menu-section + .menu-section {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--glass-border);
+}
+.menu-section-title {
+  display: block;
+  padding: 2px 10px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+}
+.menu-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.menu-option:hover,
+.menu-option:focus-visible {
+  background: rgba(139, 92, 246, 0.13);
+  color: var(--color-text-primary);
+  outline: none;
+}
+.menu-option.is-current {
+  background: rgba(139, 92, 246, 0.08);
+}
+.menu-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.menu-dot.unassigned {
+  background: var(--color-text-muted);
+}
+.menu-dot.edit {
+  background: var(--color-accent-primary);
+}
+.menu-dot.focus {
+  background: #34d399;
+}
+.menu-option-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+.menu-option-desc {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu-check {
+  flex-shrink: 0;
+  color: var(--color-accent-primary);
+}
+
+/* Resizable divider between the board and the task list */
+.pane-splitter {
+  flex: 0 0 14px;
+  position: relative;
+  cursor: col-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  touch-action: none;
+}
+.splitter-grip {
+  width: 3px;
+  height: 48px;
+  border-radius: 2px;
+  background: rgba(139, 92, 246, 0.18);
+}
+.pane-splitter:hover .splitter-grip,
+.pane-splitter:focus-visible .splitter-grip,
+.matrix-wrapper.resizing .splitter-grip {
+  background: var(--color-accent-primary);
+  height: 72%;
+}
+.pane-splitter:focus-visible {
+  outline: none;
+}
+
+/* The board's own dividers. Each one is a grid item in the track the
+   layout reserved for it, so what is dragged and what is drawn are the
+   same box. The visible grip is a 3px pill; the thing a pointer can hit is
+   the whole track plus a few pixels either side, which is what makes it
+   grabbable without being a 14px stripe down the middle of the board. */
+.board-splitter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  z-index: 3;
+}
+.board-splitter::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+}
+.board-splitter.vertical {
+  cursor: col-resize;
+  /* The two dividers cross in the middle of a 2x2 board. One of them has
+     to own that pixel; the vertical one does, because the row divider is
+     still grabbable along the rest of its length while the column divider
+     would otherwise be blocked at exactly the point most people aim for. */
+  z-index: 4;
+}
+.board-splitter.horizontal {
+  cursor: row-resize;
+}
+.board-splitter .splitter-grip {
+  background: rgba(139, 92, 246, 0.28);
+  transition: background 0.2s;
+}
+.board-splitter.vertical .splitter-grip {
+  width: 3px;
+  height: 56px;
+}
+.board-splitter.horizontal .splitter-grip {
+  width: 56px;
+  height: 3px;
+}
+.board-splitter:hover .splitter-grip,
+.board-splitter:focus-visible .splitter-grip {
+  background: var(--color-accent-primary);
+}
+.board-splitter:focus-visible {
+  outline: 2px solid rgba(139, 92, 246, 0.6);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+/* Unassigned panel */
+.unassigned-panel {
+  flex: 0 0 auto;
+  width: var(--pane-width, 300px);
+  background: var(--glass-bg);
+  border: 1px solid rgba(139, 92, 246, 0.06);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.unassigned-panel.is-collapsed {
+  width: 58px;
+  padding: 10px 6px;
+}
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--color-text-secondary);
+}
+.unassigned-panel.is-collapsed .panel-title {
+  flex-direction: column;
+  gap: 6px;
+}
+.unassigned-count {
+  margin-left: auto;
+  font-size: 12px;
+  background: rgba(139, 92, 246, 0.1);
+  padding: 2px 7px;
+  border-radius: 10px;
+  color: var(--color-text-muted);
+}
+
+.unassigned-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.unassigned-list.is-collapsed {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+}
+.rail-count {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  background: rgba(139, 92, 246, 0.12);
+  border-radius: 10px;
+  padding: 4px 9px;
+}
+.rail-label {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  writing-mode: vertical-rl;
+  text-transform: uppercase;
+}
+.empty-text {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 20px 0;
+}
+
+@media (max-width: 900px) {
+  .matrix-wrapper {
+    flex-direction: column;
+    height: auto;
+    overflow-y: auto;
+    gap: 12px;
+  }
+  .matrix-grid {
+    /* The compact layout gives up the grid entirely: one quadrant per
+       row, each at least 160px, which is the shape the old fixed
+       'grid-template-rows' was describing. The inline placement the board
+       writes is overridden with '!important' below, because an inline
+       'grid-column' would otherwise place a quadrant in a column that no
+       longer exists. */
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    grid-template-rows: none;
+    grid-template-columns: none;
+    min-width: 0;
+    padding-right: 0;
+  }
+  .matrix-grid > .quadrant {
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+  .quadrant.is-collapsed {
+    margin-top: 0;
+  }
+  .board-splitter {
+    display: none;
+  }
+  .pane-splitter {
+    display: none;
+  }
+  .unassigned-panel,
+  .unassigned-panel.is-collapsed {
+    width: 100%;
+    flex: 1 1 auto;
+    padding: 14px;
+  }
+  .unassigned-panel.is-collapsed .panel-title {
+    flex-direction: row;
+  }
+  .unassigned-list.is-collapsed {
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+  .rail-label {
+    writing-mode: horizontal-tb;
+  }
+  .guide-panel {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  /* The board is a flex column from 900px down, so its grid template no
+     longer has a say; this block is kept (empty of the old
+     'grid-template-columns') only to mark where the one-column phone
+     layout begins. Everything that changes shape there is above. */
+}
+
+/* The compact board releases the desktop's fixed-height window.
+
+   Above 900px the board is designed to sit inside the host's own
+   100%-tall, clipped box with every quadrant scrolling inside itself,
+   which is what keeps the four of them in one screenful. The compact
+   block above turns the board into one long column instead, and the host
+   box then cuts it off at the first screenful with nothing left to
+   scroll: the lower quadrants and the whole task list become
+   unreachable. Scrolling this page belongs to .main-content in the shell
+   stylesheet, so the host hands its height and its clipping back. */
+@media (max-width: 900px) {
+  :host {
+    height: auto;
+    overflow: visible;
+  }
+}
+
+@media (max-width: 640px) {
+  /* One quadrant per row. The compact block above already turns the board
+     into a single column with a real gap between the boxes; this is the
+     phone breakpoint where the shell's other grids stack, and the
+     controls below grow for a thumb.
+  */
+
+  /* The header's three controls — the progress pill, the guide toggle and
+     the calendar link — ask for something close to 360px side by side,
+     and a 320px phone leaves this page 288px of column. Wrapping them
+     onto as many lines as they need is what keeps the calendar link on
+     screen instead of past the right edge. */
+  .header-actions {
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    width: 100%;
+  }
+
+  /* The folded overview is one column at phone width: two 150px tiles side
+     by side leave no room for a task title next to its status dot. */
+  .folded-board {
+    padding: 14px;
+  }
+  .folded-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Every control a thumb has to hit grows to the 44px a fingertip
+     reliably lands on. The icon buttons keep their 20–22px glyphs and
+     take the extra as box around it, so the drawing stays the size it
+     was designed at while the thing being tapped is the size of the
+     finger tapping it. */
+  .collapse-btn,
+  .card-edit,
+  .card-focus {
+    width: 44px;
+    height: 44px;
+  }
+  .guide-toggle,
+  .empty-cta,
+  .menu-option {
+    min-height: 44px;
+  }
+  /* The toggle's label names one control, so it is not allowed to break
+     across two lines and read as two. Both it and the empty state's link
+     are anchors rather than buttons, and an anchor puts its one line of
+     text at the top of a taller box, so they centre it themselves. */
+  .guide-toggle {
+    white-space: nowrap;
+  }
+  .guide-toggle,
+  .empty-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* The two 44px buttons in a quadrant header take twice the width they
+     take on the desktop, so the title beside them has to be allowed to
+     shrink and wrap rather than holding them out of the box. */
+  .quadrant-header h3 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* At 320px a card has 228px inside it and its controls — the three
+     status segments, the priority dot and the pencil — came to more than
+     that, which left the title one word per line. Letting the card wrap
+     puts the switch on a line of its own, where each segment can take a
+     third of the card: a bigger target and a wider title underneath it,
+     out of the same card width. */
+  .matrix-card {
+    flex-wrap: wrap;
+  }
+  .status-switch {
+    flex: 1 0 100%;
+  }
+  .status-segment {
+    flex: 1 1 auto;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Every scroll region on this page stops its own scrolling from
+     chaining into the page behind it, and gets momentum scrolling on iOS
+     while it does. */
+  .task-drop-zone,
+  .unassigned-list,
+  .matrix-menu {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* The openContextMenu method measures the menu as 470px tall against
+     the window and clamps its top to innerHeight - 470 - 8, so 470px is
+     the most the menu can ever show with its bottom still on screen —
+     anything taller would hang its last options off the display with no
+     way to reach them. A 44px menu row makes the real menu taller than
+     that, so the menu keeps a scrollbar of its own inside the height it
+     was measured for rather than growing past it. The second max-height
+     repeats both bounds against dvh, the height a phone actually shows,
+     with the vh pair left above it as the fallback. */
+  .matrix-menu {
+    max-height: min(470px, calc(100vh - 16px));
+    max-height: min(470px, calc(100dvh - 16px));
+  }
+
+  /* The drag preview is the one card that is not inside a column, so the
+     desktop's 240px floor and 420px ceiling are measured against a 320px
+     screen rather than against a quadrant. It takes the width there is
+     room for and no more. */
+  .cdk-drag-preview {
+    min-width: 0;
+    max-width: calc(100vw - 24px);
+  }
+}
+
+/* ===== 1920px and up: the board gets a shape =====
+
+   Past 1920px the shell gives this page a column up to 2200px wide, and a
+   2x2 board poured into it makes every quadrant a ~1000px box holding two
+   lines of text while the action buttons sit an arm's length from the
+   heading they belong to.
+
+   So the header, the guide panel, the empty state and the board are all
+   capped at the same 1720px and centred, which is one deliberate band in
+   the middle of a 3840px screen rather than four rows each stretching to
+   whatever the window happens to be.
+
+   The board is capped as a whole — wrapper, splitter and task list
+   together — and not the grid on its own. The divider's drag maths lives
+   in TypeScript and measures the wrapper: it reads the wrapper's
+   clientWidth, clamps the pane against that width, and turns a pixel of
+   pointer travel into a pixel of panel. A capped, centred wrapper is
+   therefore still a box the splitter can measure honestly, and a drag that
+   moves the divider 200px moves it 200px on screen. Capping only the grid
+   would leave the divider being dragged against a 2200px measurement while
+   the box under it was 1240px, so a small drag would throw the pane across
+   the board. */
+@media (min-width: 1920px) {
+  .page-header,
+  .guide-panel,
+  .empty-state {
+    width: 100%;
+    max-width: 1720px;
+    margin-inline: auto;
+  }
+
+  .matrix-wrapper {
+    /* The host is a column flex container so the board can take the
+       height the header leaves. In a flex container, margin-inline:auto
+       makes a cross-axis item shrink to its content — which collapsed the
+       whole board into the middle of a wide screen. Width 100% restores
+       the block layout's old width, with max-width still capping it and
+       the auto margins still centring it. */
+    width: 100%;
+    max-width: 1720px;
+    margin-inline: auto;
+  }
+}
+
+/* ===== 2560px and up: a screen read from across a room =====
+
+   The same board, 160px wider, with the few sizes that are actually read
+   from the sofa stepped up onto the ladder styles.css raises at this
+   breakpoint. Everything here is a whole pixel and none of it goes below
+   the 10px floor the ladder stops at. */
+@media (min-width: 2560px) {
+  .page-header,
+  .guide-panel,
+  .empty-state,
+  .matrix-wrapper {
+    max-width: 1880px;
+  }
+
+  /* Room for the raised sizes below to sit in rather than against the
+     quadrant's edge. */
+  .quadrant,
+  .unassigned-panel {
+    padding: 18px;
+  }
+
+  /* The three labels a person reads a quadrant by, and the count beside
+     them, all one step up the ladder. */
+  .quadrant-header h3 {
+    font-size: var(--text-base);
+  }
+  .quadrant-desc,
+  .quadrant-count {
+    font-size: var(--text-2xs);
+  }
+
+  /* The card title and the status switch on it, which is where the eye
+     lands when looking for the next thing to do. The switch is not grown
+     to the phone block's 44px targets — this is a mouse and a keyboard —
+     so only the type in it steps up. */
+  .card-title {
+    font-size: var(--text-md);
+  }
+  .card-deadline {
+    font-size: var(--text-2xs);
+  }
+  .status-segment {
+    font-size: var(--text-2xs);
+    padding: 4px 7px;
+  }
+
+  /* The task list's own heading and the rail label on a collapsed pane:
+     the same step, so the two sides of the board agree. */
+  .panel-title {
+    font-size: var(--text-sm);
+  }
+  .rail-label {
+    font-size: var(--text-2xs);
+  }
+  .empty-text,
+  .empty-hint {
+    font-size: var(--text-xs);
+  }
+}

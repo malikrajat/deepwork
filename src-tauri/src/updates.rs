@@ -18,10 +18,13 @@
 //! into the app for one request, the same way [`crate::opener`] hands links to
 //! `explorer`/`open`/`xdg-open`.
 
+use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
+use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter};
 
 use crate::downloads;
@@ -32,6 +35,10 @@ use crate::logging;
 /// `github.com` is where a release asset link points; the redirect that serves
 /// the bytes is followed by the downloader itself, so it is not listed here.
 const ALLOWED_HOSTS: [&str; 1] = ["github.com"];
+/// The project's own repository. Checking only the host would let a tampered
+/// update card point at any GitHub repository's release asset, so the path
+/// prefix is part of the allowlist too.
+const RELEASES_PATH_PREFIX: &str = "/malikrajat/deepwork/releases";
 
 /// How often the size of the file being written is reported back.
 const PROGRESS_STEP: Duration = Duration::from_millis(250);
@@ -51,7 +58,13 @@ pub const PROGRESS_EVENT: &str = "deepwork:update-progress";
 ///
 /// Blocking on purpose: this is what [`update_download`] asks a worker thread to
 /// do, so the window keeps painting while a few megabytes arrive.
-pub fn download(app: &AppHandle, url: &str, file_name: &str, total: u64) -> Result<String, String> {
+pub fn download(
+    app: &AppHandle,
+    url: &str,
+    file_name: &str,
+    total: u64,
+    expected_sha256: &str,
+) -> Result<String, String> {
     if !is_allowed_url(url) {
         return Err(format!("Refusing to download an update from {url}"));
     }
@@ -61,35 +74,130 @@ pub fn download(app: &AppHandle, url: &str, file_name: &str, total: u64) -> Resu
     // A retry must not be mistaken for progress: the count starts at zero.
     let _ = std::fs::remove_file(&path);
 
-    let mut child = downloader(url, &path)
-        .spawn()
-        .map_err(|err| format!("Cannot start the download: {err}"))?;
+    // `curl` is present on Windows 10+, macOS and most Linux desktops; `wget`
+    // is the fallback for minimal Linux installs where curl is absent.
+    let mut spawned: Option<(std::process::Child, &'static str)> = None;
+    let mut start_errors = Vec::new();
+    for (mut command, tool) in download_commands(url, &path) {
+        match command.spawn() {
+            Ok(child) => {
+                spawned = Some((child, tool));
+                break;
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                start_errors.push(format!("{tool} was not found"));
+            }
+            Err(err) => {
+                return Err(format!("Cannot start the download with {tool}: {err}"));
+            }
+        }
+    }
+    let Some((mut child, tool)) = spawned else {
+        return Err(format!(
+            "Cannot start the download: {}. Install curl or wget and try again.",
+            start_errors.join("; ")
+        ));
+    };
 
     loop {
         match child.try_wait() {
             Ok(Some(status)) if status.success() => break,
             Ok(Some(status)) => {
                 let _ = std::fs::remove_file(&path);
-                return Err(format!("The download failed ({}).", describe_exit(&status)));
+                return Err(format!(
+                    "The download failed ({}).",
+                    describe_exit(&status, tool)
+                ));
             }
             Ok(None) => {
                 report(app, &path, total);
                 std::thread::sleep(PROGRESS_STEP);
             }
-            Err(err) => return Err(format!("The download stopped unexpectedly: {err}")),
+            Err(err) => {
+                let _ = std::fs::remove_file(&path);
+                return Err(format!("The download stopped unexpectedly: {err}"));
+            }
         }
     }
 
     let written = std::fs::metadata(&path).map(|meta| meta.len()).unwrap_or(0);
-    if written == 0 {
+    if let Err(err) = verify_downloaded(&path, total, expected_sha256) {
         let _ = std::fs::remove_file(&path);
-        return Err("The download was empty.".to_string());
+        return Err(err);
     }
     report(app, &path, written.max(total));
 
     let path = path.to_string_lossy().into_owned();
     log::info!(target: logging::SYSTEM, "update: downloaded {url} to {path} ({written} bytes)");
     Ok(path)
+}
+
+/// Decodes GitHub's `sha256:<64 hex>` asset digest.
+fn parse_sha256_digest(value: &str) -> Result<[u8; 32], String> {
+    let hex = value
+        .trim()
+        .strip_prefix("sha256:")
+        .ok_or_else(|| "The release digest is not a SHA-256 value.".to_string())?;
+    if hex.len() != 64 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err("The release digest is not a valid SHA-256 value.".to_string());
+    }
+    let mut digest = [0u8; 32];
+    for (index, slot) in digest.iter_mut().enumerate() {
+        *slot = u8::from_str_radix(&hex[index * 2..index * 2 + 2], 16)
+            .map_err(|_| "The release digest is not a valid SHA-256 value.".to_string())?;
+    }
+    Ok(digest)
+}
+
+/// Ensures the bytes on disk are the bytes the release advertised before any
+/// installer is allowed to run. Both the expected size and a well-formed
+/// SHA-256 digest are required: without them there is no integrity check, and
+/// the updater fails closed instead of running an unverified installer.
+fn verify_downloaded(
+    path: &Path,
+    expected_bytes: u64,
+    expected_sha256: &str,
+) -> Result<u64, String> {
+    let written = std::fs::metadata(path)
+        .map(|meta| meta.len())
+        .map_err(|err| format!("The downloaded update is missing: {err}"))?;
+    if written == 0 {
+        return Err("The download was empty.".to_string());
+    }
+    if expected_bytes == 0 {
+        return Err(
+            "The release did not report the installer size; refusing an unverified update."
+                .to_string(),
+        );
+    }
+    if written != expected_bytes {
+        return Err(format!(
+            "The downloaded update was {written} bytes, but the release lists {expected_bytes}; it was refused."
+        ));
+    }
+
+    let expected = parse_sha256_digest(expected_sha256)?;
+    let mut file = File::open(path)
+        .map_err(|err| format!("The downloaded update could not be verified: {err}"))?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file
+            .read(&mut buffer)
+            .map_err(|err| format!("The downloaded update could not be verified: {err}"))?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    let actual = hasher.finalize();
+    if actual.as_slice() != expected {
+        return Err(
+            "The downloaded update did not match the release's SHA-256 digest; it was refused."
+                .to_string(),
+        );
+    }
+    Ok(written)
 }
 
 /// Starts the installer `path` points at and says what happens next.
@@ -142,15 +250,35 @@ pub fn is_allowed_url(url: &str) -> bool {
     let Some(rest) = trimmed.strip_prefix("https://") else {
         return false;
     };
-    let host = rest
-        .split(['/', '?', '#'])
-        .next()
-        .unwrap_or("")
-        // A URL with credentials (`https://user@github.com/…`) is not one this
-        // app builds, and the host would be misread, so it is refused.
-        .to_ascii_lowercase();
+    let Some((authority, path)) = rest.split_once('/') else {
+        return false;
+    };
+    // A URL with credentials (`https://user@github.com/…`) or backslashes is
+    // not one this app builds, and could be misread by different URL parsers.
+    if authority.contains('@') || authority.contains('\\') {
+        return false;
+    }
+    let host = authority.to_ascii_lowercase();
+    if !ALLOWED_HOSTS.contains(&host.as_str()) {
+        return false;
+    }
 
-    ALLOWED_HOSTS.contains(&host.as_str())
+    // Compare only the path portion (strip query/fragment), case-insensitively
+    // for the GitHub owner/repository segments. Refuse dot-segments and
+    // percent-encoded separators so URL normalisation cannot walk out of the
+    // allowed repository prefix.
+    let raw_path = path.split(['?', '#']).next().unwrap_or("");
+    let lower_path = raw_path.to_ascii_lowercase();
+    if raw_path.contains("..")
+        || lower_path.contains("%2e")
+        || lower_path.contains("%2f")
+        || lower_path.contains("%5c")
+        || raw_path.contains('\\')
+    {
+        return false;
+    }
+    let path = format!("/{raw_path}").to_ascii_lowercase();
+    path == RELEASES_PATH_PREFIX || path.starts_with(&format!("{RELEASES_PATH_PREFIX}/"))
 }
 
 /// Where a downloaded update waits between the download and the install.
@@ -227,11 +355,10 @@ const RUNNABLE_EXTENSIONS: [&str; 2] = ["dmg", "pkg"];
 #[cfg(all(unix, not(target_os = "macos")))]
 const RUNNABLE_EXTENSIONS: [&str; 3] = ["deb", "rpm", "appimage"];
 
-/// The command that fetches `url` into `path`.
-fn downloader(url: &str, path: &Path) -> Command {
-    let mut command = Command::new("curl");
-    command
-        .arg("--location")
+/// The commands that can fetch `url` into `path`, in preference order.
+fn download_commands(url: &str, path: &Path) -> Vec<(Command, &'static str)> {
+    let mut curl = Command::new("curl");
+    curl.arg("--location")
         .arg("--fail")
         .arg("--silent")
         .arg("--show-error")
@@ -239,8 +366,15 @@ fn downloader(url: &str, path: &Path) -> Command {
         .arg("--output")
         .arg(path)
         .arg(url);
-    quiet(&mut command);
-    command
+    quiet(&mut curl);
+
+    let mut wget = Command::new("wget");
+    wget.args(["--quiet", "--timeout=20", "--tries=1", "--output-document"])
+        .arg(path)
+        .arg(url);
+    quiet(&mut wget);
+
+    vec![(curl, "curl"), (wget, "wget")]
 }
 
 /// Reports how much of the file has been written, if there is anything to say.
@@ -252,11 +386,13 @@ fn report(app: &AppHandle, path: &Path, total: u64) {
 }
 
 /// One word for how a downloader exited, for a message the user can act on.
-fn describe_exit(status: &std::process::ExitStatus) -> String {
+fn describe_exit(status: &std::process::ExitStatus, tool: &str) -> String {
     match status.code() {
-        Some(6) => "the release file could not be found".to_string(),
-        Some(22) => "the server refused the download".to_string(),
-        Some(28) => "it took too long".to_string(),
+        Some(6) if tool == "curl" => "the release file could not be found".to_string(),
+        Some(22) if tool == "curl" => "the server refused the download".to_string(),
+        Some(28) if tool == "curl" => "it took too long".to_string(),
+        Some(4) if tool == "wget" => "the network is unreachable".to_string(),
+        Some(8) if tool == "wget" => "the server refused the download".to_string(),
         Some(code) => format!("exit code {code}"),
         None => "it was stopped".to_string(),
     }
@@ -362,10 +498,13 @@ pub async fn update_download(
     url: String,
     file_name: String,
     expected_bytes: u64,
+    expected_sha256: String,
 ) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || download(&app, &url, &file_name, expected_bytes))
-        .await
-        .map_err(|err| format!("The update download stopped unexpectedly: {err}"))?
+    tauri::async_runtime::spawn_blocking(move || {
+        download(&app, &url, &file_name, expected_bytes, &expected_sha256)
+    })
+    .await
+    .map_err(|err| format!("The update download stopped unexpectedly: {err}"))?
 }
 
 /// Starts the installer that [`update_download`] wrote.
@@ -402,9 +541,68 @@ mod tests {
             "file:///C:/Windows/System32/calc.exe",
             "https://user@github.com/DeepWork.exe",
             "https://github.com/malikrajat/deepwork\n/extra",
+            "https://github.com/attacker/deepwork/releases/download/v1/evil.exe",
+            "https://github.com/malikrajat/deepwork-other/releases/download/v1/evil.exe",
+            "https://github.com/malikrajat/deepwork/releases-evil/download/v1/evil.exe",
+            "https://github.com/malikrajat/other/releases/download/v1/evil.exe",
         ] {
             assert!(!is_allowed_url(refused), "{refused} should be refused");
         }
+    }
+
+    #[test]
+    fn download_verification_checks_size_and_sha256() {
+        let dir = scratch_dir("verify");
+        let path = dir.join("update.exe");
+        std::fs::write(&path, b"trusted installer bytes").unwrap();
+        let digest = Sha256::digest(b"trusted installer bytes");
+        let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+        let expected = format!("sha256:{hex}");
+
+        assert_eq!(
+            verify_downloaded(&path, 23, &expected).expect("matching digest"),
+            23
+        );
+        assert!(verify_downloaded(&path, 22, &expected)
+            .expect_err("wrong size")
+            .contains("refused"));
+
+        let wrong = format!("sha256:{}", "0".repeat(64));
+        assert!(verify_downloaded(&path, 23, &wrong)
+            .expect_err("wrong digest")
+            .contains("SHA-256"));
+        assert!(verify_downloaded(&path, 0, &expected)
+            .expect_err("missing size")
+            .contains("size"));
+        assert!(verify_downloaded(&path, 23, "")
+            .expect_err("missing digest")
+            .contains("SHA-256"));
+        assert!(verify_downloaded(&path, 23, "md5:abc").is_err());
+        assert!(parse_sha256_digest("md5:abc").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn download_commands_try_curl_then_wget() {
+        let dir = scratch_dir("commands");
+        let path = dir.join("update.exe");
+        let url = "https://github.com/malikrajat/deepwork/releases/download/v2.0.0/DeepWork_2.0.0_x64-setup.exe";
+
+        let commands = download_commands(url, &path);
+        assert_eq!(commands.len(), 2);
+        assert_eq!(commands[0].1, "curl");
+        assert_eq!(commands[0].0.get_program(), "curl");
+        assert_eq!(commands[1].1, "wget");
+        assert_eq!(commands[1].0.get_program(), "wget");
+
+        let wget_args: Vec<String> = commands[1]
+            .0
+            .get_args()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+        assert!(wget_args.iter().any(|arg| arg == url));
+        assert!(wget_args.iter().any(|arg| arg == "--output-document"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

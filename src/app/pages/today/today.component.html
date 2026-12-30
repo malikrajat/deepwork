@@ -1,0 +1,195 @@
+<div class="today-layout">
+  <app-page-header
+    [eyebrow]="i18n.t('pages.today.eyebrow')"
+    [title]="i18n.t('pages.today.title')"
+    [subtitle]="
+      i18n.t('pages.today.subtitle', {
+        date: todayLabel(),
+        open: openCount(),
+        done: completedCount(),
+      })
+    "
+  >
+    <div class="header-stats">
+      <span class="stat">{{
+        'pages.today.doneCount' | t: { done: completedCount(), total: boardTasks().length }
+      }}</span>
+      <button
+        class="btn-focus"
+        type="button"
+        (click)="focusNext()"
+        [disabled]="!nextFocusTask()"
+        [appTooltip]="'pages.today.focusNextTooltip' | t"
+      >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path
+            d="M7 4.6v14.8a1 1 0 0 0 1.54.84l11.2-7.4a1 1 0 0 0 0-1.68L8.54 3.76A1 1 0 0 0 7 4.6Z"
+          />
+        </svg>
+        {{ 'pages.today.focusNext' | t }}
+      </button>
+      <button
+        class="btn-add"
+        type="button"
+        (click)="addTask()"
+        [appTooltip]="'pages.today.addTaskTooltip' | t"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+        >
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
+        </svg>
+        {{ 'pages.today.addTask' | t }}
+      </button>
+    </div>
+  </app-page-header>
+
+  <div class="filters-bar">
+    <div class="status-filter" role="group" [attr.aria-label]="'pages.today.filters.aria' | t">
+      <button
+        type="button"
+        class="chip-link"
+        [class.active]="statusFilter() === 'all'"
+        [attr.aria-pressed]="statusFilter() === 'all'"
+        (click)="statusFilter.set('all')"
+      >
+        {{ 'pages.today.filters.all' | t: { count: boardTasks().length } }}
+      </button>
+      <button
+        type="button"
+        class="chip-link"
+        [class.active]="statusFilter() === 'open'"
+        [attr.aria-pressed]="statusFilter() === 'open'"
+        (click)="statusFilter.set('open')"
+      >
+        {{ 'pages.today.filters.open' | t: { count: openCount() } }}
+      </button>
+      <button
+        type="button"
+        class="chip-link"
+        [class.active]="statusFilter() === 'done'"
+        [attr.aria-pressed]="statusFilter() === 'done'"
+        (click)="statusFilter.set('done')"
+      >
+        {{ 'pages.today.filters.done' | t: { count: completedCount() } }}
+      </button>
+    </div>
+    <div class="search-box">
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </svg>
+      <input
+        type="text"
+        [placeholder]="'pages.today.filters.searchPlaceholder' | t"
+        [value]="searchQuery()"
+        (input)="onSearchInput($event)"
+      />
+      @if (searchQuery()) {
+        <button
+          class="clear-search"
+          type="button"
+          [attr.aria-label]="'pages.today.filters.clearSearch' | t"
+          (click)="clearSearch()"
+        >
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      }
+    </div>
+    @if (searchQuery()) {
+      <span class="search-count">{{
+        'pages.today.filters.searchCount'
+          | t: { shown: filteredBoardTasks().length, total: boardTasks().length }
+      }}</span>
+    }
+  </div>
+
+  @if (boardTasks().length === 0 && !searchQuery()) {
+    <div class="empty-state">
+      <svg
+        width="40"
+        height="40"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="rgba(139,92,246,0.3)"
+        stroke-width="1.5"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12,6 12,12 16,14" />
+      </svg>
+      <h3>{{ 'pages.today.empty.noTasksTitle' | t }}</h3>
+      <p>{{ 'pages.today.empty.noTasksBody' | t }}</p>
+      <button class="btn-add" type="button" (click)="addTask()">
+        {{ 'pages.today.empty.addTask' | t }}
+      </button>
+    </div>
+  } @else if (filteredBoardTasks().length === 0) {
+    <div class="empty-state">
+      <h3>
+        {{
+          (searchQuery()
+            ? 'pages.today.empty.noMatchTitle'
+            : 'pages.today.empty.nothingFilterTitle'
+          ) | t
+        }}
+      </h3>
+      <p>
+        {{
+          (searchQuery()
+            ? 'pages.today.empty.noMatchBody'
+            : statusFilter() === 'done'
+              ? 'pages.today.empty.nothingDoneBody'
+              : 'pages.today.empty.nothingOpenBody'
+          ) | t
+        }}
+      </p>
+      @if (searchQuery()) {
+        <button class="btn-add" type="button" (click)="clearSearch()">
+          {{ 'pages.today.empty.clearSearch' | t }}
+        </button>
+      } @else if (statusFilter() !== 'all') {
+        <button class="btn-add" type="button" (click)="statusFilter.set('all')">
+          {{ 'pages.today.empty.showAll' | t }}
+        </button>
+      }
+    </div>
+  } @else {
+    <app-task-board
+      [tasks]="filteredBoardTasks()"
+      [actions]="boardActions"
+      [showOrder]="true"
+      [highlightedTaskId]="focusedTaskId()"
+      [focusQuadrant]="taskService.focusQuadrant()"
+      [contextMenuEnabled]="true"
+      [emptyText]="'pages.today.empty.boardEmpty' | t"
+      (moved)="onMoved($event)"
+      (editRequested)="editTask($event)"
+      (focusRequested)="focusTask($event)"
+      (deleteRequested)="deleteTask($event)"
+      (quadrantRequested)="onQuadrantRequested($event)"
+    />
+  }
+</div>

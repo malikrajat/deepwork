@@ -9,6 +9,7 @@ import {
 } from '../../src/app/shared/components/task-board/task-board.view';
 import { Task } from '../../src/app/core/models/task.model';
 import { STATUS_CONFIG, STATUS_CYCLE } from '../../src/app/core/constants/theme.constants';
+import { readComponent } from './component-source.helper';
 
 /**
  * The board logic is pure so it can be tested without Angular's JIT compiler,
@@ -33,7 +34,10 @@ const makeTask = (overrides: Partial<Task> = {}): Task => ({
   ...overrides,
 });
 
-const sourceOf = (relative: string): string => readFileSync(resolve(__dirname, relative), 'utf8');
+const sourceOf = (relative: string): string =>
+  relative.endsWith('.component.ts')
+    ? readComponent(relative.replace(/^\.\.\/\.\.\//, ''))
+    : readFileSync(resolve(__dirname, relative), 'utf8');
 
 describe('boardColumns', () => {
   it('returns one column per status, in cycle order', () => {

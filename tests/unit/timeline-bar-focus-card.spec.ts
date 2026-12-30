@@ -1,11 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { signal } from '@angular/core';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { TimelineBarComponent } from '../../src/app/shared/components/timeline-bar/timeline-bar.component';
 import { TaskService } from '../../src/app/core/services/task.service';
 import { TimerService } from '../../src/app/core/services/timer.service';
+import { readComponent } from './component-source.helper';
 
 /**
  * What a focus session's card puts on screen.
@@ -23,10 +22,8 @@ import { TimerService } from '../../src/app/core/services/timer.service';
  * asserted against its source, as `desktop-prefs-panel.component.spec.ts` does.
  */
 
-const SOURCE = resolve(
-  __dirname,
-  '../../src/app/shared/components/timeline-bar/timeline-bar.component.ts',
-);
+const SOURCE = () =>
+  readComponent('src/app/shared/components/timeline-bar/timeline-bar.component.ts');
 
 /** The declarations inside one CSS rule, so a whole-file match cannot pass by accident. */
 function cssRule(src: string, selector: string): string {
@@ -35,7 +32,7 @@ function cssRule(src: string, selector: string): string {
 }
 
 describe('TimelineBarComponent focus cards', () => {
-  const src = readFileSync(SOURCE, 'utf8');
+  const src = SOURCE();
 
   describe('template contract', () => {
     it('puts the session times on the card, not only in the tooltip', () => {

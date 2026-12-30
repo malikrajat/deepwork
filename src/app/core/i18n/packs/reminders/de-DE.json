@@ -1,0 +1,143 @@
+{
+  "pages": {
+    "reminders": {
+      "eyebrow": "Erinnerungen",
+      "title": "Erinnerungen",
+      "subtitle": "Sie bleiben stehen, bis Sie antworten",
+      "stats": {
+        "standingTitle": "Erinnerungen, deren Zeitpunkt erreicht ist",
+        "standingLabel": "stehen an",
+        "nextTitle": "Die nächste Erinnerung oder die nächste Nachfrage einer stehenden",
+        "nextLabel": "nächste",
+        "keptTitle": "Erinnerungen, die Sie erledigt haben",
+        "keptLabel": "erledigt"
+      },
+      "compose": {
+        "title": "Eine notieren",
+        "note": "Ein Satz genügt",
+        "titleLabel": "Was darf nicht verpasst werden?",
+        "titlePlaceholder": "Präsentation in Raum 4",
+        "contextLabel": "Kontext",
+        "optional": "optional",
+        "notePlaceholder": "Folien auf dem Desktop · 15 Minuten",
+        "dateLabel": "Datum",
+        "timeLabel": "Uhrzeit",
+        "quickAria": "Häufige Erinnerungszeiten",
+        "quick15": "In 15 Min.",
+        "quick30": "In 30 Min.",
+        "quick60": "In 1 Stunde",
+        "quickTonight": "Heute Abend · 20:00",
+        "quickTomorrow": "Morgen · 09:00",
+        "rhythmLegend": "Wie hartnäckig soll sie sein?",
+        "start": "Stehen lassen",
+        "example": "Beispiel verwenden",
+        "examplesAria": "Beispiel-Erinnerungen"
+      },
+      "errors": {
+        "nameRequired": "Geben Sie der Erinnerung einen Namen — ein Satz genügt.",
+        "dateRequired": "Wählen Sie ein echtes Datum und eine Uhrzeit, ab der sie fragt."
+      },
+      "preview": {
+        "invalid": "Datum und Uhrzeit wählen — dann steht fest, wann sie zu fragen beginnt.",
+        "past": "Dieser Zeitpunkt ist bereits vorbei ({when}) — sie steht ab dem Hinzufügen sofort an.",
+        "future": "Fragt ab {when} · {gap}."
+      },
+      "rhythms": {
+        "gentle": {
+          "label": "Sanft",
+          "hint": "Eine halbe Stunde zwischen Erinnerungen. Für Dinge, die warten können."
+        },
+        "steady": {
+          "label": "Gleichmäßig",
+          "hint": "Zehn Minuten zwischen Erinnerungen. Für einen gewöhnlichen Termin."
+        },
+        "insistent": {
+          "label": "Hartnäckig",
+          "hint": "Drei Minuten zwischen Erinnerungen. Für eine Präsentation, einen Kurs oder eine Dosis."
+        }
+      },
+      "promise": {
+        "title": "Wir behalten es, damit Sie loslassen können",
+        "lead": "Eine Präsentation, ein Kurs, eine Dosis, ein Zug — genau die Momente, in denen Sie nicht ans Telefon können, geben Erinnerungen sonst auf. Diese nicht.",
+        "repeatTitle": "Sie wiederholt sich und steigert sich dann.",
+        "repeatBody": "Ein kurzer erster Anstoß, dann längere Abstände — drei, fünf, zehn, zwanzig Minuten — im gewählten Rhythmus.",
+        "surviveTitle": "Sie übersteht einen zugeklappten Laptop.",
+        "surviveBody": "Die Erinnerung wird gespeichert, nicht in einem Timer geplant. Öffnen Sie die App nach dem Mittagessen, wartet die Morgen-Erinnerung noch mit ihrer ursprünglichen Zeit.",
+        "stageTitle": "Sie drängt sich nie in den Vordergrund.",
+        "stageBody": "Kein Fenster springt nach vorn. Die Frage wartet in der Desktop-Benachrichtigung und in der App, damit eine Präsentation nicht durch eine Erinnerung dazu unterbrochen wird.",
+        "endTitle": "Sie endet weiterhin durch Sie.",
+        "endDone": "Erledigt",
+        "endBody": "hält das Versprechen.",
+        "endStop": "Stopp",
+        "endTail": "beendet sie ehrlich. Nichts entscheidet für Sie, dass Sie es wohl gesehen haben.",
+        "foot": "Ihre Gesundheit und Ihre Versprechen teilen sich einen Tag. Wir tragen die Sorge, damit Sie die nächsten Minuten dem widmen können, was vor Ihnen liegt."
+      },
+      "empty": {
+        "title": "Nichts steht an",
+        "body": "Notieren Sie die eine Sache, die Sie nicht vergessen dürfen. Wenn ihr Moment kommt, fragt sie weiter — auf dem Desktop, in der App und nach einem Neustart — bis Sie antworten."
+      },
+      "sections": {
+        "standing": "Steht jetzt an",
+        "standingNote": "Antworten bringt die nächste nach vorn",
+        "coming": "Demnächst",
+        "finished": "Erledigt",
+        "clearFinished": "Erledigte löschen"
+      },
+      "actions": {
+        "done": "Erledigt",
+        "snooze": "Später",
+        "stop": "Stopp",
+        "remove": "Entfernen",
+        "removeAria": "{title} entfernen"
+      },
+      "row": {
+        "waiting": "Wartet auf ihre Runde",
+        "kept": "Gehalten",
+        "stopped": "Gestoppt",
+        "justNow": "gerade eben",
+        "due": "fällig {when}",
+        "asked": "{count, plural, one {# Mal gefragt} other {# Mal gefragt}}",
+        "since": "· seit {time}",
+        "askCount": "{count, plural, one {# Nachfrage} other {# Nachfragen}}",
+        "finishedDue": "{time} · fällig {when}"
+      },
+      "due": {
+        "today": "Heute · {time}",
+        "tomorrow": "Morgen · {time}",
+        "yesterday": "Gestern · {time}"
+      },
+      "countdown": {
+        "now": "jetzt",
+        "minutes": "in {count} Min.",
+        "hours": "in {hours} Std.",
+        "hoursMinutes": "in {hours} Std. {minutes} Min.",
+        "days": "in {days} T.",
+        "daysHours": "in {days} T. {hours} Std."
+      },
+      "reading": {
+        "standing": "{title} steht jetzt an — sie fragt seit {since}.",
+        "moreWaiting": "{count, plural, one {# weitere wartet dahinter.} other {# weitere warten dahinter.}}",
+        "next": "Nichts steht an. Als Nächstes: {title}, {when}.",
+        "kept": "Nichts steht an. {count, plural, one {# Versprechen bisher gehalten.} other {# Versprechen bisher gehalten.}}",
+        "empty": "Nichts steht an. Notieren Sie eines und wir halten es Ihnen vor Augen."
+      },
+      "examples": {
+        "presentation": {
+          "title": "Präsentation",
+          "note": "Raum 4 · Folien auf dem Desktop"
+        },
+        "walk": {
+          "title": "Spazierengehen",
+          "note": "Zehn Minuten weg vom Bildschirm"
+        },
+        "call": {
+          "title": "Zuhause anrufen"
+        },
+        "medicine": {
+          "title": "Medikament nehmen",
+          "note": "Mit Wasser"
+        }
+      }
+    }
+  }
+}

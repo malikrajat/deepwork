@@ -2,7 +2,7 @@
 
 **Feature**: 001-create-deepwork
 **Created**: 2026-05-25
-**Status**: Draft
+**Status**: Superseded ? historical initial plan; implementation evolved through specs 002?023.
 
 ## Technology Stack
 

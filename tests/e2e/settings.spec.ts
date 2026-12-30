@@ -22,6 +22,28 @@ test.describe('Settings', () => {
     }
   });
 
+  test('filter chips show one matching box, toggle back to all, and never scroll the page', async ({
+    page,
+  }) => {
+    const visibleGroups = page.locator('.setting-group:not(.filtered-out)');
+    const waterChip = page.locator('.chip-row .chip-link', { hasText: 'Water Reminder' });
+
+    await waterChip.click();
+    await expect(visibleGroups).toHaveCount(1);
+    await expect(visibleGroups.locator('.group-header')).toContainText('Water Reminder');
+    await expect(waterChip).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    // The selected chip is a toggle: pressing it again brings the wall back.
+    await waterChip.click();
+    await expect(visibleGroups).toHaveCount(14);
+    await expect(page.locator('.chip-row .chip-link', { hasText: 'All' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test('the water reminder group follows its own switch', async ({ page }) => {
     const waterGroup = page.locator('.setting-group').filter({
       has: page.locator('.group-header', { hasText: 'Water Reminder' }),

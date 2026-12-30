@@ -1,0 +1,67 @@
+@if (launch.visible()) {
+  <div class="dialog-backdrop" role="presentation" (click)="onBackdropClick($event)">
+    <div
+      class="dialog-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="launch-prompt-title"
+      aria-describedby="launch-prompt-subtitle"
+    >
+      <div class="dialog-icon" aria-hidden="true">
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        >
+          <path d="M12 3v9" />
+          <path d="M6.6 6.6a8 8 0 1 0 10.8 0" />
+        </svg>
+      </div>
+
+      <h2 id="launch-prompt-title" class="dialog-title gradient-text">{{ copy.heading }}</h2>
+      <p id="launch-prompt-subtitle" class="dialog-subtitle">{{ copy.subtitle }}</p>
+
+      <ul class="benefits">
+        @for (benefit of copy.benefits; track benefit) {
+          <li>
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              aria-hidden="true"
+            >
+              <polyline points="20,6 9,17 4,12" />
+            </svg>
+            <span>{{ benefit }}</span>
+          </li>
+        }
+      </ul>
+
+      @if (launch.error(); as message) {
+        <p class="dialog-error" role="alert">{{ message }}</p>
+      }
+
+      <div class="dialog-actions">
+        <button type="button" class="btn-ghost" [disabled]="busy()" (click)="decline()">
+          {{ copy.decline }}
+        </button>
+        <button type="button" class="btn-primary" [disabled]="busy()" (click)="accept()">
+          {{ copy.accept }}
+        </button>
+      </div>
+
+      <div class="dialog-foot">
+        <p class="dialog-footnote">{{ copy.footnote }}</p>
+        <button type="button" class="link-button" [disabled]="busy()" (click)="neverRemind()">
+          {{ copy.never }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

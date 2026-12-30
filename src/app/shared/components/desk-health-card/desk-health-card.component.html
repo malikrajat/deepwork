@@ -1,0 +1,53 @@
+<section class="desk-card" aria-label="Desk health reminders">
+  <div class="desk-head">
+    <div>
+      <span class="eyebrow">Desk health</span>
+      <h2>Stand, walk and hydrate — one click each</h2>
+    </div>
+    <a class="desk-link" routerLink="/settings">Reminder settings</a>
+  </div>
+
+  <p class="desk-why">{{ why }}</p>
+
+  <div class="desk-rows">
+    <div class="desk-row">
+      <div class="desk-copy">
+        <span class="desk-label">Water</span>
+        <span class="desk-status">{{ water.status() }}</span>
+      </div>
+      <button
+        type="button"
+        class="switch"
+        role="switch"
+        [attr.aria-checked]="water.enabled()"
+        [class.on]="water.enabled()"
+        [attr.aria-label]="water.enabled() ? 'Turn water reminders off' : 'Turn water reminders on'"
+        (click)="toggleWater()"
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+
+    <div class="desk-row">
+      <div class="desk-copy">
+        <span class="desk-label">Stand &amp; walk</span>
+        <span class="desk-status">{{ movement.status() }}</span>
+      </div>
+      <button
+        type="button"
+        class="switch"
+        role="switch"
+        [attr.aria-checked]="movement.enabled()"
+        [class.on]="movement.enabled()"
+        [attr.aria-label]="
+          movement.enabled()
+            ? 'Turn stand and walk reminders off'
+            : 'Turn stand and walk reminders on'
+        "
+        (click)="toggleMovement()"
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+  </div>
+</section>

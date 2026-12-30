@@ -1,36 +1,39 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { NotificationService, type ToastAction } from './notification.service';
+import { VoiceService } from './voice.service';
+import { SoftwareGcService } from './software-gc.service';
+import { VoiceBridgeService } from './voice-bridge.service';
+import { VoiceCaptureService } from './voice-capture.service';
 import { normalizeDictation } from '../utils/dictation.util';
+import { DEFAULT_VOICE_SAMPLE_RATE } from '../utils/voice-dsp.util';
+import { buildVocabularyBiasPrompt } from '../utils/voice-vocabulary.util';
+import { tActive } from '../i18n/i18n-state';
+import '../i18n/packs/shared';
+import {
+  VOICE_LANGUAGE_CODES,
+  type NativeVoiceEvent,
+  type NativeVoiceTranscriptResult,
+  type VoiceLanguageCode,
+  type VoicePipelineResult,
+  type VoiceQuantization,
+} from '../models/voice.model';
 
 /**
- * Browser-only voice typing.
+ * Shared dictation session service.
  *
- * The feature is deliberately absent from the packaged desktop app. The desktop
- * build is a Tauri webview, and every native code path that used to exist for
- * speech has been removed from the repository; what is left here is the Web
- * Speech API a real browser exposes. {@link available} is therefore the gate the
- * UI reads, and it is false in Tauri even when the webview happens to expose the
- * API, so a native user never sees a microphone they cannot use.
- *
- * The service owns the session, not the field. It raises small final chunks —
- * one per phrase the recognizer finished — and whoever has a microphone on
- * screen decides where that phrase belongs. The chunk carries an id because
- * Angular effects may run more than once for the same signal value; a consumer
- * that remembers the last id inserts each phrase exactly once.
- *
- * Permission is asked for explicitly with `getUserMedia` before the recognizer
- * starts. That is what lets a refusal become a real message instead of a silent
- * wait: the browser reports `NotAllowedError`, the service keeps the permission
- * state, shows a card that names the site-settings fix, and leaves the mic
- * button in place for when the user comes back. Once a browser has a denial, it
- * will not ask again, so "press the mic again" is only useful after the setting
- * has been changed — the card says that too.
+ * Browser: the Web Speech API is the recognizer (field microphones only; no
+ * local model is loaded). Desktop (Tauri): local microphone capture feeds the
+ * JS DSP/ring buffer, mirrors frames into the Rust DSP/ring buffer through
+ * `voice_audio_chunk`, streams periodic partial previews through the Rust
+ * Whisper.cpp bridge while speaking, and finalises each phrase on VAD end.
+ * Both paths raise numbered final chunks for the active field to insert.
  */
 
 export type SpeechPermission = 'unknown' | 'granted' | 'denied' | 'unsupported';
 
 export type SpeechFailureCode =
   | 'unsupported'
+  | 'model-missing'
   | 'permission-denied'
   | 'no-microphone'
   | 'microphone-busy'
@@ -47,6 +50,8 @@ export interface SpeechFailure {
   message: string;
   /** True when the browser's site settings are the way back. */
   permissionBlocked?: boolean;
+  /** Optional in-app route that explains how to fix the problem. */
+  remedyRoute?: string;
 }
 
 /** A finished phrase from the recognizer, numbered so consumers apply it once. */
@@ -139,21 +144,23 @@ function recognitionConstructor(): SpeechRecognitionConstructor | null {
   return scope.SpeechRecognition ?? scope.webkitSpeechRecognition ?? null;
 }
 
+function failureText(key: string, params: Record<string, string | number> = {}): string {
+  return tActive(`components.speech.errors.${key}`, params);
+}
+
 function unsupportedFailure(): SpeechFailure {
   return {
     code: 'unsupported',
-    title: 'Voice typing is not available here',
-    message:
-      'This browser does not provide a speech engine, so the microphone cannot turn words into text. Chrome, Edge and Safari do; Firefox and some private browsing modes do not. Typing works as always.',
+    title: failureText('unsupported.title'),
+    message: failureText('unsupported.message'),
   };
 }
 
 function permissionDeniedFailure(): SpeechFailure {
   return {
     code: 'permission-denied',
-    title: 'Microphone permission is blocked',
-    message:
-      'Microphone access is blocked, so voice typing will not work. If you declined the permission by mistake, open this site’s permissions (the padlock or site controls beside the address), set Microphone to Allow, then press the mic again. The browser will not ask a second time by itself.',
+    title: failureText('permissionDenied.title'),
+    message: failureText('permissionDenied.message'),
     permissionBlocked: true,
   };
 }
@@ -161,65 +168,59 @@ function permissionDeniedFailure(): SpeechFailure {
 function noMicrophoneFailure(): SpeechFailure {
   return {
     code: 'no-microphone',
-    title: 'No microphone found',
-    message:
-      'The browser could not open a microphone. Plug one in, choose an input device in your system settings, then press the mic again.',
+    title: failureText('noMicrophone.title'),
+    message: failureText('noMicrophone.message'),
   };
 }
 
 function microphoneBusyFailure(): SpeechFailure {
   return {
     code: 'microphone-busy',
-    title: 'The microphone is busy',
-    message:
-      'Another app or tab is using the microphone. Close it, or choose a different input device, then press the mic again.',
+    title: failureText('microphoneBusy.title'),
+    message: failureText('microphoneBusy.message'),
   };
 }
 
 function noSpeechFailure(): SpeechFailure {
   return {
     code: 'no-speech',
-    title: 'Nothing was heard',
-    message:
-      'The microphone opened, but no words were recognised. Check that the right microphone is selected, then press the mic and speak a little closer.',
+    title: failureText('noSpeech.title'),
+    message: failureText('noSpeech.message'),
   };
 }
 
 function networkFailure(): SpeechFailure {
   return {
     code: 'network',
-    title: 'The speech service could not be reached',
-    message:
-      'Your browser’s speech recognition service needs a connection on this browser. Check your connection, or keep typing — what you already wrote is safe.',
+    title: failureText('network.title'),
+    message: failureText('network.message'),
   };
 }
 
 function languageFailure(): SpeechFailure {
   return {
     code: 'language-not-supported',
-    title: 'This language is not supported',
-    message:
-      'The browser could not recognise the language it was asked to use. Change the browser’s language or type instead.',
+    title: failureText('languageUnsupported.title'),
+    message: failureText('languageUnsupported.message'),
   };
 }
 
 function serviceNotAllowedFailure(): SpeechFailure {
   return {
     code: 'service-not-allowed',
-    title: 'Voice typing was refused',
-    message:
-      'The browser’s speech service refused this session. Check that this site is allowed to use the microphone, then press the mic again. If it still refuses, Chrome or Edge may have the service available where this browser does not.',
+    title: failureText('serviceNotAllowed.title'),
+    message: failureText('serviceNotAllowed.message'),
     permissionBlocked: true,
   };
 }
 
 function unknownFailure(detail: string): SpeechFailure {
   const detailText = (detail ?? '').trim();
-  const suffix = detailText ? ` The browser said: ${detailText}` : '';
+  const suffix = detailText ? failureText('unknown.browserSaid', { detail: detailText }) : '';
   return {
     code: 'unknown',
-    title: 'Voice typing stopped',
-    message: `The recognizer ended before it could finish. Press the mic to try again.${suffix}`,
+    title: failureText('unknown.title'),
+    message: `${failureText('unknown.message')}${suffix}`,
   };
 }
 
@@ -244,6 +245,52 @@ function engineFailure(code: string, detail: string, permission: SpeechPermissio
   }
 }
 
+/**
+ * The desktop engine has no local model pack yet. There is deliberately no
+ * cloud fallback: the message names the local folder setup instead.
+ */
+function modelMissingFailure(reason: string | null, installSteps: string[] = []): SpeechFailure {
+  const steps = installSteps.length > 0 ? ` ${installSteps.join(' ')}` : '';
+  return {
+    code: 'model-missing',
+    title: failureText('modelMissing.title'),
+    message: `${reason ?? failureText('modelMissing.fallbackReason')}${steps} ${failureText('modelMissing.tail')}`,
+    remedyRoute: '/voice',
+  };
+}
+
+/** Microphone failures for the native offline capture path. */
+function nativeCaptureFailure(error: unknown): SpeechFailure {
+  const name = (error as { name?: string } | null)?.name ?? '';
+  const detail = (error as { message?: string } | null)?.message ?? '';
+  switch (name) {
+    case 'NotAllowedError':
+    case 'PermissionDeniedError':
+    case 'SecurityError':
+      return {
+        ...permissionDeniedFailure(),
+        title: failureText('nativePermissionDenied.title'),
+        message: failureText('nativePermissionDenied.message'),
+      };
+    case 'NotFoundError':
+    case 'DevicesNotFoundError':
+    case 'OverconstrainedError':
+      return noMicrophoneFailure();
+    case 'NotReadableError':
+    case 'TrackStartError':
+    case 'AbortError':
+      return microphoneBusyFailure();
+    case 'NotSupportedError':
+      return {
+        code: 'unsupported',
+        title: failureText('nativeUnsupported.title'),
+        message: detail || failureText('nativeUnsupported.message'),
+      };
+    default:
+      return unknownFailure(detail || name);
+  }
+}
+
 /** Maps a `getUserMedia`/`start()` DOMException into the same vocabulary. */
 function microphoneFailure(error: unknown): SpeechFailure {
   const name = (error as { name?: string } | null)?.name ?? '';
@@ -254,8 +301,7 @@ function microphoneFailure(error: unknown): SpeechFailure {
     case 'SecurityError':
       return {
         ...permissionDeniedFailure(),
-        message:
-          'The browser blocked the microphone on this page. Voice typing needs microphone permission and a secure page (HTTPS or localhost). Allow the microphone in this site’s settings, then press the mic again.',
+        message: failureText('browserBlocked.message'),
       };
     case 'NotFoundError':
     case 'DevicesNotFoundError':
@@ -272,9 +318,17 @@ function microphoneFailure(error: unknown): SpeechFailure {
   }
 }
 
+const NATIVE_PARTIAL_INTERVAL_MS = 700;
+const NATIVE_RUST_CHUNK_SAMPLES = 4096;
+
 @Injectable({ providedIn: 'root' })
-export class SpeechService {
+export class SpeechService implements OnDestroy {
   private readonly notifications = inject(NotificationService);
+  private readonly voice = inject(VoiceService);
+  private readonly voiceBridge = inject(VoiceBridgeService);
+  private readonly capture = inject(VoiceCaptureService);
+  private readonly gc = inject(SoftwareGcService, { optional: true });
+  private readonly gcScope = this.gc?.createScope('speech') ?? null;
 
   /** True in a real browser tab; false inside the Tauri desktop app. */
   get isBrowser(): boolean {
@@ -284,12 +338,13 @@ export class SpeechService {
   /**
    * Whether the mic should exist at all.
    *
-   * A getter rather than a field so a test can install a fake recognizer after
-   * the module has loaded — and so the Tauri answer is read from the environment
-   * at the moment it is asked, not frozen at import time.
+   * Browser: the Web Speech API constructor must exist. Desktop: the offline
+   * voice pipeline is always offered, and a missing local model pack is
+   * explained when the mic is pressed rather than silently hiding the feature.
    */
   get available(): boolean {
-    return this.isBrowser && recognitionConstructor() !== null;
+    if (this.isBrowser) return recognitionConstructor() !== null;
+    return this.voice.preferences().enabled;
   }
 
   readonly listening = signal(false);
@@ -300,21 +355,100 @@ export class SpeechService {
   readonly transcript = signal('');
   readonly finalChunk = signal<SpeechChunk | null>(null);
   readonly error = signal<SpeechFailure | null>(null);
+  /** Which engine is driving the current/last session. */
+  readonly mode = signal<'browser' | 'native' | null>(null);
+  engineLabel(): string {
+    if (this.mode() === 'native') {
+      const runtime = this.voice.runtime();
+      return tActive('components.speech.engine.offline', {
+        engine: runtime.engineName,
+        quantization: runtime.quantization.toUpperCase(),
+      });
+    }
+    return this.mode() === 'browser'
+      ? tActive('components.speech.engine.browser')
+      : tActive('components.speech.engine.ready');
+  }
 
   private recognition: SpeechRecognitionLike | null = null;
   private restartTimer: ReturnType<typeof setTimeout> | null = null;
   private restartCount = 0;
   private shouldListen = false;
   private activeLanguage = 'en-US';
+  private activeVoiceLanguage: VoiceLanguageCode = 'en';
   private chunkCounter = 0;
   private epoch = 0;
+  private nativeActive = false;
+  private unlisten: (() => void) | null = null;
+  private utteranceInFlight = false;
+  private pendingStopAfterUtterance = false;
+  private nativeSpeechDetected = false;
+  private nativeChunkBuffer: number[] = [];
+  private partialInFlight = false;
+  private partialSeq = 0;
+  private lastPartialAt = 0;
+  private permissionStatus: PermissionStatus | null = null;
+  private permissionListener: (() => void) | null = null;
+  private resourcesReleased = false;
 
   constructor() {
+    this.gcScope?.add(() => this.releaseResources(), 'speech resources');
     if (!this.isBrowser) {
-      this.permission.set('unsupported');
+      // Offline desktop engine: microphone permission is requested by the
+      // system/WebView when local capture starts, not through the browser
+      // Permissions API.
       return;
     }
     void this.readPermission();
+  }
+
+  ngOnDestroy(): void {
+    this.gcScope?.dispose();
+    this.releaseResources();
+  }
+
+  /**
+   * Deterministic disposal for the unmanaged resources this service owns:
+   * the recognizer, media stream, audio graph, permission listener, native
+   * event subscription, restart timer and Rust capture session. A second call
+   * is a no-op, so the software-GC scope and Angular's destroy hook cannot
+   * release anything twice.
+   */
+  private releaseResources(): void {
+    if (this.resourcesReleased) return;
+    this.resourcesReleased = true;
+    this.shouldListen = false;
+    this.clearRestart();
+    this.abortRecognition();
+    this.clearPermissionWatch();
+    const hadNative =
+      this.nativeActive ||
+      this.mode() === 'native' ||
+      this.utteranceInFlight ||
+      this.unlisten !== null;
+    this.nativeActive = false;
+    this.utteranceInFlight = false;
+    this.pendingStopAfterUtterance = false;
+    this.resetNativeStreaming();
+    this.detachNativeListener();
+    this.capture.stop();
+    if (hadNative) void this.voiceBridge.stop().catch(() => undefined);
+    this.starting.set(false);
+    this.listening.set(false);
+    this.owner.set(null);
+    this.interim.set('');
+  }
+
+  private clearPermissionWatch(): void {
+    if (this.permissionStatus && this.permissionListener) {
+      try {
+        this.permissionStatus.onchange = null;
+      } catch {
+        /* the browser has already dropped the status object */
+      }
+    }
+    this.permissionStatus = null;
+    this.permissionListener = null;
   }
 
   /**
@@ -330,10 +464,18 @@ export class SpeechService {
 
     this.clearRestart();
     this.abortRecognition();
+    // A new microphone takes over the one device: release any local native
+    // capture/session from the previous field before starting the new one.
+    if (this.nativeActive || this.mode() === 'native') {
+      this.capture.stop();
+      void this.voiceBridge.stop().catch(() => undefined);
+      this.detachNativeListener();
+      this.nativeActive = false;
+    }
     this.resetSession(resolvedOwner);
 
     if (!this.isBrowser) {
-      this.report(unsupportedFailure(), resolvedOwner);
+      await this.startNative(resolvedOwner, options, epoch);
       return;
     }
     if (!this.available) {
@@ -341,6 +483,8 @@ export class SpeechService {
       return;
     }
 
+    await this.voice.ensureLoaded();
+    if (epoch !== this.epoch) return;
     const permissionFailure = await this.ensureMicrophonePermission();
     // A second press, or a close, may have replaced this request while the
     // permission prompt was open. The newest request owns the microphone.
@@ -350,7 +494,10 @@ export class SpeechService {
       return;
     }
 
+    this.mode.set('browser');
     this.activeLanguage = options.lang?.trim() || this.preferredLanguage();
+    this.activeVoiceLanguage = this.toVoiceLanguage(this.activeLanguage);
+    this.voice.beginSession(this.activeVoiceLanguage);
     this.beginRecognition(resolvedOwner, this.activeLanguage, epoch);
   }
 
@@ -366,8 +513,27 @@ export class SpeechService {
   /** Ends the current session and forgets everything about it but the words. */
   stop(): void {
     this.shouldListen = false;
-    this.epoch++;
     this.clearRestart();
+    if (this.mode() === 'native' && this.nativeActive) {
+      this.capture.stop();
+      this.voice.clearInterim();
+      this.starting.set(false);
+      this.listening.set(false);
+      const epoch = this.epoch;
+      if (this.utteranceInFlight) {
+        this.pendingStopAfterUtterance = true;
+        return;
+      }
+      if (!this.nativeSpeechDetected) {
+        // Nothing but silence went into the ring buffer. Skipping the engine
+        // avoids Whisper inventing "[Music]" or a phantom sentence on a stop.
+        this.finishNativeSession();
+        return;
+      }
+      this.flushNativeUtterance(epoch, true);
+      return;
+    }
+    this.epoch++;
     this.abortRecognition();
     this.finishSession();
   }
@@ -380,11 +546,355 @@ export class SpeechService {
   /** Clears a message the user has already read. */
   clearError(): void {
     this.error.set(null);
+    this.voice.errorMessage.set(null);
   }
 
   /** Asks the browser for its microphone permission state without prompting. */
   async refreshPermission(): Promise<SpeechPermission> {
     return this.readPermission();
+  }
+
+  /** Re-reads the local offline runtime status (refreshes the voice studio card too). */
+  async refreshStatus(): Promise<void> {
+    if (!this.isBrowser) await this.voice.refreshNativeStatus();
+  }
+
+  private toVoiceLanguage(tag?: string): VoiceLanguageCode {
+    const code = (tag ?? '').trim().toLowerCase().split(/[-_]/)[0];
+    return VOICE_LANGUAGE_CODES.includes(code as VoiceLanguageCode)
+      ? (code as VoiceLanguageCode)
+      : this.voice.preferences().language;
+  }
+
+  private async startNative(
+    owner: string,
+    options: SpeechStartOptions,
+    epoch: number,
+  ): Promise<void> {
+    this.mode.set('native');
+    await this.voice.ensureLoaded();
+    if (epoch !== this.epoch) return;
+    const prefs = this.voice.preferences();
+    if (!prefs.enabled) {
+      this.report(
+        {
+          code: 'unsupported',
+          title: failureText('disabled.title'),
+          message: failureText('disabled.message'),
+          remedyRoute: '/voice',
+        },
+        owner,
+      );
+      return;
+    }
+
+    const status = await this.voice.refreshNativeStatus();
+    if (epoch !== this.epoch) return;
+    if (!status?.available) {
+      this.report(modelMissingFailure(status?.reason ?? null, status?.installSteps ?? []), owner);
+      return;
+    }
+
+    this.activeLanguage = options.lang?.trim() || prefs.language;
+    this.activeVoiceLanguage = this.toVoiceLanguage(this.activeLanguage);
+    try {
+      this.unlisten = await this.voiceBridge.listen((event) =>
+        this.handleNativeEvent(event, epoch),
+      );
+    } catch {
+      this.unlisten = null;
+    }
+    if (epoch !== this.epoch) {
+      this.detachNativeListener();
+      return;
+    }
+    try {
+      await this.voiceBridge.start({
+        owner,
+        language: this.activeVoiceLanguage,
+        sampleRate: DEFAULT_VOICE_SAMPLE_RATE,
+        cacheAudio: prefs.cacheAudioEnabled,
+        cacheTtlSecs: prefs.cacheRetentionMinutes * 60,
+      });
+    } catch (error) {
+      this.detachNativeListener();
+      this.report(unknownFailure(error instanceof Error ? error.message : String(error)), owner);
+      return;
+    }
+    if (epoch !== this.epoch) {
+      this.detachNativeListener();
+      void this.voiceBridge.stop().catch(() => undefined);
+      return;
+    }
+
+    this.nativeActive = true;
+    this.shouldListen = true;
+    this.utteranceInFlight = false;
+    this.pendingStopAfterUtterance = false;
+    this.nativeSpeechDetected = false;
+    this.voice.beginSession(this.activeVoiceLanguage);
+    try {
+      await this.capture.start({
+        echoCancellation: prefs.echoCancellation,
+        noiseSuppression: prefs.noiseSuppression,
+        deviceId: prefs.microphoneId === 'auto' ? undefined : prefs.microphoneId,
+        targetSampleRate: DEFAULT_VOICE_SAMPLE_RATE,
+        onFrame: (samples, rate) => this.handleCapturedFrame(samples, rate, epoch),
+      });
+    } catch (error) {
+      this.nativeActive = false;
+      this.shouldListen = false;
+      this.detachNativeListener();
+      void this.voiceBridge.stop().catch(() => undefined);
+      this.report(nativeCaptureFailure(error), owner);
+      return;
+    }
+    if (epoch !== this.epoch) {
+      this.capture.stop();
+      this.nativeActive = false;
+      this.detachNativeListener();
+      void this.voiceBridge.stop().catch(() => undefined);
+      return;
+    }
+    this.permission.set('granted');
+    this.starting.set(false);
+    this.listening.set(true);
+    this.voice.setSessionState('listening');
+    this.voice.haptic('start');
+  }
+
+  private handleCapturedFrame(samples: Float32Array, sampleRate: number, epoch: number): void {
+    if (epoch !== this.epoch || !this.shouldListen) return;
+    const report = this.voice.feedAudio(samples, sampleRate);
+    this.queueNativeChunk(samples, sampleRate);
+    if (report.speechDetected || report.vadActive) this.nativeSpeechDetected = true;
+    if (report.speechStart) {
+      this.lastPartialAt = Date.now();
+      this.voice.haptic('speech');
+    }
+    if (report.speechEnd) {
+      this.flushNativeChunkBuffer(sampleRate);
+      this.voice.clearInterim();
+      if (this.voice.preferences().cacheAudioEnabled) {
+        const pcm = this.voice.captureUtteranceBase64(10);
+        if (pcm) {
+          void this.voice.cacheAudioPayload(pcm, `utterance-${Date.now()}`).catch(() => undefined);
+        }
+      }
+      this.flushNativeUtterance(epoch, false);
+      return;
+    }
+    if (report.vadActive) this.maybeStartNativePartial(epoch);
+  }
+
+  /** Mirrors capture frames into Rust's DSP/ring buffer in small batches. */
+  private queueNativeChunk(samples: Float32Array, sampleRate: number): void {
+    if (typeof this.voiceBridge.audioChunk !== 'function') return;
+    for (const sample of samples) this.nativeChunkBuffer.push(sample);
+    if (this.nativeChunkBuffer.length < NATIVE_RUST_CHUNK_SAMPLES) return;
+    this.flushNativeChunkBuffer(sampleRate);
+  }
+
+  private flushNativeChunkBuffer(sampleRate: number): void {
+    if (typeof this.voiceBridge.audioChunk !== 'function' || this.nativeChunkBuffer.length === 0) {
+      return;
+    }
+    const chunk = this.nativeChunkBuffer;
+    this.nativeChunkBuffer = [];
+    void this.voiceBridge.audioChunk(chunk, sampleRate).catch(() => undefined);
+  }
+
+  /** Starts a throttled partial Whisper preview when streaming previews are on. */
+  private maybeStartNativePartial(epoch: number): void {
+    const prefs = this.voice.preferences();
+    if (!prefs.streamingPreview || !this.nativeActive || !this.shouldListen) return;
+    if (this.utteranceInFlight || this.partialInFlight) return;
+    const now = Date.now();
+    if (now - this.lastPartialAt < NATIVE_PARTIAL_INTERVAL_MS) return;
+    const pcmBase64 = this.voice.captureUtteranceBase64(10);
+    if (!pcmBase64) return;
+    const seq = ++this.partialSeq;
+    this.partialInFlight = true;
+    this.lastPartialAt = now;
+    const prompt = this.nativeVocabularyPrompt();
+    void this.voiceBridge
+      .transcribe({
+        pcmBase64,
+        sampleRate: DEFAULT_VOICE_SAMPLE_RATE,
+        language: this.activeVoiceLanguage,
+        partial: true,
+        ...(prompt ? { prompt } : {}),
+      })
+      .then((result) => {
+        if (
+          seq !== this.partialSeq ||
+          epoch !== this.epoch ||
+          !this.nativeActive ||
+          !this.shouldListen ||
+          this.utteranceInFlight
+        ) {
+          return;
+        }
+        const text = normalizeDictation(result.text);
+        if (!text) return;
+        this.interim.set(text);
+        this.voice.setInterim(text);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (seq === this.partialSeq) this.partialInFlight = false;
+      });
+  }
+
+  private nativeVocabularyPrompt(): string | undefined {
+    if (!this.voice.preferences().customVocabularyEnabled) return undefined;
+    const prompt = buildVocabularyBiasPrompt(this.voice.vocabulary());
+    return prompt || undefined;
+  }
+
+  private resetNativeStreaming(): void {
+    this.nativeChunkBuffer = [];
+    this.partialInFlight = false;
+    this.partialSeq++;
+    this.lastPartialAt = 0;
+  }
+
+  private flushNativeUtterance(epoch: number, fromStop: boolean): void {
+    if (this.utteranceInFlight) {
+      if (fromStop) this.pendingStopAfterUtterance = true;
+      return;
+    }
+    const pcmBase64 = this.voice.takeUtteranceBase64(10);
+    this.nativeSpeechDetected = false;
+    if (!pcmBase64) {
+      if (fromStop) this.finishNativeSession();
+      return;
+    }
+    this.utteranceInFlight = true;
+    this.partialSeq++;
+    this.partialInFlight = false;
+    this.lastPartialAt = 0;
+    this.voice.clearInterim();
+    this.voice.setSessionState('processing');
+    const started = Date.now();
+    const prompt = this.nativeVocabularyPrompt();
+    void this.voiceBridge
+      .transcribe({
+        pcmBase64,
+        sampleRate: DEFAULT_VOICE_SAMPLE_RATE,
+        language: this.activeVoiceLanguage,
+        partial: false,
+        ...(prompt ? { prompt } : {}),
+      })
+      .then((result) => {
+        this.utteranceInFlight = false;
+        if (epoch !== this.epoch) return;
+        this.handleNativeFinal(result, Date.now() - started);
+        if (fromStop || this.pendingStopAfterUtterance) {
+          this.pendingStopAfterUtterance = false;
+          this.finishNativeSession();
+        } else if (this.nativeActive && this.shouldListen && epoch === this.epoch) {
+          this.voice.setSessionState('listening');
+        }
+      })
+      .catch((error: unknown) => {
+        this.utteranceInFlight = false;
+        if (epoch !== this.epoch) return;
+        const message =
+          (error instanceof Error ? error.message : String(error)) ||
+          failureText('localStopped.fallbackMessage');
+        const title = failureText('localStopped.title');
+        this.voice.failSession(message);
+        this.error.set({
+          code: 'unknown',
+          title,
+          message,
+          remedyRoute: '/voice',
+        });
+        this.notifications.showToastMessage(title, message, 'work');
+        // Keep the Error state visible in the overlay until the user stops or
+        // speaks again; do not silently flip back to Listening after a failure.
+        if (fromStop) this.finishNativeSession();
+      });
+  }
+
+  private handleNativeFinal(result: NativeVoiceTranscriptResult, fallbackLatencyMs: number): void {
+    const raw = normalizeDictation(result.text);
+    if (!raw) {
+      this.voice.clearInterim();
+      return;
+    }
+    const processed = this.voice.processFinalText(raw, {
+      owner: this.owner() ?? 'voice-typing',
+      latencyMs: result.latencyMs || fallbackLatencyMs,
+      engine: 'whisper-cpp',
+      model: result.model,
+      quantization: this.voice.runtime().quantization as VoiceQuantization,
+    });
+    this.applyPipelineResult(processed, this.owner() ?? 'voice-typing');
+  }
+
+  private handleNativeEvent(event: NativeVoiceEvent, epoch: number): void {
+    if (epoch !== this.epoch) return;
+    switch (event.kind) {
+      case 'speechStart':
+        this.nativeSpeechDetected = true;
+        break;
+      case 'speechEnd':
+      case 'state':
+        break;
+    }
+  }
+
+  private applyPipelineResult(result: VoicePipelineResult, owner: string): void {
+    this.transcript.update((current) => (current ? `${current} ${result.text}` : result.text));
+    this.interim.set('');
+    this.voice.clearInterim();
+    this.activeVoiceLanguage = this.voice.activeLanguage();
+    if (result.intent.kind === 'stop') {
+      this.stop();
+      return;
+    }
+    if (result.intent.kind !== 'dictate') {
+      void this.voice.executeIntent(result.intent).then(() => {
+        this.activeVoiceLanguage = this.voice.activeLanguage();
+      });
+      return;
+    }
+    this.finalChunk.set({ id: ++this.chunkCounter, text: result.text, owner });
+  }
+
+  private detachNativeListener(): void {
+    const unlisten = this.unlisten;
+    this.unlisten = null;
+    if (!unlisten) return;
+    try {
+      unlisten();
+    } catch {
+      /* already detached */
+    }
+  }
+
+  private finishNativeSession(): void {
+    const hadError = this.voice.sessionState() === 'error';
+    this.nativeActive = false;
+    this.shouldListen = false;
+    this.nativeSpeechDetected = false;
+    this.pendingStopAfterUtterance = false;
+    this.utteranceInFlight = false;
+    this.resetNativeStreaming();
+    this.detachNativeListener();
+    this.capture.stop();
+    void this.voiceBridge.stop().catch(() => undefined);
+    this.epoch++;
+    this.starting.set(false);
+    this.listening.set(false);
+    this.owner.set(null);
+    this.interim.set('');
+    this.voice.clearInterim();
+    if (!hadError && this.voice.sessionState() !== 'error') {
+      this.voice.setSessionState(this.voice.transcript() ? 'completed' : 'idle');
+    }
   }
 
   private resetSession(owner: string): void {
@@ -397,6 +907,12 @@ export class SpeechService {
     this.error.set(null);
     this.restartCount = 0;
     this.shouldListen = false;
+    this.nativeActive = false;
+    this.nativeSpeechDetected = false;
+    this.utteranceInFlight = false;
+    this.pendingStopAfterUtterance = false;
+    this.resetNativeStreaming();
+    this.mode.set(null);
   }
 
   private beginRecognition(owner: string, language: string, epoch: number): void {
@@ -426,6 +942,7 @@ export class SpeechService {
       if (epoch !== this.epoch) return;
       this.starting.set(false);
       this.listening.set(true);
+      if (this.voice.sessionState() !== 'processing') this.voice.setSessionState('listening');
     };
     recognition.onresult = (event) => {
       if (epoch !== this.epoch) return;
@@ -444,6 +961,7 @@ export class SpeechService {
       recognition.start();
       this.starting.set(false);
       this.listening.set(true);
+      if (this.voice.sessionState() !== 'processing') this.voice.setSessionState('listening');
     } catch (error) {
       this.recognition = null;
       this.shouldListen = false;
@@ -466,13 +984,24 @@ export class SpeechService {
       if (result.isFinal) {
         const phrase = normalizeDictation(text);
         if (!phrase) continue;
-        this.transcript.update((current) => (current ? `${current} ${phrase}` : phrase));
-        this.finalChunk.set({ id: ++this.chunkCounter, text: phrase, owner });
+        const processed = this.voice.processFinalText(phrase, {
+          owner,
+          latencyMs: 0,
+          engine: 'browser',
+          model: 'web-speech',
+        });
+        this.applyPipelineResult(processed, owner);
       } else {
         interim += ` ${text}`;
       }
     }
-    this.interim.set(normalizeDictation(interim));
+    const pending = normalizeDictation(interim);
+    this.interim.set(pending);
+    if (pending) this.voice.setInterim(pending);
+    else if (this.voice.interim()) this.voice.clearInterim();
+    if (this.listening() && this.voice.sessionState() === 'completed') {
+      this.voice.setSessionState('listening');
+    }
   }
 
   private handleError(event: SpeechRecognitionErrorEventLike, owner: string): void {
@@ -527,6 +1056,11 @@ export class SpeechService {
     this.listening.set(false);
     this.interim.set('');
     this.owner.set(null);
+    this.voice.clearInterim();
+    this.voice.resetPipeline();
+    if (this.voice.sessionState() !== 'error') {
+      this.voice.setSessionState(this.voice.transcript() ? 'completed' : 'idle');
+    }
   }
 
   private abortRecognition(): void {
@@ -568,7 +1102,12 @@ export class SpeechService {
       const status = await permissions.query({ name: 'microphone' });
       const state = this.toPermission(status.state);
       this.permission.set(state);
-      status.onchange = () => this.permission.set(this.toPermission(status.state));
+      if (this.permissionStatus !== status) {
+        this.clearPermissionWatch();
+        this.permissionStatus = status;
+        this.permissionListener = () => this.permission.set(this.toPermission(status.state));
+        status.onchange = this.permissionListener;
+      }
       return state;
     } catch {
       // Firefox, some embedded browsers and older Safari do not expose the
@@ -616,6 +1155,7 @@ export class SpeechService {
     this.owner.set(null);
     this.shouldListen = false;
     this.clearRestart();
+    this.voice.failSession(failure.message);
 
     this.notifications.showToastMessage(
       failure.title,
@@ -627,10 +1167,10 @@ export class SpeechService {
   }
 
   private retryActions(failure: SpeechFailure, owner: string): ToastAction[] {
-    if (failure.code === 'unsupported') return [];
+    if (failure.code === 'unsupported' || failure.code === 'model-missing') return [];
     return [
       {
-        label: 'Try again',
+        label: failureText('tryAgain'),
         primary: true,
         run: () => this.start(owner),
       },

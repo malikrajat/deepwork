@@ -1,0 +1,143 @@
+{
+  "pages": {
+    "reminders": {
+      "eyebrow": "Alerting",
+      "title": "Reminders",
+      "subtitle": "They stand until you answer them",
+      "stats": {
+        "standingTitle": "Reminders whose moment has arrived",
+        "standingLabel": "standing now",
+        "nextTitle": "The next reminder, or the next time a standing one asks again",
+        "nextLabel": "next",
+        "keptTitle": "Reminders you have finished",
+        "keptLabel": "kept"
+      },
+      "compose": {
+        "title": "Write one down",
+        "note": "One sentence is enough",
+        "titleLabel": "What should not be missed?",
+        "titlePlaceholder": "Presentation in Room 4",
+        "contextLabel": "Context",
+        "optional": "optional",
+        "notePlaceholder": "Slides on the desktop · 15 minutes",
+        "dateLabel": "Date",
+        "timeLabel": "Time",
+        "quickAria": "Common reminder times",
+        "quick15": "In 15 min",
+        "quick30": "In 30 min",
+        "quick60": "In 1 hour",
+        "quickTonight": "Tonight · 20:00",
+        "quickTomorrow": "Tomorrow · 09:00",
+        "rhythmLegend": "How hard should it insist?",
+        "start": "Start standing",
+        "example": "Use an example",
+        "examplesAria": "Example reminders"
+      },
+      "errors": {
+        "nameRequired": "Give the reminder a name — one sentence is enough.",
+        "dateRequired": "Pick a real date and time for it to start asking."
+      },
+      "preview": {
+        "invalid": "Pick a date and a time, and this is when it starts asking.",
+        "past": "That moment has already passed ({when}) — it will start standing as soon as you add it.",
+        "future": "Starts asking {when} · {gap}."
+      },
+      "rhythms": {
+        "gentle": {
+          "label": "Gentle",
+          "hint": "Half an hour between reminders. For things that can wait."
+        },
+        "steady": {
+          "label": "Steady",
+          "hint": "Ten minutes between reminders. For an ordinary appointment."
+        },
+        "insistent": {
+          "label": "Insistent",
+          "hint": "Three minutes between reminders. For a presentation, a class or a dose."
+        }
+      },
+      "promise": {
+        "title": "We keep it, so you can let go",
+        "lead": "A presentation, a class, a dose, a train — the moments you cannot answer your phone are exactly the ones a reminder usually gives up on. This one does not.",
+        "repeatTitle": "It repeats, then it escalates.",
+        "repeatBody": "A quick first nudge, then longer gaps — three, five, ten, twenty minutes — on the rhythm you chose.",
+        "surviveTitle": "It survives a closed laptop.",
+        "surviveBody": "The reminder is stored, not scheduled in a timer. Open the app after lunch and the morning's reminder is still waiting, with the time it was due.",
+        "stageTitle": "It never steals the stage.",
+        "stageBody": "No window jumps to the front. The question waits on the desktop notification and in the app, so a presentation is not interrupted by a reminder about it.",
+        "endTitle": "It is still yours to end.",
+        "endDone": "Done",
+        "endBody": "keeps the promise.",
+        "endStop": "Stop",
+        "endTail": "ends it honestly. Nothing decides on your behalf that you probably saw it.",
+        "foot": "Your health and your promises share one day. We hold the worry so you can give the next few minutes to the thing in front of you."
+      },
+      "empty": {
+        "title": "Nothing is standing",
+        "body": "Write down the one thing you cannot afford to forget. When its moment arrives it will keep asking — on the desktop, in the app, and after a restart — until you answer it."
+      },
+      "sections": {
+        "standing": "Standing now",
+        "standingNote": "Answering the first one brings the next forward",
+        "coming": "Coming up",
+        "finished": "Finished",
+        "clearFinished": "Clear finished"
+      },
+      "actions": {
+        "done": "Done",
+        "snooze": "Snooze",
+        "stop": "Stop",
+        "remove": "Remove",
+        "removeAria": "Remove {title}"
+      },
+      "row": {
+        "waiting": "Waiting its turn",
+        "kept": "Kept",
+        "stopped": "Stopped",
+        "justNow": "just now",
+        "due": "due {when}",
+        "asked": "{count, plural, one {asked # time} other {asked # times}}",
+        "since": "· since {time}",
+        "askCount": "{count, plural, one {# ask} other {# asks}}",
+        "finishedDue": "{time} · due {when}"
+      },
+      "due": {
+        "today": "Today · {time}",
+        "tomorrow": "Tomorrow · {time}",
+        "yesterday": "Yesterday · {time}"
+      },
+      "countdown": {
+        "now": "now",
+        "minutes": "in {count} min",
+        "hours": "in {hours} h",
+        "hoursMinutes": "in {hours} h {minutes} min",
+        "days": "in {days} d",
+        "daysHours": "in {days} d {hours} h"
+      },
+      "reading": {
+        "standing": "{title} is standing now — it has been asking since {since}.",
+        "moreWaiting": "{count, plural, one {# more is waiting behind it.} other {# more are waiting behind it.}}",
+        "next": "Nothing standing. Next is {title}, {when}.",
+        "kept": "Nothing standing. {count, plural, one {# promise kept so far.} other {# promises kept so far.}}",
+        "empty": "Nothing standing. Write one down and we will keep it in front of you."
+      },
+      "examples": {
+        "presentation": {
+          "title": "Presentation",
+          "note": "Room 4 · slides on the desktop"
+        },
+        "walk": {
+          "title": "Take a walk",
+          "note": "Ten minutes away from the screen"
+        },
+        "call": {
+          "title": "Call home"
+        },
+        "medicine": {
+          "title": "Take medicine",
+          "note": "With water"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "pages": {
+    "today": {
+      "eyebrow": "Plan the day",
+      "title": "Today",
+      "subtitle": "{date} · {open} open, {done} done",
+      "focusNext": "Focus next",
+      "focusNextTooltip": "Start the next piece of work in today's focus order",
+      "addTask": "Add task",
+      "addTaskTooltip": "Open the task form for today — the task lands on this board",
+      "doneCount": "{done}/{total} done",
+      "filters": {
+        "aria": "Filter today's tasks",
+        "all": "All {count}",
+        "open": "Open {count}",
+        "done": "Done {count}",
+        "searchPlaceholder": "Search today's tasks...",
+        "clearSearch": "Clear search",
+        "searchCount": "{shown} of {total}"
+      },
+      "empty": {
+        "noTasksTitle": "No tasks for today",
+        "noTasksBody": "Create a task with today's date or set a deadline for today",
+        "addTask": "Add a task for today",
+        "noMatchTitle": "No tasks match this search",
+        "noMatchBody": "Try a different word, or clear the search.",
+        "clearSearch": "Clear search",
+        "nothingFilterTitle": "Nothing in this filter",
+        "nothingDoneBody": "Nothing has been finished yet today.",
+        "nothingOpenBody": "Every task is finished — a good place to stop.",
+        "showAll": "Show all tasks",
+        "boardEmpty": "Nothing here today"
+      }
+    }
+  }
+}

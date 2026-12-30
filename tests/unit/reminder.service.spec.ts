@@ -414,5 +414,38 @@ describe('ReminderService', () => {
       await service.tick(at(9, 0));
       expect(vi.getTimerCount()).toBe(0);
     });
+
+    it('reloads an externally restored list and raises newly due reminders', async () => {
+      service.start();
+      service.stop();
+      localStorage.setItem(
+        'deepwork.standingReminders.v1',
+        JSON.stringify([
+          {
+            id: 'restored',
+            title: 'Restored reminder',
+            note: '',
+            dueAt: at(8, 0).toISOString(),
+            rhythm: 'steady',
+            status: 'scheduled',
+            createdAt: at(7, 0).toISOString(),
+            fireCount: 0,
+            lastRangAt: null,
+            snoozes: 0,
+            finishedAt: null,
+          },
+        ]),
+      );
+
+      service.reloadFromStorage(at(9, 0));
+      await service.tick(at(9, 0));
+
+      expect(service.reminders().map((item) => item.id)).toEqual(['restored']);
+      expect(service.active()?.title).toBe('Restored reminder');
+
+      localStorage.removeItem('deepwork.standingReminders.v1');
+      service.reloadFromStorage(at(9, 5));
+      expect(service.reminders()).toEqual([]);
+    });
   });
 });

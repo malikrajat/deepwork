@@ -1,0 +1,237 @@
+@if (title()) {
+  <div class="prefs-title">
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <path d="M8 20h8" />
+    </svg>
+    <span>{{ title() }}</span>
+  </div>
+}
+
+@if (prefs.isDesktopApp) {
+  <div class="prefs">
+    <div class="pref-row">
+      <span class="pref-label">
+        {{ i18n.t('components.desktopPrefs.startWithSystem') }}
+        <app-info-tip
+          [heading]="startHelp.heading"
+          [body]="startHelp.body"
+          [hint]="startHelp.hint"
+        />
+      </span>
+      <button
+        type="button"
+        class="switch"
+        role="switch"
+        [class.on]="prefs.startWithSystem()"
+        [attr.aria-checked]="prefs.startWithSystem()"
+        [attr.aria-label]="startHelp.heading"
+        [disabled]="disabled()"
+        (click)="toggleStartWithSystem()"
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+
+    <div class="pref-row">
+      <span class="pref-label">
+        {{ i18n.t('components.desktopPrefs.alwaysOnTop') }}
+        <app-info-tip
+          [heading]="onTopHelp.heading"
+          [body]="onTopHelp.body"
+          [hint]="onTopHelp.hint"
+        />
+      </span>
+      <button
+        type="button"
+        class="switch"
+        role="switch"
+        [class.on]="prefs.alwaysOnTop()"
+        [attr.aria-checked]="prefs.alwaysOnTop()"
+        [attr.aria-label]="onTopHelp.heading"
+        [disabled]="disabled() || !prefs.alwaysOnTopSupported()"
+        (click)="toggleAlwaysOnTop()"
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+
+    @if (!prefs.alwaysOnTopSupported()) {
+      <p class="pref-note">
+        {{ i18n.t('components.desktopPrefs.waylandNote', { env: 'WAYLAND_DISPLAY=' }) }}
+      </p>
+    }
+
+    <div class="pref-row">
+      <span class="pref-label">
+        {{ i18n.t('components.desktopPrefs.keepRunningTray') }}
+        <app-info-tip
+          [heading]="closeHelp.heading"
+          [body]="closeHelp.body"
+          [hint]="closeHelp.hint"
+        />
+      </span>
+      <button
+        type="button"
+        class="switch"
+        role="switch"
+        [class.on]="prefs.closeToTray()"
+        [attr.aria-checked]="prefs.closeToTray()"
+        [attr.aria-label]="closeHelp.heading"
+        [disabled]="disabled()"
+        (click)="toggleCloseToTray()"
+      >
+        <span class="knob"></span>
+      </button>
+    </div>
+
+    @if (prefs.pinSupported()) {
+      <div class="pref-row">
+        <span class="pref-label">
+          {{ i18n.t('components.desktopPrefs.pinToTaskbar') }}
+          <app-info-tip [heading]="pinHelp.heading" [body]="pinHelp.body" [hint]="pinHelp.hint" />
+        </span>
+        @if (prefs.pinned()) {
+          <span class="pref-state">{{ i18n.t('components.desktopPrefs.pinned') }}</span>
+        } @else {
+          <button
+            type="button"
+            class="pin-button"
+            [disabled]="disabled() || prefs.pinBusy()"
+            (click)="askToPin()"
+          >
+            @if (prefs.pinBusy()) {
+              {{ i18n.t('components.desktopPrefs.waiting') }}
+            } @else if (prefs.pinAllowed()) {
+              {{ i18n.t('components.desktopPrefs.pin') }}
+            } @else {
+              {{ i18n.t('components.desktopPrefs.showMe') }}
+            }
+          </button>
+        }
+      </div>
+    }
+
+    @if (prefs.error(); as message) {
+      <p class="pref-error" role="alert">{{ message }}</p>
+    }
+  </div>
+
+  <p class="pref-footnote">
+    <app-info-tip [heading]="miniHelp.heading" [body]="miniHelp.body" [hint]="miniHelp.hint" />
+    <span>{{ i18n.t('components.desktopPrefs.miniWidgetNote') }}</span>
+  </p>
+} @else if (install.isInstalled()) {
+  <!-- ===== Installed web app =====
+       The browser owns the login item and the window stack. What the app can
+       do is say where those settings are, and offer the one "on top" a web
+       page is allowed: a floating timer window, where the browser has the API
+       for it. -->
+  <div class="prefs">
+    <div class="pref-row">
+      <span class="pref-label">
+        {{
+          install.isMobile()
+            ? i18n.t('components.desktopPrefs.openFromHomeScreen')
+            : i18n.t('components.desktopPrefs.startWith', { target: computerWord() })
+        }}
+        <app-info-tip
+          [heading]="startHelp.heading"
+          [body]="startHelp.body"
+          [hint]="i18n.t('components.desktopPrefs.startHintWeb')"
+        />
+      </span>
+      <button type="button" class="pref-action" (click)="install.openDialog('startup')">
+        {{ i18n.t('components.desktopPrefs.how') }}
+      </button>
+    </div>
+    <p class="pref-note">
+      @if (install.isMobile()) {
+        {{ i18n.t('components.desktopPrefs.webStartupMobile') }}
+      } @else {
+        {{ i18n.t('components.desktopPrefs.webStartupDesktop', { os: install.osName }) }}
+      }
+    </p>
+
+    <div class="pref-row">
+      <span class="pref-label">
+        {{ i18n.t('components.desktopPrefs.alwaysOnTop') }}
+        <app-info-tip
+          [heading]="onTopHelp.heading"
+          [body]="onTopHelp.body"
+          [hint]="i18n.t('components.desktopPrefs.alwaysOnTopHintWeb')"
+        />
+      </span>
+      @if (install.canFloatOnTop) {
+        <button
+          type="button"
+          class="pref-action"
+          [class.on]="floating.isOpen()"
+          (click)="toggleFloat()"
+        >
+          {{
+            floating.isOpen()
+              ? i18n.t('components.desktopPrefs.closeFloatingTimer')
+              : i18n.t('components.desktopPrefs.floatTimer')
+          }}
+        </button>
+      } @else {
+        <span class="pref-unavailable">{{ i18n.t('components.desktopPrefs.notInBrowser') }}</span>
+      }
+    </div>
+    <p class="pref-note">
+      {{
+        install.canFloatOnTop
+          ? i18n.t('components.desktopPrefs.floatNote')
+          : i18n.t('components.desktopPrefs.cannotFloatNote')
+      }}
+    </p>
+  </div>
+
+  <p class="pref-footnote">
+    <app-info-tip [heading]="miniHelp.heading" [body]="miniHelp.body" [hint]="miniHelp.hint" />
+    <span>{{ i18n.t('components.desktopPrefs.browserControlsNote') }}</span>
+  </p>
+} @else {
+  <!-- ===== A tab =====
+       Nothing here can be honoured until the page is an installed app, so
+       the card is one question — install it — with the reason attached. -->
+  <div class="prefs">
+    <div class="pref-row">
+      <span class="pref-label">{{ i18n.t('components.desktopPrefs.installation') }}</span>
+      <button type="button" class="pref-action primary" (click)="install.openDialog('install')">
+        {{
+          install.canInstall()
+            ? i18n.t('components.desktopPrefs.installDeepWork')
+            : i18n.t('components.desktopPrefs.howToInstall')
+        }}
+      </button>
+    </div>
+  </div>
+  <p class="pref-note">{{ i18n.t('components.desktopPrefs.installNote') }}</p>
+  <ul class="pref-list">
+    <li>
+      <span class="pref-list-name">{{ i18n.t('components.desktopPrefs.listStartWith') }}</span>
+      {{ i18n.t('components.desktopPrefs.listAfterInstallation') }}
+    </li>
+    <li>
+      <span class="pref-list-name">{{ i18n.t('components.desktopPrefs.listAlwaysOnTop') }}</span>
+      {{ i18n.t('components.desktopPrefs.listAlwaysOnTopDetail') }}
+    </li>
+  </ul>
+  @if (install.isDismissed()) {
+    <p class="pref-footnote">
+      <button type="button" class="pref-link" (click)="install.showAgain()">
+        {{ i18n.t('components.desktopPrefs.showInstallPromptAgain') }}
+      </button>
+    </p>
+  }
+}

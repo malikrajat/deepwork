@@ -5,6 +5,7 @@ import { resolve } from 'path';
 import { signal } from '@angular/core';
 import { DesktopPrefsPanelComponent } from '../../src/app/shared/components/desktop-prefs-panel/desktop-prefs-panel.component';
 import { DesktopPrefsService } from '../../src/app/core/services/desktop-prefs.service';
+import { readComponent } from './component-source.helper';
 
 const makeMockPrefs = (
   options: {
@@ -35,10 +36,8 @@ const makeMockPrefs = (
   askToPin: vi.fn().mockResolvedValue(undefined),
 });
 
-const SOURCE = resolve(
-  __dirname,
-  '../../src/app/shared/components/desktop-prefs-panel/desktop-prefs-panel.component.ts',
-);
+const SOURCE = () =>
+  readComponent('src/app/shared/components/desktop-prefs-panel/desktop-prefs-panel.component.ts');
 
 /**
  * The panel is a thin view over DesktopPrefsService, which is where the real
@@ -127,7 +126,7 @@ describe('DesktopPrefsPanelComponent', () => {
   // cannot quietly drop the switches or the user education.
 
   it('renders all three preference switches bound to the service', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('role="switch"');
     expect((src.match(/role="switch"/g) ?? []).length).toBe(3);
     expect(src).toContain('prefs.startWithSystem()');
@@ -137,7 +136,7 @@ describe('DesktopPrefsPanelComponent', () => {
   });
 
   it('explains each switch and the mini widget', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     // Three branches — the desktop app, an installed web app and a plain tab —
     // each explain what they can and cannot do with their own tips, so this is
     // a floor rather than an exact count: the desktop branch alone carries one
@@ -149,13 +148,18 @@ describe('DesktopPrefsPanelComponent', () => {
     expect(src).toContain('onTopHelp');
     expect(src).toContain('closeHelp');
     expect(src).toContain('miniHelp');
-    expect(src).toContain('mini widget');
+    expect(src).toContain('components.desktopPrefs.miniWidgetNote');
+    const pack = readFileSync(
+      resolve(__dirname, '../../src/app/core/i18n/packs/shared/en-US.json'),
+      'utf8',
+    );
+    expect(pack).toContain('mini widget');
   });
 
   it('offers pinning only where the desktop can act on it', async () => {
     // Absent, not disabled: a Windows without the taskbar API has no useful
     // thing to say about pinning, so the row is not drawn at all.
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('@if (prefs.pinSupported())');
     expect(src).toContain('prefs.askToPin');
 
@@ -176,7 +180,7 @@ describe('DesktopPrefsPanelComponent', () => {
   });
 
   it('surfaces failures and the install fallback message', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('prefs.error()');
     expect(src).toContain('role="alert"');
     // Outside the desktop app the rows that cannot be honoured are answered by
@@ -189,9 +193,14 @@ describe('DesktopPrefsPanelComponent', () => {
     // Wayland: an app cannot raise itself, so the switch is disabled with the
     // reason and the way round it, rather than accepting a change that will not
     // happen.
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('!prefs.alwaysOnTopSupported()');
-    expect(src).toContain('Wayland');
+    expect(src).toContain('components.desktopPrefs.waylandNote');
     expect(src).toContain('WAYLAND_DISPLAY=');
+    const pack = readFileSync(
+      resolve(__dirname, '../../src/app/core/i18n/packs/shared/en-US.json'),
+      'utf8',
+    );
+    expect(pack).toContain('Wayland');
   });
 });

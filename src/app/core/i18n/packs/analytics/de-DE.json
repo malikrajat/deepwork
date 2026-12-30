@@ -1,0 +1,138 @@
+{
+  "pages": {
+    "analytics": {
+      "eyebrow": "Kennzahlen",
+      "title": "Analysen",
+      "subtitle": "Was Ihre Daten sagen — und was Sie daraus machen können",
+      "header": {
+        "focusAllTime": "{minutes} Min. insgesamt fokussiert",
+        "sessionsAllTime": "{count, plural, one {# Fokussitzung} other {# Fokussitzungen}}",
+        "offlineAi": "Offline-KI",
+        "offlineAiTooltip": "Offline auf diesem Rechner analysiert — nichts wird irgendwohin gesendet"
+      },
+      "nav": {
+        "aria": "Zu einer Auswertung springen",
+        "numbers": "Zahlen",
+        "readings": "Was sie bedeuten",
+        "consistency": "Beständigkeit",
+        "rhythm": "Rhythmus",
+        "flow": "Aufgabenfluss"
+      },
+      "numbersAria": "Wichtige Zahlen",
+      "kpis": {
+        "focus7": {
+          "label": "Fokus · letzte 7 Tage",
+          "hint": "Vorherige 7 Tage: {duration}"
+        },
+        "completed7": {
+          "label": "Erledigte Aufgaben · letzte 7 Tage",
+          "hint": "Insgesamt {count} erledigt"
+        },
+        "streak": {
+          "label": "Fokus-Serie",
+          "hint": "{count, plural, one {# aktiver Tag} other {# aktive Tage}} bisher"
+        },
+        "completion": {
+          "label": "Erledigungsquote · 30 Tage",
+          "hint": "{open} noch offen · {overdue} überfällig"
+        },
+        "habits": {
+          "label": "Gewohnheitsbeständigkeit · 30 Tage",
+          "hintTracked": "{count, plural, one {# Gewohnheit verfolgt} other {# Gewohnheiten verfolgt}}",
+          "hintNone": "Noch keine Gewohnheiten"
+        },
+        "journal": {
+          "label": "Tagebuch · 12 Wochen",
+          "hintWritten": "{words} Wörter · {streak} Tage Serie",
+          "hintEmpty": "Noch nichts geschrieben"
+        },
+        "deltaMore": "Mehr als im vorherigen Zeitraum",
+        "deltaLess": "Weniger als im vorherigen Zeitraum"
+      },
+      "readings": {
+        "title": "Was die Zahlen sagen",
+        "empty": "Noch nicht genug Verlauf. Schließen Sie ein paar Fokussitzungen ab, erledigen Sie Aufgaben und schreiben Sie einen Tagebucheintrag — die Auswertungen erscheinen, sobald es ein Muster zu beschreiben gibt."
+      },
+      "heatmap": {
+        "title": "Fokusbeständigkeit · letzte 12 Wochen",
+        "note": "Jedes Feld ist ein Tag · dunkler = mehr Fokus",
+        "cellLabel": "{day} · {duration} fokussiert",
+        "less": "Weniger",
+        "more": "Mehr",
+        "scale": "<25 Min. · 25 Min. · 50 Min. · 100 Min.+"
+      },
+      "rhythm": {
+        "title": "Wann Sie fokussiert sind",
+        "peak": "Spitze {from}:00–{to}:00 · {share}% des gesamten Fokus",
+        "hourTooltip": "{hour}:00 · {value}",
+        "weekdayTitle": "Durchschnittlicher Fokus nach Wochentag",
+        "weekdayNote": "letzte 12 Wochen",
+        "weekdayTooltip": "{day} · durchschnittlich {value}"
+      },
+      "flow": {
+        "title": "Aufgabenfluss",
+        "note": "erstellt vs. erledigt, letzte 8 Wochen",
+        "weekTooltip": "{week} · {created} erstellt, {completed} erledigt",
+        "created": "erstellt",
+        "closed": "erledigt"
+      },
+      "quadrants": {
+        "title": "Wo Ihre Arbeit liegt",
+        "note": "Eisenhower-Quadranten",
+        "q1": "Q1 · Sofort erledigen",
+        "q2": "Q2 · Planen",
+        "q3": "Q3 · Delegieren",
+        "q4": "Q4 · Streichen"
+      },
+      "habits": {
+        "title": "Gewohnheitsbeständigkeit",
+        "note": "letzte 30 Tage",
+        "rowStats": "{current} T. Serie · Bestwert {best} T.",
+        "empty": "Noch keine Gewohnheiten verfolgt — legen Sie auf der Seite Gewohnheiten eine an, um hier die Beständigkeit zu sehen."
+      },
+      "journal": {
+        "title": "Tagebuch",
+        "note": "letzte 12 Wochen",
+        "daysWritten": "Tage geschrieben",
+        "dayStreak": "Tage Serie",
+        "words": "Wörter",
+        "avgPerEntry": "Ø / Eintrag",
+        "weekTooltip": "{week} · {entries, plural, one {# Eintrag} other {# Einträge}}, {words, plural, one {# Wort} other {# Wörter}}",
+        "correlation": {
+          "lead": "Fokus liegt im Schnitt bei ",
+          "onWrote": "an den {days, plural, one {# Tag} other {# Tagen}}, an denen Sie geschrieben haben, gegenüber ",
+          "onDidNotWrite": "an den {days, plural, one {# Tag} other {# Tagen}}, an denen Sie nicht geschrieben haben."
+        },
+        "empty": "Schreiben Sie einen Tagebucheintrag, um diese Zahlen freizuschalten."
+      },
+      "sessions": {
+        "title": "Letzte Fokussitzungen",
+        "note": "Ø {average} Min. · {percent}% unterbrochen",
+        "unknownTask": "Unbekannt",
+        "noTask": "Keine Aufgabe",
+        "interrupted": "unterbrochen",
+        "empty": "Noch keine Sitzungen — starten Sie den Timer auf dem Dashboard.",
+        "today": "heute",
+        "yesterday": "gestern"
+      },
+      "insights": {
+        "peak": "Ihr stärkstes Zeitfenster ist {from}:00–{to}:00 — {percent}% Ihrer gesamten Fokuszeit liegen dort. Schützen Sie es.",
+        "focusFlat": "Die Fokuszeit ist gegenüber der letzten Woche unverändert ({current} vs. {previous}).",
+        "focusUp": "Die Fokuszeit liegt {percent}% über der letzten Woche ({current} vs. {previous}).",
+        "focusDown": "Die Fokuszeit liegt {percent}% unter der letzten Woche ({current} vs. {previous}).",
+        "weekdays": "{strong} ist Ihr stärkster Tag (im Schnitt {strongAverage}) und {weak} der schwächste ({weakAverage}). Verlegen Sie konzentrierte Arbeit möglichst weg von {weak}.",
+        "tasksClosed": "Sie haben {closed} der {created} Aufgaben erledigt, die Sie diese Woche angelegt haben ({percent}%).",
+        "overdue": "{count, plural, one {# Aufgabe ist} other {# Aufgaben sind}} über der Frist — am schnellsten hilft Umplanen oder Streichen.",
+        "heaviestQuadrant": "{quadrant} enthält {total} Aufgaben, aber nur {percent}% sind erledigt — dort sitzt Ihr Rückstau.",
+        "bestHabit": "Beste Gewohnheit: {name} mit {percent}% in 30 Tagen ({streak} Tage Serie).",
+        "slidingHabit": "{name} rutscht auf {percent}% ab — ein kleineres Tagesziel hilft meist schneller als mehr Motivation.",
+        "journalSummary": "Sie haben an {entries, plural, one {# Tag} other {# Tagen}} Tagebuch geschrieben, im Schnitt {average} Wörter{streakPart}.",
+        "journalStreakPart": ", {days} Tage in Folge",
+        "journalCorrelationMore": "An Tagen mit Tagebucheintrag fokussieren Sie im Schnitt {difference} Min. länger ({journalled} Min. vs. {other} Min.) — der Rückblick scheint den Tag vorzubereiten.",
+        "journalCorrelationLess": "An Tagen mit Tagebucheintrag fokussieren Sie {difference} Min. weniger ({journalled} Min. vs. {other} Min.) — prüfen Sie, ob das Schreiben Fokuszeit kostet.",
+        "focusStreak": "Sie haben {count} Tage in Folge fokussiert — die Gewohnheit trägt sich selbst.",
+        "interrupted": "{percent}% Ihrer Fokussitzungen wurden unterbrochen. Kürzere Blöcke (oder stumme Benachrichtigungen) helfen meist dagegen."
+      }
+    }
+  }
+}

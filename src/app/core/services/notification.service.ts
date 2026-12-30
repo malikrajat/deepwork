@@ -5,6 +5,7 @@ import { AttentionService } from './attention.service';
 import { NotificationSound } from '../models/settings.model';
 import type { NotificationQuoteKind } from '../constants/notification-quotes.constants';
 import { QuoteRotation } from '../utils/quote-rotation';
+import { tActive } from '../i18n/i18n-state';
 
 /**
  * A button on a card.
@@ -220,12 +221,15 @@ export class NotificationService implements OnDestroy {
    * restarting it), and **Silent** is the "not now" — it closes the alert and
    * leaves the clock exactly as it was. See {@link runAlertAction}.
    */
-  private static readonly ALERT_ACTIONS: NotificationAction[] = [
-    { id: 'pause', label: 'Pause' },
-    { id: 'skip', label: 'Skip current' },
-    { id: 'start', label: 'Start' },
-    { id: 'silent', label: 'Silent' },
-  ];
+  /** The alert's four answer labels, resolved in the active locale at raise time. */
+  private get alertActions(): NotificationAction[] {
+    return [
+      { id: 'pause', label: tActive('notifications.alert.pause', 'Pause') },
+      { id: 'skip', label: tActive('notifications.alert.skip', 'Skip current') },
+      { id: 'start', label: tActive('notifications.alert.start', 'Start') },
+      { id: 'silent', label: tActive('notifications.alert.silent', 'Silent') },
+    ];
+  }
 
   /**
    * The handles the app's other messages are posted under.
@@ -581,17 +585,23 @@ export class NotificationService implements OnDestroy {
     if (type === 'work') {
       // One sentence for both halves of the cycle: the work is what finished,
       // and "Task is over." is the news whether a short or a long break follows.
-      title = 'Task is over.';
+      title = tActive('notifications.alert.workDone', 'Task is over.');
       body =
         nextType === 'long-break'
-          ? 'Great work! Time for a long break.'
-          : 'Great work! Time for a short break.';
+          ? tActive('notifications.alert.workDoneLongBreak', 'Great work! Time for a long break.')
+          : tActive(
+              'notifications.alert.workDoneShortBreak',
+              'Great work! Time for a short break.',
+            );
     } else if (type === 'long-break') {
-      title = 'Long break is over!';
-      body = 'Feeling refreshed? Ready for a new cycle!';
+      title = tActive('notifications.alert.longBreakDone', 'Long break is over!');
+      body = tActive(
+        'notifications.alert.longBreakDoneBody',
+        'Feeling refreshed? Ready for a new cycle!',
+      );
     } else {
-      title = 'Break is over!';
-      body = 'Ready to focus again?';
+      title = tActive('notifications.alert.breakDone', 'Break is over!');
+      body = tActive('notifications.alert.breakDoneBody', 'Ready to focus again?');
     }
 
     const quote = this.nextQuote(type === 'work' ? 'focus' : 'break');
@@ -600,7 +610,7 @@ export class NotificationService implements OnDestroy {
     // re-posted on every repeat under the alert's own tag, and Windows replaces
     // the notification it is already holding, so a repeat that omitted them
     // would quietly take the buttons away mid-question.
-    const actions = NotificationService.ALERT_ACTIONS;
+    const actions = this.alertActions;
 
     // Deliberately set before anything is delivered: the widget reads it to show
     // the alert, and there is no frame in which the alert is ringing unseen.
@@ -761,7 +771,7 @@ export class NotificationService implements OnDestroy {
     if (this.attention.paused()) return;
 
     const quote = this.nextQuote('task');
-    this.showToast('Task completed', title, 'work', quote);
+    this.showToast(tActive('notifications.taskCompleted', 'Task completed'), title, 'work', quote);
   }
 
   /**
@@ -890,7 +900,7 @@ export class NotificationService implements OnDestroy {
    * {@link dismissSystemNotification}).
    */
   private showAlertToast(title: string, body: string, type: TimerType, quote: string | null): void {
-    const actions: ToastAction[] = NotificationService.ALERT_ACTIONS.map((action) => ({
+    const actions: ToastAction[] = this.alertActions.map((action) => ({
       label: action.label,
       // Both surfaces go through `runAlertAction`, so a button on the card can
       // never come to mean something different from the same button on the toast.

@@ -16,6 +16,11 @@
 
 export type PlatformOs = 'windows' | 'macos' | 'linux' | 'ios' | 'android' | 'other';
 
+/** True when the page is inside the packaged Tauri desktop app. */
+export function isDesktopRuntime(): boolean {
+  return typeof globalThis !== 'undefined' && '__TAURI_INTERNALS__' in globalThis;
+}
+
 /** True when the user agent describes a phone or a tablet. */
 export function isMobileAgent(userAgent: string, maxTouchPoints = 0): boolean {
   if (/android|iphone|ipod|ipad|iemobile|windows phone/i.test(userAgent)) return true;
@@ -30,10 +35,7 @@ export function isMobileAgent(userAgent: string, maxTouchPoints = 0): boolean {
  * contains the word "like Mac OS X", and a phone told to find Login Items in
  * System Settings would be sent looking for a window that does not exist.
  */
-export function detectOs(
-  userAgent: string,
-  options: { maxTouchPoints?: number } = {},
-): PlatformOs {
+export function detectOs(userAgent: string, options: { maxTouchPoints?: number } = {}): PlatformOs {
   const mobile = isMobileAgent(userAgent, options.maxTouchPoints ?? 0);
 
   if (/iphone|ipod|ipad/i.test(userAgent) || (mobile && /macintosh/i.test(userAgent))) {

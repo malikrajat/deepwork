@@ -4,7 +4,7 @@
 
 **Created**: 2026-05-25
 
-**Status**: Draft
+**Status**: Superseded ? historical initial draft; implementation evolved through specs 002?023. Not a pending-work tracker.
 
 **Input**: User description: "Build a secure, lightweight, cross-platform Desktop Pomodoro and Task Management application using Tauri + Angular with glassmorphism UI, Eisenhower Matrix, aggressive notifications, and complete local-first architecture."
 

@@ -1,0 +1,808 @@
+<app-page-header
+  [eyebrow]="i18n.t('pages.goals.eyebrow', 'DeepWork focus')"
+  [title]="i18n.t('pages.goals.title', 'Goals')"
+  [subtitle]="i18n.t('pages.goals.quickSubtitle')"
+>
+  <div class="header-stats">
+    <div class="stat-pill">
+      <span class="stat-value">{{ headerAlignment() }}%</span>
+      <span class="stat-label">{{ i18n.t('pages.goals.header.focusAlignment') }}</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-value">{{ activeCount() }}</span>
+      <span class="stat-label">{{ i18n.t('pages.goals.header.activeGoals') }}</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-value">{{ attentionCount() }}</span>
+      <span class="stat-label">{{ i18n.t('pages.goals.header.needAttention') }}</span>
+    </div>
+    <a class="btn" routerLink="/breakdown">
+      <app-icon name="tasks" [size]="15" />
+      {{ i18n.t('pages.goals.header.breakdown') }}
+    </a>
+    <button type="button" class="btn btn-primary" (click)="openCreateGoal()">
+      <app-icon name="plus" [size]="15" />
+      {{ i18n.t('pages.goals.header.newGoal') }}
+    </button>
+  </div>
+</app-page-header>
+
+<nav class="process-flow" [attr.aria-label]="i18n.t('pages.goals.flow.aria')">
+  <span class="flow-step current" aria-current="step">
+    <span class="flow-number">1</span>
+    <span class="flow-copy">
+      <strong>{{ i18n.t('pages.goals.flow.goals') }}</strong>
+      <small>{{ i18n.t('pages.goals.flow.goalsHint') }}</small>
+    </span>
+  </span>
+  <span class="flow-arrow" aria-hidden="true">→</span>
+  <a class="flow-step" routerLink="/breakdown">
+    <span class="flow-number">2</span>
+    <span class="flow-copy">
+      <strong>{{ i18n.t('pages.goals.flow.breakdown') }}</strong>
+      <small>{{ i18n.t('pages.goals.flow.breakdownHint') }}</small>
+    </span>
+  </a>
+  <span class="flow-arrow" aria-hidden="true">→</span>
+  <a class="flow-step" routerLink="/calendar">
+    <span class="flow-number">3</span>
+    <span class="flow-copy">
+      <strong>{{ i18n.t('pages.goals.flow.schedule') }}</strong>
+      <small>{{ i18n.t('pages.goals.flow.scheduleHint') }}</small>
+    </span>
+  </a>
+</nav>
+
+@if (notice()) {
+  <p class="notice" role="status">{{ notice() }}</p>
+}
+
+<!-- Create / edit a goal -->
+@if (formOpen()) {
+  <section class="panel form-panel" aria-labelledby="goal-form-title">
+    <div class="panel-head">
+      <div>
+        <h2 id="goal-form-title" class="panel-title">
+          {{
+            editingId() ? i18n.t('pages.goals.form.editTitle') : i18n.t('pages.goals.form.newTitle')
+          }}
+        </h2>
+        <p class="panel-note">{{ i18n.t('pages.goals.form.quickNote') }}</p>
+      </div>
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="cancelForm()"
+        [attr.aria-label]="i18n.t('pages.goals.form.closeAria')"
+      >
+        <app-icon name="x" [size]="16" />
+      </button>
+    </div>
+
+    <form class="goal-form" (submit)="saveForm($event)" novalidate>
+      <div class="form-grid">
+        <div class="field field-wide">
+          <label class="field-label" for="goal-name">{{ i18n.t('pages.goals.form.name') }}</label>
+          <input
+            #goalNameInput
+            id="goal-name"
+            class="field-input"
+            type="text"
+            [attr.maxlength]="maxNameLength"
+            [placeholder]="i18n.t('pages.goals.form.namePlaceholder')"
+            [value]="form().name"
+            (input)="onTextInput('name', $event)"
+            autocomplete="off"
+            aria-describedby="goal-name-help"
+            required
+          />
+          <span class="field-hint" id="goal-name-help">{{
+            i18n.t('pages.goals.form.nameHelp')
+          }}</span>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="goal-start">{{
+            i18n.t('pages.goals.form.startDate')
+          }}</label>
+          <input
+            id="goal-start"
+            class="field-input mono"
+            type="date"
+            [value]="form().startDate"
+            (input)="onDateInput('startDate', $event)"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="goal-end">{{ i18n.t('pages.goals.form.endDate') }}</label>
+          <input
+            id="goal-end"
+            class="field-input mono"
+            type="date"
+            [value]="form().endDate"
+            (input)="onDateInput('endDate', $event)"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="goal-domain">{{
+            i18n.t('pages.goals.form.domain')
+          }}</label>
+          <select
+            id="goal-domain"
+            class="field-input"
+            [value]="form().domain"
+            (change)="onDomainChange($event)"
+          >
+            @for (option of domainOptions; track option) {
+              <option [value]="option" [selected]="option === form().domain">
+                {{ domainLabel(option) }}
+              </option>
+            }
+          </select>
+          <span class="field-hint">{{ i18n.t('pages.goals.form.domainHelp') }}</span>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="goal-breakdown">{{
+            i18n.t('pages.goals.form.breakdown')
+          }}</label>
+          <select
+            id="goal-breakdown"
+            class="field-input"
+            [value]="form().breakdownMethod"
+            (change)="onBreakdownChange($event)"
+            aria-describedby="goal-breakdown-help"
+          >
+            @for (option of breakdownOptions; track option.value) {
+              <option [value]="option.value" [selected]="option.value === form().breakdownMethod">
+                {{ breakdownLabel(option.value) }}
+              </option>
+            }
+          </select>
+          <span class="field-hint" id="goal-breakdown-help">{{
+            breakdownHint(form().breakdownMethod)
+          }}</span>
+        </div>
+
+        <div class="field field-wide">
+          <label class="field-label" for="goal-steps">{{ i18n.t('pages.goals.form.steps') }}</label>
+          <textarea
+            id="goal-steps"
+            class="field-input"
+            rows="4"
+            maxlength="2000"
+            [placeholder]="i18n.t('pages.goals.form.stepsPlaceholder')"
+            [value]="form().stepsText"
+            (input)="onTextInput('stepsText', $event)"
+            aria-describedby="goal-steps-help"
+          ></textarea>
+          <span class="field-hint" id="goal-steps-help">{{
+            i18n.t('pages.goals.form.stepsHelp')
+          }}</span>
+        </div>
+
+        <div class="field field-wide">
+          <label class="field-label" for="goal-why">
+            {{ i18n.t('pages.goals.form.why') }}
+            <span class="optional">{{ i18n.t('pages.goals.form.optional') }}</span>
+          </label>
+          <textarea
+            id="goal-why"
+            class="field-input"
+            rows="2"
+            maxlength="500"
+            [placeholder]="i18n.t('pages.goals.form.whyPlaceholder')"
+            [value]="form().why"
+            (input)="onTextInput('why', $event)"
+          ></textarea>
+        </div>
+
+        <details class="field-wide form-more">
+          <summary>
+            <span>{{ i18n.t('pages.goals.form.moreOptions') }}</span>
+            <span class="summary-hint">{{ i18n.t('pages.goals.form.moreHint') }}</span>
+          </summary>
+          <div class="form-grid advanced-grid">
+            <div class="field">
+              <label class="field-label" for="goal-cadence">{{
+                i18n.t('pages.goals.form.frequency')
+              }}</label>
+              <select
+                id="goal-cadence"
+                class="field-input"
+                [value]="form().cadence"
+                (change)="onCadenceChange($event)"
+              >
+                @for (option of cadenceOptions; track option.value) {
+                  <option [value]="option.value" [selected]="option.value === form().cadence">
+                    {{ cadenceLabel(option.value) }}
+                  </option>
+                }
+              </select>
+              <span class="field-hint">{{ i18n.t('pages.goals.form.scheduleHelp') }}</span>
+            </div>
+
+            <div class="field">
+              <label class="field-label" for="goal-interval">{{
+                i18n.t('pages.goals.form.repeatEvery')
+              }}</label>
+              <div class="interval-row">
+                <input
+                  id="goal-interval"
+                  class="field-input mono"
+                  type="number"
+                  min="1"
+                  max="52"
+                  [value]="form().interval"
+                  (input)="onIntervalInput($event)"
+                />
+                <span class="field-suffix">{{ intervalSuffix() }}</span>
+              </div>
+            </div>
+
+            @if (form().cadence === 'weekly') {
+              <fieldset class="field field-wide weekday-field">
+                <legend class="field-label">{{ i18n.t('pages.goals.form.weekdays') }}</legend>
+                <div class="weekday-row">
+                  @for (day of weekdayOptions; track day) {
+                    <button
+                      type="button"
+                      class="weekday-chip"
+                      [class.active]="form().days.includes(day)"
+                      [attr.aria-pressed]="form().days.includes(day)"
+                      [attr.aria-label]="weekdayLong(day)"
+                      (click)="toggleWeekday(day)"
+                    >
+                      {{ weekdayShort(day) }}
+                    </button>
+                  }
+                </div>
+              </fieldset>
+            }
+
+            <div class="field">
+              <label class="field-label" for="goal-note">
+                {{ i18n.t('pages.goals.form.cadenceDetail') }}
+                <span class="optional">{{ i18n.t('pages.goals.form.optional') }}</span>
+              </label>
+              <input
+                id="goal-note"
+                class="field-input"
+                type="text"
+                maxlength="80"
+                [placeholder]="cadenceNotePlaceholder()"
+                [value]="form().customNote"
+                (input)="onTextInput('customNote', $event)"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="field field-wide">
+              <label class="field-label" for="goal-parent">{{
+                i18n.t('pages.goals.form.parentId')
+              }}</label>
+              <select
+                id="goal-parent"
+                class="field-input"
+                [value]="form().parentId ?? ''"
+                (change)="onParentChange($event)"
+                aria-describedby="goal-parent-help"
+              >
+                <option value="" [selected]="form().parentId === null">
+                  {{ i18n.t('pages.goals.form.parentTopLevel') }}
+                </option>
+                @for (option of parentOptions(); track option.id) {
+                  <option [value]="option.id" [selected]="option.id === form().parentId">
+                    {{ option.name }}
+                  </option>
+                }
+              </select>
+              <span class="field-hint" id="goal-parent-help">{{
+                i18n.t('pages.goals.form.parentHelp')
+              }}</span>
+            </div>
+
+            <details class="field-wide task-picker">
+              <summary>
+                {{
+                  i18n.t('pages.goals.form.taskPicker', {
+                    count: form().linkedTaskIds.length,
+                  })
+                }}
+              </summary>
+              <div class="task-picker-body">
+                <p class="field-hint">{{ i18n.t('pages.goals.form.linksHelp') }}</p>
+                @if (linkedTaskList().length === 0) {
+                  <p class="field-hint">{{ i18n.t('pages.goals.form.taskPickerEmpty') }}</p>
+                } @else {
+                  <ul class="task-options">
+                    @for (task of linkedTaskList(); track task.id) {
+                      <li>
+                        <label class="task-option">
+                          <input
+                            type="checkbox"
+                            [checked]="form().linkedTaskIds.includes(task.id)"
+                            (change)="toggleLinkedTask(task.id, $event)"
+                          />
+                          <span>{{ task.title }}</span>
+                          @if (task.status === 'done') {
+                            <span class="task-state">{{ i18n.t('pages.goals.form.done') }}</span>
+                          }
+                        </label>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            </details>
+          </div>
+        </details>
+      </div>
+
+      @if (formError()) {
+        <p class="form-error" role="alert">{{ formError() }}</p>
+      }
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+          {{
+            editingId()
+              ? i18n.t('pages.goals.form.saveChanges')
+              : i18n.t('pages.goals.form.createGoal')
+          }}
+        </button>
+        <button type="button" class="btn" (click)="cancelForm()">
+          {{ i18n.t('pages.goals.form.cancel') }}
+        </button>
+      </div>
+    </form>
+  </section>
+}
+
+<!-- Optional extraction from notes and local records -->
+<details class="panel extractor-collapse">
+  <summary>
+    <span class="extractor-summary-copy">
+      <strong>{{ i18n.t('pages.goals.extraction.disclosureTitle') }}</strong>
+      <small>{{ i18n.t('pages.goals.extraction.disclosureMeta') }}</small>
+    </span>
+    <span class="disclosure-chevron" aria-hidden="true">⌄</span>
+  </summary>
+  <div class="extractor-body">
+    <label class="field-label" for="goal-log">
+      {{ i18n.t('pages.goals.extraction.pasteLabel') }}
+    </label>
+    <textarea
+      id="goal-log"
+      class="field-input log-area"
+      rows="5"
+      [placeholder]="i18n.t('pages.goals.extraction.pastePlaceholder')"
+      [value]="pastedText()"
+      (input)="onPastedInput($event)"
+    ></textarea>
+    <p class="field-hint">{{ i18n.t('pages.goals.extraction.hint') }}</p>
+
+    <div class="extract-controls">
+      <label class="check-line">
+        <input type="checkbox" [checked]="includeRecords()" (change)="onIncludeRecords($event)" />
+        <span>
+          {{ i18n.t('pages.goals.extraction.includeRecords') }}
+          <span class="count-note">{{
+            i18n.t('pages.goals.extraction.signalsOnDevice', {
+              count: localRecordCount(),
+            })
+          }}</span>
+        </span>
+      </label>
+    </div>
+
+    <div class="extract-actions">
+      <button type="button" class="btn btn-primary" (click)="runExtraction()">
+        <app-icon name="sparkles" [size]="15" />
+        {{ i18n.t('pages.goals.extraction.extract') }}
+      </button>
+      @if (extraction()) {
+        <button type="button" class="btn ghost" (click)="clearExtraction()">
+          {{ i18n.t('pages.goals.extraction.clearResults') }}
+        </button>
+      }
+    </div>
+    @if (extractionStale()) {
+      <p class="stale-note" role="status">
+        {{ i18n.t('pages.goals.extraction.staleNote') }}
+      </p>
+    }
+  </div>
+</details>
+
+<!-- Suggested goals -->
+@if (candidateViews().length > 0) {
+  <section class="section animate-fade-in-delay-1" aria-labelledby="suggested-title">
+    <div class="section-head">
+      <div>
+        <h2 id="suggested-title" class="section-title">
+          {{ i18n.t('pages.goals.suggested.title') }}
+          <span class="count">{{ candidateViews().length }}</span>
+        </h2>
+        <p class="section-note">{{ i18n.t('pages.goals.suggested.quickNote') }}</p>
+      </div>
+      @if (untrackedCandidates().length > 0) {
+        <button type="button" class="btn btn-primary" (click)="trackAll()">
+          <app-icon name="plus" [size]="15" />
+          {{ i18n.t('pages.goals.suggested.trackAll', { count: untrackedCandidates().length }) }}
+        </button>
+      }
+    </div>
+
+    <div class="suggested-grid">
+      @for (view of candidateViews(); track view.goal.id) {
+        <article class="goal-card suggested" [attr.aria-labelledby]="'suggested-' + view.goal.id">
+          <header class="goal-head">
+            <div class="goal-heading">
+              <div class="badge-row">
+                <span [class]="'goal-chip status-' + view.chip.key">
+                  <span class="chip-dot" aria-hidden="true"></span>{{ view.chip.label }}
+                </span>
+                <span class="domain-badge" [attr.data-domain]="view.goal.domain">
+                  {{ domainLabel(view.goal.domain) }}
+                </span>
+              </div>
+              <h3 class="goal-name" [id]="'suggested-' + view.goal.id">
+                {{ view.goal.name }}
+              </h3>
+              <p class="chip-desc">{{ view.chip.description }}</p>
+            </div>
+          </header>
+
+          <p class="goal-summary-line">
+            <span>{{ view.goal.startDate }} → {{ view.goal.endDate }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ frequencyLabel(view.goal.frequency) }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ breakdownLabel(view.goal.breakdownMethod) }}</span>
+          </p>
+
+          <details class="disclosure">
+            <summary>
+              <span class="disclosure-title">
+                {{ i18n.t('pages.goals.suggested.disclosure') }}
+              </span>
+              <span class="disclosure-meta">
+                {{
+                  i18n.t('pages.goals.suggested.disclosureMeta', {
+                    milestones: view.goal.milestones.length,
+                    issues: issueSummary(view),
+                  })
+                }}
+              </span>
+            </summary>
+            <div class="disclosure-body">
+              <p class="breakdown-note">{{ view.goal.breakdownNote }}</p>
+
+              @if (view.goal.milestones.length > 0) {
+                <h4 class="detail-title">
+                  {{ i18n.t('pages.goals.suggested.milestonesTitle') }}
+                </h4>
+                <ul class="milestone-list">
+                  @for (milestone of view.goal.milestones; track milestone.id) {
+                    <li class="milestone">
+                      <span class="milestone-dot" aria-hidden="true"></span>
+                      <span class="milestone-title">{{ milestone.title }}</span>
+                      @if (milestone.targetDate) {
+                        <span class="milestone-date">{{ milestone.targetDate }}</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+
+              @if (view.validation.issues.length > 0) {
+                <h4 class="detail-title">{{ i18n.t('pages.goals.suggested.rulesTitle') }}</h4>
+                <ul class="issue-list">
+                  @for (issue of view.validation.issues; track issue.code + issue.message) {
+                    <li class="issue" [attr.data-severity]="issue.severity">
+                      <span class="issue-kind">
+                        {{
+                          issue.severity === 'error'
+                            ? i18n.t('pages.goals.issue.blocking')
+                            : i18n.t('pages.goals.issue.warning')
+                        }}
+                      </span>
+                      <p class="issue-message">{{ issue.message }}</p>
+                      <p class="issue-suggestion">
+                        <strong>{{ i18n.t('pages.goals.issue.suggestion') }}</strong>
+                        {{ issue.suggestion }}
+                      </p>
+                    </li>
+                  }
+                </ul>
+              }
+
+              @if (view.goal.why) {
+                <h4 class="detail-title">{{ i18n.t('pages.goals.suggested.why') }}</h4>
+                <p class="why-text">{{ view.goal.why }}</p>
+              }
+
+              @if (view.linkedTasks.length > 0) {
+                <p class="linked-line">
+                  <strong>{{ i18n.t('pages.goals.suggested.linkedTasks') }}</strong>
+                  {{ linkedTaskNames(view) }}
+                </p>
+              }
+            </div>
+          </details>
+
+          <footer class="card-actions">
+            @if (isTracked(view.goal.id)) {
+              <span class="tracked-state">
+                <app-icon name="check" [size]="14" />
+                {{ i18n.t('pages.goals.suggested.trackedState') }}
+              </span>
+            } @else {
+              <button
+                type="button"
+                class="btn btn-primary"
+                [attr.aria-label]="
+                  i18n.t('pages.goals.suggested.trackAria', { name: view.goal.name })
+                "
+                (click)="trackCandidate(view.goal)"
+              >
+                <app-icon name="plus" [size]="15" />
+                {{ i18n.t('pages.goals.suggested.trackGoal') }}
+              </button>
+            }
+          </footer>
+        </article>
+      }
+    </div>
+  </section>
+}
+
+<!-- Tracked goals -->
+<section class="section" aria-labelledby="tracked-title">
+  <div class="section-head">
+    <div>
+      <h2 id="tracked-title" class="section-title">
+        {{ i18n.t('pages.goals.tracked.title') }}
+        <span class="count">{{ goals().length }}</span>
+      </h2>
+      <p class="section-note">{{ i18n.t('pages.goals.tracked.quickNote') }}</p>
+    </div>
+  </div>
+
+  @if (goalRows().length === 0) {
+    <div class="empty animate-fade-in-delay-1">
+      <span class="empty-icon" aria-hidden="true">
+        <app-icon name="target" [size]="30" />
+      </span>
+      <h3>{{ i18n.t('pages.goals.tracked.emptyTitle') }}</h3>
+      <p>{{ i18n.t('pages.goals.tracked.emptyBodyShort') }}</p>
+      <div class="empty-actions">
+        <button type="button" class="btn btn-primary" (click)="openCreateGoal()">
+          <app-icon name="plus" [size]="15" />
+          {{ i18n.t('pages.goals.header.newGoal') }}
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="goal-list">
+      @for (row of goalRows(); track row.view.goal.id) {
+        <article
+          class="goal-card tracked"
+          [class.child-goal]="row.depth > 0"
+          [style.--goal-depth]="row.depth"
+          [attr.aria-labelledby]="'goal-' + row.view.goal.id"
+        >
+          <header class="goal-head">
+            <div class="goal-heading">
+              <div class="badge-row">
+                <span [class]="'goal-chip status-' + row.view.chip.key">
+                  <span class="chip-dot" aria-hidden="true"></span>{{ row.view.chip.label }}
+                </span>
+                <span class="domain-badge" [attr.data-domain]="row.view.goal.domain">
+                  {{ domainLabel(row.view.goal.domain) }}
+                </span>
+                @if (row.depth > 0) {
+                  <span class="hierarchy-badge">{{ i18n.t('pages.goals.tracked.childGoal') }}</span>
+                }
+                @if (priorityRank(row.view.goal.id); as rank) {
+                  <span class="priority-badge">{{
+                    i18n.t('pages.goals.tracked.priority', { rank })
+                  }}</span>
+                }
+              </div>
+              <h3 class="goal-name" [id]="'goal-' + row.view.goal.id">
+                {{ row.view.goal.name }}
+              </h3>
+              <p class="chip-desc">{{ row.view.chip.description }}</p>
+            </div>
+          </header>
+
+          <p class="goal-summary-line">
+            <span>{{ row.view.goal.startDate }} → {{ row.view.goal.endDate }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ frequencyLabel(row.view.goal.frequency) }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ breakdownLabel(row.view.goal.breakdownMethod) }}</span>
+          </p>
+
+          @if (row.view.parentName) {
+            <p class="parent-line">
+              <strong>{{ i18n.t('pages.goals.tracked.parentGoal') }}</strong>
+              {{ row.view.parentName }}
+            </p>
+          }
+
+          <div class="progress-row">
+            <div class="progress-label">
+              <span>
+                {{
+                  i18n.t('pages.goals.tracked.milestonesDone', {
+                    done: doneMilestones(row.view.goal),
+                    total: row.view.goal.milestones.length,
+                  })
+                }}
+              </span>
+              <span>
+                {{
+                  i18n.t('pages.goals.tracked.progress', {
+                    progress: row.view.progressPercent,
+                    expected: row.view.expectedPercent,
+                  })
+                }}
+              </span>
+            </div>
+            <div
+              class="progress-track"
+              role="progressbar"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="row.view.progressPercent"
+              [attr.aria-label]="
+                i18n.t('pages.goals.tracked.progressAria', { name: row.view.goal.name })
+              "
+            >
+              <span class="progress-fill" [style.width.%]="row.view.progressPercent"></span>
+            </div>
+          </div>
+
+          <details class="disclosure">
+            <summary>
+              <span class="disclosure-title">
+                {{ i18n.t('pages.goals.tracked.disclosure') }}
+              </span>
+              <span class="disclosure-meta">
+                {{
+                  i18n.t('pages.goals.tracked.disclosureMeta', {
+                    milestones: row.view.goal.milestones.length,
+                    issues: issueSummary(row.view),
+                  })
+                }}
+              </span>
+            </summary>
+            <div class="disclosure-body">
+              <h4 class="detail-title">{{ i18n.t('pages.goals.tracked.milestonesTitle') }}</h4>
+              @if (row.view.goal.milestones.length > 0) {
+                <ul class="milestone-list">
+                  @for (milestone of row.view.goal.milestones; track milestone.id) {
+                    <li class="milestone" [class.done]="milestone.done">
+                      <label class="milestone-check">
+                        <input
+                          type="checkbox"
+                          [checked]="milestone.done"
+                          (change)="toggleMilestone(row.view.goal.id, milestone.id)"
+                        />
+                        <span class="milestone-title">{{ milestone.title }}</span>
+                      </label>
+                      @if (milestone.targetDate) {
+                        <span class="milestone-date">{{ milestone.targetDate }}</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="milestone-empty">
+                  {{ i18n.t('pages.goals.tracked.noSteps') }}
+                </p>
+              }
+
+              @if (row.view.validation.issues.length > 0) {
+                <h4 class="detail-title">{{ i18n.t('pages.goals.tracked.rulesTitle') }}</h4>
+                <ul class="issue-list">
+                  @for (issue of row.view.validation.issues; track issue.code + issue.message) {
+                    <li class="issue" [attr.data-severity]="issue.severity">
+                      <span class="issue-kind">
+                        {{
+                          issue.severity === 'error'
+                            ? i18n.t('pages.goals.issue.blocking')
+                            : i18n.t('pages.goals.issue.warning')
+                        }}
+                      </span>
+                      <p class="issue-message">{{ issue.message }}</p>
+                      <p class="issue-suggestion">
+                        <strong>{{ i18n.t('pages.goals.issue.suggestion') }}</strong>
+                        {{ issue.suggestion }}
+                      </p>
+                    </li>
+                  }
+                </ul>
+              }
+
+              @if (row.view.goal.why) {
+                <h4 class="detail-title">{{ i18n.t('pages.goals.tracked.why') }}</h4>
+                <p class="why-text">{{ row.view.goal.why }}</p>
+              }
+
+              @if (row.view.linkedTasks.length > 0) {
+                <p class="linked-line">
+                  <strong>{{ i18n.t('pages.goals.tracked.linkedTasks') }}</strong>
+                  {{ linkedTaskNames(row.view) }}
+                </p>
+              }
+            </div>
+          </details>
+
+          <footer class="card-actions">
+            <a
+              class="btn btn-primary"
+              routerLink="/breakdown"
+              [queryParams]="{ goalId: row.view.goal.id }"
+            >
+              <app-icon name="tasks" [size]="14" />
+              {{ i18n.t('pages.goals.tracked.openBreakdown') }}
+            </a>
+            @if (row.view.goal.completedAt) {
+              <button
+                type="button"
+                class="btn"
+                [attr.aria-label]="
+                  i18n.t('pages.goals.tracked.reopenAria', { name: row.view.goal.name })
+                "
+                (click)="setCompleted(row.view.goal, false)"
+              >
+                {{ i18n.t('pages.goals.tracked.reopen') }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                class="btn"
+                [attr.aria-label]="
+                  i18n.t('pages.goals.tracked.completeAria', { name: row.view.goal.name })
+                "
+                (click)="setCompleted(row.view.goal, true)"
+              >
+                <app-icon name="check" [size]="15" />
+                {{ i18n.t('pages.goals.tracked.markComplete') }}
+              </button>
+            }
+            <button
+              type="button"
+              class="btn"
+              [attr.aria-label]="
+                i18n.t('pages.goals.tracked.editAria', { name: row.view.goal.name })
+              "
+              (click)="openEditGoal(row.view.goal)"
+            >
+              <app-icon name="edit" [size]="14" />
+              {{ i18n.t('pages.goals.tracked.edit') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-danger"
+              [attr.aria-label]="
+                i18n.t('pages.goals.tracked.deleteAria', { name: row.view.goal.name })
+              "
+              (click)="deleteGoal(row.view.goal)"
+            >
+              {{ i18n.t('pages.goals.tracked.delete') }}
+            </button>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</section>

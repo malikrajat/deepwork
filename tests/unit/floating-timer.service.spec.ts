@@ -50,13 +50,16 @@ describe('FloatingTimerService', () => {
     expect(floating.isOpen()).toBe(false);
   });
 
-  it('says what the button does in each state', async () => {
+  it('says what the button does in each state, in the active language', async () => {
     const { floating } = make();
 
-    expect(floating.label()).toBe('Float timer on top');
+    expect(floating.label()).toBe('Float timer');
     // There is no window to open here, so the label stays on the invitation.
     await floating.toggle();
-    expect(floating.label()).toBe('Float timer on top');
+    expect(floating.label()).toBe('Float timer');
+
+    floating.isOpen.set(true);
+    expect(floating.label()).toBe('Close floating timer');
   });
 
   it('closes safely when nothing was ever open', () => {

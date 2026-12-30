@@ -8,7 +8,7 @@
  * exactly where they stop agreeing. Keep it in step with `package.json`,
  * `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
  */
-export const APP_VERSION = '3.6.0';
+export const APP_VERSION = '5.1.0';
 
 /** Product name as it appears in the UI, the installers and the releases. */
 export const APP_NAME = 'DeepWork';
@@ -21,6 +21,9 @@ export const APP_TAGLINE =
 export const APP_REPOSITORY = 'malikrajat/deepwork';
 
 export const APP_REPO_URL = `https://github.com/${APP_REPOSITORY}`;
+
+/** Where people can sponsor DeepWork's development on GitHub. */
+export const APP_SPONSOR_URL = 'https://github.com/sponsors/malikrajat';
 
 /**
  * The browser build, published to GitHub Pages by

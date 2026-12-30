@@ -9,6 +9,7 @@
 
 import { PRIORITY_CONFIG, STATUS_CONFIG } from '../constants/theme.constants';
 import {
+  RecurrenceConfig,
   TASK_DESCRIPTION_MAX_LENGTH,
   TASK_TITLE_MAX_LENGTH,
   TaskQuadrant,
@@ -28,13 +29,13 @@ import {
 
 /** Priority labels exactly as offered by the Add Task form. */
 export const PRIORITY_LABELS: readonly string[] = ([1, 2, 3, 4] as const).map(
-  priority => PRIORITY_CONFIG[priority].label
+  (priority) => PRIORITY_CONFIG[priority].label,
 );
 
 /** Status labels exactly as shown in the app. */
-export const STATUS_LABELS: readonly string[] = (['todo', 'in-progress', 'done'] as TaskStatus[]).map(
-  status => STATUS_CONFIG[status].label
-);
+export const STATUS_LABELS: readonly string[] = (
+  ['todo', 'in-progress', 'done'] as TaskStatus[]
+).map((status) => STATUS_CONFIG[status].label);
 
 /** Quadrant labels exactly as offered by the Add Task form dropdown. */
 export const QUADRANT_LABELS: readonly string[] = [
@@ -47,6 +48,22 @@ export const QUADRANT_LABELS: readonly string[] = [
 
 /** Repeat labels exactly as offered by the Add Task form dropdown. */
 export const REPEAT_LABELS: readonly string[] = ['No repeat', 'Daily', 'Weekly', 'Monthly'];
+
+/** Values in the same order as their labels — shared by the template and preview. */
+export const PRIORITY_VALUES: readonly (1 | 2 | 3 | 4)[] = [1, 2, 3, 4];
+export const QUADRANT_VALUES: readonly (TaskQuadrant | null)[] = [
+  null,
+  'urgent-important',
+  'important',
+  'urgent',
+  'neither',
+];
+export const REPEAT_VALUES: readonly ('daily' | 'weekly' | 'monthly' | null)[] = [
+  null,
+  'daily',
+  'weekly',
+  'monthly',
+];
 
 export const ADD_TO_TODAY_LABELS: readonly string[] = ['Yes', 'No'];
 
@@ -93,13 +110,39 @@ export const IMPORT_FIELDS: readonly ImportFieldDefinition[] = [
     key: 'title',
     label: 'Title',
     required: true,
-    aliases: ['title', 'task', 'tasks', 'taskname', 'name', 'tasktitle', 'todo', 'item', 'workitem', 'summary', 'subject', 'activity', 'what'],
+    aliases: [
+      'title',
+      'task',
+      'tasks',
+      'taskname',
+      'name',
+      'tasktitle',
+      'todo',
+      'item',
+      'workitem',
+      'summary',
+      'subject',
+      'activity',
+      'what',
+    ],
   },
   {
     key: 'description',
     label: 'Description',
     required: false,
-    aliases: ['description', 'desc', 'details', 'detail', 'notes', 'note', 'comment', 'comments', 'memo', 'body', 'remarks'],
+    aliases: [
+      'description',
+      'desc',
+      'details',
+      'detail',
+      'notes',
+      'note',
+      'comment',
+      'comments',
+      'memo',
+      'body',
+      'remarks',
+    ],
   },
   {
     key: 'priority',
@@ -111,13 +154,32 @@ export const IMPORT_FIELDS: readonly ImportFieldDefinition[] = [
     key: 'quadrant',
     label: 'Quadrant',
     required: false,
-    aliases: ['quadrant', 'quad', 'eisenhower', 'eisenhowerquadrant', 'matrix', 'matrixquadrant', 'category', 'bucket'],
+    aliases: [
+      'quadrant',
+      'quad',
+      'eisenhower',
+      'eisenhowerquadrant',
+      'matrix',
+      'matrixquadrant',
+      'category',
+      'bucket',
+    ],
   },
   {
     key: 'deadline',
     label: 'Deadline',
     required: false,
-    aliases: ['deadline', 'due', 'duedate', 'dueon', 'deadlineon', 'date', 'targetdate', 'completeby', 'mustbedoneby'],
+    aliases: [
+      'deadline',
+      'due',
+      'duedate',
+      'dueon',
+      'deadlineon',
+      'date',
+      'targetdate',
+      'completeby',
+      'mustbedoneby',
+    ],
   },
   {
     key: 'status',
@@ -129,19 +191,43 @@ export const IMPORT_FIELDS: readonly ImportFieldDefinition[] = [
     key: 'repeat',
     label: 'Repeat',
     required: false,
-    aliases: ['repeat', 'recurrence', 'recurring', 'frequency', 'repeats', 'repeatfrequency', 'repeatevery'],
+    aliases: [
+      'repeat',
+      'recurrence',
+      'recurring',
+      'frequency',
+      'repeats',
+      'repeatfrequency',
+      'repeatevery',
+    ],
   },
   {
     key: 'repeatDays',
     label: 'Repeat Days',
     required: false,
-    aliases: ['repeatdays', 'days', 'weekdays', 'daysofweek', 'recurrencedays', 'repeaton', 'repeatondays'],
+    aliases: [
+      'repeatdays',
+      'days',
+      'weekdays',
+      'daysofweek',
+      'recurrencedays',
+      'repeaton',
+      'repeatondays',
+    ],
   },
   {
     key: 'repeatEndDate',
     label: 'Repeat End Date',
     required: false,
-    aliases: ['repeatenddate', 'enddate', 'recurrenceend', 'recurrenceenddate', 'repeatuntil', 'until', 'repeattend'],
+    aliases: [
+      'repeatenddate',
+      'enddate',
+      'recurrenceend',
+      'recurrenceenddate',
+      'repeatuntil',
+      'until',
+      'repeattend',
+    ],
   },
   {
     key: 'tags',
@@ -209,16 +295,16 @@ export function mapHeaders(rows: ImportCell[][]): HeaderMappingResult {
 
   for (let index = 0; index < limit; index++) {
     const row = rows[index] ?? [];
-    const texts = row.map(cell => (cell?.text ?? '').trim());
-    if (texts.every(text => text === '')) continue;
+    const texts = row.map((cell) => (cell?.text ?? '').trim());
+    if (texts.every((text) => text === '')) continue;
     if (fallbackIndex < 0) fallbackIndex = index;
 
     let score = 0;
-    texts.forEach(text => {
+    texts.forEach((text) => {
       if (HEADER_INDEX.has(normalizeHeader(text))) score++;
     });
     // Prefer rows that also contain a Title column.
-    if (texts.some(text => HEADER_INDEX.get(normalizeHeader(text)) === 'title')) score += 0.5;
+    if (texts.some((text) => HEADER_INDEX.get(normalizeHeader(text)) === 'title')) score += 0.5;
     if (score > bestScore) {
       bestScore = score;
       bestIndex = index;
@@ -244,15 +330,15 @@ export function mapHeaders(rows: ImportCell[][]): HeaderMappingResult {
     if (seen.has(key)) return; // first matching column wins
     seen.add(key);
     columns.set(key, index);
-    const definition = IMPORT_FIELDS.find(field => field.key === key)!;
+    const definition = IMPORT_FIELDS.find((field) => field.key === key)!;
     mapping.push({ field: key, label: definition.label, header: raw, column: columnLetter(index) });
   });
 
   // Keep the mapping in the canonical field order for a stable preview.
   mapping.sort(
     (a, b) =>
-      IMPORT_FIELDS.findIndex(field => field.key === a.field) -
-      IMPORT_FIELDS.findIndex(field => field.key === b.field)
+      IMPORT_FIELDS.findIndex((field) => field.key === a.field) -
+      IMPORT_FIELDS.findIndex((field) => field.key === b.field),
   );
 
   return {
@@ -391,7 +477,7 @@ export function parsePriority(text: string): ParseResult<1 | 2 | 3 | 4> {
   const normalized = normalizeValue(text);
   if (normalized === '') return ok(3);
 
-  const labelIndex = PRIORITY_LABELS.findIndex(label => normalizeValue(label) === normalized);
+  const labelIndex = PRIORITY_LABELS.findIndex((label) => normalizeValue(label) === normalized);
   if (labelIndex >= 0) return ok((labelIndex + 1) as 1 | 2 | 3 | 4);
 
   const numeric = /^(?:p\s*)?([1-4])$/.exec(normalized);
@@ -400,14 +486,16 @@ export function parsePriority(text: string): ParseResult<1 | 2 | 3 | 4> {
   const keyword = PRIORITY_KEYWORDS[normalized.replace(/[^a-z]/g, '')];
   if (keyword) return ok(keyword);
 
-  return fail(`Priority "${text.trim()}" is not recognised (use ${PRIORITY_LABELS.join(', ')} or 1-4)`);
+  return fail(
+    `Priority "${text.trim()}" is not recognised (use ${PRIORITY_LABELS.join(', ')} or 1-4)`,
+  );
 }
 
 export function parseStatus(text: string): ParseResult<TaskStatus> {
   const normalized = normalizeValue(text);
   if (normalized === '') return ok('todo');
 
-  const labelIndex = STATUS_LABELS.findIndex(label => normalizeValue(label) === normalized);
+  const labelIndex = STATUS_LABELS.findIndex((label) => normalizeValue(label) === normalized);
   if (labelIndex >= 0) return ok((['todo', 'in-progress', 'done'] as TaskStatus[])[labelIndex]);
 
   const keyword = STATUS_KEYWORDS[normalized.replace(/[^a-z]/g, '')];
@@ -420,9 +508,15 @@ export function parseQuadrant(text: string): ParseResult<TaskQuadrant | null> {
   const normalized = normalizeValue(text);
   if (normalized === '') return ok(null);
 
-  const labelIndex = QUADRANT_LABELS.findIndex(label => normalizeValue(label) === normalized);
+  const labelIndex = QUADRANT_LABELS.findIndex((label) => normalizeValue(label) === normalized);
   if (labelIndex >= 0) {
-    const quadrants: (TaskQuadrant | null)[] = [null, 'urgent-important', 'important', 'urgent', 'neither'];
+    const quadrants: (TaskQuadrant | null)[] = [
+      null,
+      'urgent-important',
+      'important',
+      'urgent',
+      'neither',
+    ];
     return ok(quadrants[labelIndex]);
   }
 
@@ -436,9 +530,14 @@ export function parseRepeat(text: string): ParseResult<'daily' | 'weekly' | 'mon
   const normalized = normalizeValue(text);
   if (normalized === '') return ok(null);
 
-  const labelIndex = REPEAT_LABELS.findIndex(label => normalizeValue(label) === normalized);
+  const labelIndex = REPEAT_LABELS.findIndex((label) => normalizeValue(label) === normalized);
   if (labelIndex >= 0) {
-    const frequencies: ('daily' | 'weekly' | 'monthly' | null)[] = [null, 'daily', 'weekly', 'monthly'];
+    const frequencies: ('daily' | 'weekly' | 'monthly' | null)[] = [
+      null,
+      'daily',
+      'weekly',
+      'monthly',
+    ];
     return ok(frequencies[labelIndex]);
   }
 
@@ -488,9 +587,9 @@ export function parseTags(text: string): string[] {
     ...new Set(
       text
         .split(/[,;|]/)
-        .map(tag => tag.trim())
-        .filter(tag => tag !== '')
-        .map(tag => tag.slice(0, 40))
+        .map((tag) => tag.trim())
+        .filter((tag) => tag !== '')
+        .map((tag) => tag.slice(0, 40)),
     ),
   ].slice(0, 20);
 }
@@ -529,7 +628,18 @@ export interface DateParse {
 }
 
 const MONTH_NAMES = [
-  'jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec',
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'may',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'oct',
+  'nov',
+  'dec',
 ];
 
 /** Parses the date formats users actually type into spreadsheets. */
@@ -539,7 +649,12 @@ export function parseDate(cell: ImportCell | undefined): DateParse {
   const numeric = cell.numeric;
 
   // A real Excel date cell arrives as a serial number.
-  if (numeric !== null && numeric !== undefined && !/[a-z]/i.test(raw) && /^\d+(\.\d+)?$/.test(raw)) {
+  if (
+    numeric !== null &&
+    numeric !== undefined &&
+    !/[a-z]/i.test(raw) &&
+    /^\d+(\.\d+)?$/.test(raw)
+  ) {
     const iso = excelSerialToIsoDate(numeric);
     if (iso) return { value: iso, error: null, warning: null };
     return { value: null, error: `Deadline "${raw}" is not a valid date`, warning: null };
@@ -587,7 +702,7 @@ export function parseDate(cell: ImportCell | undefined): DateParse {
 
   // Day-month-name: 14-Mar-2026, 14 Mar 2026, Mar 14 2026, March 14, 2026
   const lower = raw.toLowerCase();
-  if (MONTH_NAMES.some(name => lower.includes(name))) {
+  if (MONTH_NAMES.some((name) => lower.includes(name))) {
     const cleaned = raw.replace(/(\d)(st|nd|rd|th)\b/gi, '$1').replace(/,/g, ' ');
     const parsed = new Date(cleaned);
     if (!Number.isNaN(parsed.getTime())) {
@@ -599,7 +714,11 @@ export function parseDate(cell: ImportCell | undefined): DateParse {
     }
   }
 
-  return { value: null, error: `Deadline "${raw}" is not a valid date (use YYYY-MM-DD)`, warning: null };
+  return {
+    value: null,
+    error: `Deadline "${raw}" is not a valid date (use YYYY-MM-DD)`,
+    warning: null,
+  };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -638,7 +757,7 @@ function toDateOnly(value: Date): string {
 export function parseImportRows(
   rows: ImportCell[][],
   mapping: HeaderMappingResult,
-  options: ParseRowsOptions = {}
+  options: ParseRowsOptions = {},
 ): { rows: ImportRow[]; rowsExamined: number; rowsWithoutTitle: number } {
   const result: ImportRow[] = [];
   const columns = mapping.columns;
@@ -670,7 +789,10 @@ export function parseImportRows(
     const repeatDays = parseRepeatDays(cellText(row, columns.get('repeatDays')));
     const repeatDayValues = repeatDays.value ?? [];
     const addToToday = parseAddToToday(cellText(row, columns.get('addToToday')));
-    const description = cellText(row, columns.get('description')).slice(0, TASK_DESCRIPTION_MAX_LENGTH);
+    const description = cellText(row, columns.get('description')).slice(
+      0,
+      TASK_DESCRIPTION_MAX_LENGTH,
+    );
     const tags = parseTags(cellText(row, columns.get('tags')));
     const title = cellText(row, columns.get('title'));
 
@@ -764,4 +886,55 @@ export function parseImportRows(
   }
 
   return { rows: result, rowsExamined, rowsWithoutTitle };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Preview edits
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Applies a Priority dropdown change to a preview row without altering its file data. */
+export function setRowPriority(row: ImportRow, priority: 1 | 2 | 3 | 4): ImportRow {
+  if (!row.task || row.task.priority === priority) return row;
+  return { ...row, task: { ...row.task, priority } };
+}
+
+/** Applies a Quadrant dropdown change to a preview row without altering its file data. */
+export function setRowQuadrant(row: ImportRow, quadrant: TaskQuadrant | null): ImportRow {
+  if (!row.task || row.task.quadrant === quadrant) return row;
+  return { ...row, task: { ...row.task, quadrant } };
+}
+
+/**
+ * Applies a Repeat dropdown change to a preview row.
+ *
+ * Only the frequency changes; an existing repeat's interval, selected weekdays
+ * and end date are preserved. Changing a row with no recurrence to Weekly
+ * recovers any Repeat Days / Repeat End Date cells that were in the file.
+ */
+export function setRowRepeat(
+  row: ImportRow,
+  frequency: 'daily' | 'weekly' | 'monthly' | null,
+): ImportRow {
+  if (!row.task) return row;
+  const current = row.task.recurrence;
+  if (frequency === null) {
+    return current === null ? row : { ...row, task: { ...row.task, recurrence: null } };
+  }
+  if (current?.frequency === frequency) return row;
+
+  const recurrence: RecurrenceConfig = {
+    frequency,
+    interval: current?.interval ?? 1,
+  };
+  if (frequency === 'weekly') {
+    const days = current?.days ?? parseRepeatDays(row.cells['repeatDays'] ?? '').value ?? [];
+    if (days.length > 0) recurrence.days = [...days];
+  }
+  const endDate =
+    current?.endDate ??
+    parseDate({ text: row.cells['repeatEndDate'] ?? '', numeric: null }).value ??
+    undefined;
+  if (endDate) recurrence.endDate = endDate;
+
+  return { ...row, task: { ...row.task, recurrence } };
 }

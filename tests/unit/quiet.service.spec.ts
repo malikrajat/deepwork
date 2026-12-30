@@ -6,6 +6,7 @@ import { TimerService } from '../../src/app/core/services/timer.service';
 import { AttentionService } from '../../src/app/core/services/attention.service';
 import { NotificationService } from '../../src/app/core/services/notification.service';
 import { UiService } from '../../src/app/core/services/ui.service';
+import { setActiveLocale } from '../../src/app/core/i18n/i18n-state';
 
 /**
  * Pause, mute and focus are one implementation for every surface.
@@ -78,6 +79,7 @@ describe('QuietService', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
     vi.useRealTimers();
+    setActiveLocale('en-US');
   });
 
   describe('pause', () => {
@@ -90,6 +92,22 @@ describe('QuietService', () => {
       expect(timer.pause).toHaveBeenCalledTimes(1);
       expect(attention.pauseFor).toHaveBeenCalledWith(30);
       expect(notifications.showToastMessage.mock.calls[0][0]).toBe('Paused for 30 min');
+    });
+
+    it('localises pause, mute and status copy with the active locale', () => {
+      const { quiet, notifications } = make();
+      setActiveLocale('de-DE');
+      expect(quiet.statusLabel()).toBe('Erinnerungen an');
+      quiet.pause(null);
+      expect(notifications.showToastMessage.mock.calls[0][0]).toBe('Pausiert');
+      expect(notifications.showToastMessage.mock.calls[0][1]).toContain('bis Sie fortsetzen');
+      quiet.resume();
+      quiet.mute(60);
+      expect(notifications.showToastMessage.mock.calls.at(-1)?.[0]).toBe(
+        'Erinnerungston stummgeschaltet',
+      );
+      setActiveLocale('fr-FR');
+      expect(quiet.statusLabel()).toContain('Son coupé');
     });
 
     it('stops an alert that was already ringing', () => {

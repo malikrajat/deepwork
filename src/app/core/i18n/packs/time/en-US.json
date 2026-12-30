@@ -1,0 +1,181 @@
+{
+  "pages": {
+    "time": {
+      "eyebrow": "Task by task",
+      "title": "Time by Task",
+      "subtitle": "{period} — where your focus went, grouped by the work it paid for",
+      "header": {
+        "trackedAllTime": "{duration} tracked all time",
+        "readAnalytics": "Read analytics",
+        "startSession": "Start a session"
+      },
+      "periods": {
+        "today": {
+          "label": "Today",
+          "short": "today",
+          "description": "today"
+        },
+        "week": {
+          "label": "This week",
+          "short": "this week",
+          "description": "the last seven days"
+        },
+        "month": {
+          "label": "This month",
+          "short": "this month",
+          "description": "this month"
+        },
+        "year": {
+          "label": "This year",
+          "short": "this year",
+          "description": "this year"
+        },
+        "all": {
+          "label": "All time",
+          "short": "all time",
+          "description": "all time, by {grain}"
+        },
+        "custom": {
+          "label": "Custom",
+          "labelRange": "Custom range",
+          "short": "custom range",
+          "description": "the selected range"
+        }
+      },
+      "bucketHeader": {
+        "hour": "Time of day",
+        "day": "Day",
+        "week": "Week",
+        "month": "Month",
+        "year": "Year"
+      },
+      "bucketHeaderLower": {
+        "hour": "time of day",
+        "day": "day",
+        "week": "week",
+        "month": "month",
+        "year": "year"
+      },
+      "grain": {
+        "hour": "hour",
+        "day": "day",
+        "week": "week",
+        "month": "month",
+        "year": "year"
+      },
+      "weekShort": "W{index}",
+      "untaskedTitle": "Untasked focus",
+      "cadence": {
+        "daily": "Repeats daily",
+        "weekly": "Repeats weekly",
+        "monthly": "Repeats monthly",
+        "occasional": "Repeats occasionally",
+        "multiday": "Multi-day",
+        "oneoff": "One-off",
+        "untasked": "Not linked to a task"
+      },
+      "cadenceSentence": {
+        "daily": "repeats daily",
+        "weekly": "repeats weekly",
+        "monthly": "repeats monthly",
+        "occasional": "repeats occasionally"
+      },
+      "periodBar": {
+        "aria": "Time period",
+        "rangeAria": "Custom date range",
+        "from": "From",
+        "to": "To",
+        "rangeNote": "Pick one day for a single day, or two for a span."
+      },
+      "empty": {
+        "noDataTitle": "No focus time tracked yet",
+        "noDataBody": "Start a focus session from the Dashboard and link it to a task. The time lands here, grouped by the work it paid for — including the work that comes back every day.",
+        "goDashboard": "Go to Dashboard",
+        "noTime": "No focus time {period}",
+        "widerWindow": "You have {duration} tracked all time across {sessions, plural, one {# session} other {# sessions}}. Try a wider window.",
+        "showAllTime": "Show all time",
+        "noMatchTitle": "No tasks match this search",
+        "noMatchBody": "Try a different word, or clear the search.",
+        "clearSearch": "Clear search"
+      },
+      "summary": {
+        "aria": "Time totals",
+        "focusedTime": "Focused time",
+        "sessions": "Sessions",
+        "activeDays": "Active days",
+        "tasksWithTime": "Tasks with time",
+        "focusBlocks": "{count, plural, one {one focus block} other {focus blocks}}",
+        "daysTouched": "{count, plural, one {day touched} other {days touched}}",
+        "groupedByTitle": "grouped by title",
+        "selectedRange": "selected range"
+      },
+      "allocation": {
+        "aria": "Where this period's focus went",
+        "shareOfFocus": "Share of focus",
+        "totalThisPeriod": "{duration} this period",
+        "everythingElse": "Everything else · {percent}%",
+        "emptyAria": "No focus time in this period"
+      },
+      "insights": {
+        "aria": "What this period says",
+        "eyebrow": "What this says",
+        "title": "Read the shape, not only the total.",
+        "noSessions": "No focus sessions in {period}. All time you have tracked {duration} across {sessions, plural, one {# session} other {# sessions}}.",
+        "topMost": "Most of this period went to {title}: {duration} across {sessions, plural, one {# session} other {# sessions}} on {days, plural, one {# day} other {# days}}.",
+        "topLargest": "Your largest tracked task this period was {title}: {duration} across {sessions, plural, one {# session} other {# sessions}} on {days, plural, one {# day} other {# days}}.",
+        "repeatNote": " It {cadence}, so it is the work worth protecting a slot for.",
+        "repeatShare": "{percent}% of this period went to work that repeats — {duration} on {sessions, plural, one {# session} other {# sessions}}.",
+        "noRepeatAll": "Work that does not repeat took all of this period — {duration} of one-off, multi-day or untasked time.",
+        "noRepeatSplit": "Work that does not repeat took {nonRepeating}% of this period; work that repeats the other {repeating}%.",
+        "steady": "{title} appears on {days, plural, one {# day} other {# days}} of the {span, plural, one {# day} other {# days}} since {since} — {percent}% consistency.",
+        "longBlocks": "The average focus block was {minutes} minutes; blocks this long are worth splitting if the work does not need them.",
+        "shortBlocks": "The average focus block was {minutes} minutes — short enough that a longer block may protect the work from interruptions."
+      },
+      "toolbar": {
+        "searchPlaceholder": "Search the work you spend time on...",
+        "clearAria": "Clear search",
+        "count": "{shown} of {total} with time"
+      },
+      "legend": {
+        "aria": "Bar colour key",
+        "repeating": "Repeating work",
+        "oneOff": "One-off",
+        "multiDay": "Multi-day",
+        "untasked": "Untasked",
+        "current": "Ring = current {grain}"
+      },
+      "list": {
+        "aria": "Task time list — scroll for more"
+      },
+      "row": {
+        "count": "{count, plural, one {# task row} other {# task rows}}",
+        "linkTask": "link a task next time",
+        "totals": "{sessions, plural, one {# session} other {# sessions}} · {days, plural, one {# day} other {# days}}",
+        "first": "First",
+        "last": "Last",
+        "bucketCurrent": " · current {grain}",
+        "chartNote": "{period} · by {grain} · {duration} in this window · open for the breakdown",
+        "chartLabel": "{title}: {duration} in {period}"
+      },
+      "methodNote": "Time is counted from work sessions — finished or stopped early — that were linked to a task. Repeating work is grouped by title, so each daily copy adds to the same row; a task that has been deleted keeps the title recorded on its sessions. Only the rows in view are in the page — scroll the list to reach the rest.",
+      "detail": {
+        "closeAria": "Close task details",
+        "summary": "{from} – {to} · {sessions, plural, one {# session} other {# sessions}} · {days, plural, one {# day} other {# days}}",
+        "thisPeriod": "This period",
+        "allTime": "All time",
+        "average": "Average",
+        "perSession": "per session",
+        "consistency": "Consistency",
+        "consistencyValue": "{days} of {span} days in the span",
+        "breakdownBy": "Breakdown by {grain}",
+        "time": "Time",
+        "sessions": "Sessions",
+        "days": "Days",
+        "recentSessions": "Recent sessions",
+        "inThisPeriod": "{count} in this period",
+        "stoppedEarly": "Stopped early",
+        "moreSessions": "{count, plural, one {+ # more in this period} other {+ # more in this period}}"
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { AttentionService } from './attention.service';
 import { NotificationService } from './notification.service';
 import { UiService } from './ui.service';
 import { LogService } from './log.service';
-import { muteConfirmation } from '../constants/nudge.constants';
+import { tActive } from '../i18n/i18n-state';
 
 /**
  * The app's own "be quiet for a while" controls, in one place.
@@ -66,10 +66,10 @@ export class QuietService implements OnDestroy {
    * never describe the same state differently.
    */
   readonly statusLabel = computed(() => {
-    if (this.paused()) return `Paused ${this.attention.pauseLabel()}`;
-    if (this.muted()) return `Sound muted until ${this.attention.muteLabel()}`;
-    if (this.focusMode()) return 'Focus mode on';
-    return 'Reminders on';
+    if (this.paused()) return tActive('quiet.pausedUntil', { until: this.attention.pauseLabel() });
+    if (this.muted()) return tActive('quiet.mutedUntil', { until: this.attention.muteLabel() });
+    if (this.focusMode()) return tActive('quiet.focusOn');
+    return tActive('quiet.remindersOn');
   });
 
   /** True when the current pause is what stopped a running timer. */
@@ -114,10 +114,12 @@ export class QuietService implements OnDestroy {
     if (minutes !== null && this.timerWasPaused) this.scheduleResume(minutes);
 
     this.notifications.showToastMessage(
-      minutes === null ? 'Paused' : `Paused for ${minutes} min`,
       minutes === null
-        ? 'Timer and reminders are paused until you resume. Every surface has the same Resume.'
-        : `Back at ${this.attention.pauseLabel()}. Reminders are held until then.`,
+        ? tActive('quiet.toasts.paused')
+        : tActive('quiet.toasts.pausedFor', { minutes }),
+      minutes === null
+        ? tActive('quiet.toasts.pausedBody')
+        : tActive('quiet.toasts.pausedUntilBody', { until: this.attention.pauseLabel() }),
       this.timer.timerType(),
       this.notifications.nextQuote('pause'),
     );
@@ -143,12 +145,15 @@ export class QuietService implements OnDestroy {
 
     // One card, not two: the second would replace the first within the same
     // blink, and the held count is part of the same answer anyway.
+    const focus = this.timer.timerType() === 'work';
     const body =
       held > 0
-        ? `Back to ${this.timer.timerType() === 'work' ? 'focus' : 'break'}. ${held} held reminder${held === 1 ? '' : 's'} will arrive with the next one.`
-        : `Back to ${this.timer.timerType() === 'work' ? 'focus' : 'break'}.`;
+        ? tActive(focus ? 'quiet.toasts.backToFocusHeld' : 'quiet.toasts.backToBreakHeld', {
+            count: held,
+          })
+        : tActive(focus ? 'quiet.toasts.backToFocus' : 'quiet.toasts.backToBreak');
     this.notifications.showToastMessage(
-      'Resumed',
+      tActive('quiet.toasts.resumed'),
       body,
       this.timer.timerType(),
       this.notifications.nextQuote('resume'),
@@ -161,8 +166,8 @@ export class QuietService implements OnDestroy {
   mute(minutes: number | 'today'): void {
     this.attention.muteFor(minutes);
     this.notifications.showToastMessage(
-      'Reminder sound muted',
-      muteConfirmation(this.attention.muteLabel()),
+      tActive('quiet.toasts.mutedTitle'),
+      tActive('quiet.toasts.mutedBody', { until: this.attention.muteLabel() }),
       'work',
       this.notifications.nextQuote('mute'),
     );
@@ -173,8 +178,8 @@ export class QuietService implements OnDestroy {
   unmute(): void {
     this.attention.unmute();
     this.notifications.showToastMessage(
-      'Sound is back on',
-      'Reminders will ring again when they arrive.',
+      tActive('quiet.toasts.unmutedTitle'),
+      tActive('quiet.toasts.unmutedBody'),
       'work',
       this.notifications.nextQuote('unmute'),
     );
@@ -205,8 +210,12 @@ export class QuietService implements OnDestroy {
       this.timer.resume();
       this.timerWasPaused = false;
       this.notifications.showToastMessage(
-        'Timer resumed',
-        `Pause over — back to ${this.timer.timerType() === 'work' ? 'focus' : 'break'}.`,
+        tActive('quiet.toasts.timerResumed'),
+        tActive(
+          this.timer.timerType() === 'work'
+            ? 'quiet.toasts.pauseOverFocus'
+            : 'quiet.toasts.pauseOverBreak',
+        ),
         this.timer.timerType(),
         this.notifications.nextQuote('resume'),
       );

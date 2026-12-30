@@ -1,4 +1,4 @@
-import { Injectable, inject, effect, signal } from '@angular/core';
+import { Injectable, OnDestroy, inject, effect, signal } from '@angular/core';
 import { SettingsService } from './settings.service';
 import { ThemePreference } from '../models/settings.model';
 
@@ -15,7 +15,7 @@ export type EffectiveTheme = 'light' | 'dark';
  * told again when the user switches.
  */
 @Injectable({ providedIn: 'root' })
-export class ThemeService {
+export class ThemeService implements OnDestroy {
   private readonly settings = inject(SettingsService);
 
   /** The theme actually in force, after `system` has been resolved. */
@@ -26,10 +26,16 @@ export class ThemeService {
       ? window.matchMedia('(prefers-color-scheme: dark)')
       : null;
 
+  private readonly handleSchemeChange = (): void => this.apply();
+
   constructor() {
     this.apply();
     effect(() => this.apply());
-    this.media?.addEventListener('change', () => this.apply());
+    this.media?.addEventListener?.('change', this.handleSchemeChange);
+  }
+
+  ngOnDestroy(): void {
+    this.media?.removeEventListener?.('change', this.handleSchemeChange);
   }
 
   apply(): void {
@@ -37,11 +43,7 @@ export class ThemeService {
 
     const choice: ThemePreference = this.settings.settings().theme;
     const effective: EffectiveTheme =
-      choice === 'light' || choice === 'dark'
-        ? choice
-        : this.media?.matches
-          ? 'dark'
-          : 'light';
+      choice === 'light' || choice === 'dark' ? choice : this.media?.matches ? 'dark' : 'light';
 
     this.effective.set(effective);
 

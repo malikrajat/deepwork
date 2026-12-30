@@ -1,0 +1,735 @@
+<app-page-header
+  [eyebrow]="'pages.calendar.eyebrow' | t"
+  [title]="'pages.calendar.title' | t"
+  [subtitle]="
+    'pages.calendar.subtitle'
+      | t
+        : {
+            date: longDate(),
+            tasks: totals().tasks,
+            pomodoros: totals().pomodoros,
+            focusMinutes: focusMinutes(),
+          }
+  "
+>
+  <div class="header-actions">
+    <span class="cal-stat">{{
+      'pages.calendar.header.focusMin' | t: { minutes: totals().focusMinutes }
+    }}</span>
+    <span class="cal-stat">{{
+      (hasPins() ? 'pages.calendar.header.handPlaced' : 'pages.calendar.header.autoFlow') | t
+    }}</span>
+    <button
+      class="cal-btn"
+      type="button"
+      (click)="focusFirst()"
+      [disabled]="!nextFocusTask()"
+      [appTooltip]="'pages.calendar.header.focusFirstTooltip' | t"
+    >
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path
+          d="M7 4.6v14.8a1 1 0 0 0 1.54.84l11.2-7.4a1 1 0 0 0 0-1.68L8.54 3.76A1 1 0 0 0 7 4.6Z"
+        />
+      </svg>
+      {{ 'pages.calendar.header.focusFirst' | t }}
+    </button>
+    <button
+      class="cal-btn ghost"
+      type="button"
+      (click)="clearPins()"
+      [disabled]="!hasPins()"
+      [appTooltip]="'pages.calendar.header.clearPinsTooltip' | t"
+    >
+      {{ 'pages.calendar.header.clearPins' | t }}
+    </button>
+    <button
+      class="cal-btn ghost"
+      type="button"
+      (click)="fitDay()"
+      [appTooltip]="'pages.calendar.header.fitDayTooltip' | t"
+    >
+      {{ 'pages.calendar.header.fitDay' | t }}
+    </button>
+  </div>
+</app-page-header>
+
+<div class="cal-toolbar">
+  <div class="date-nav">
+    <button
+      class="nav-btn"
+      type="button"
+      (click)="shiftDay(-1)"
+      [attr.aria-label]="'pages.calendar.toolbar.prevDay' | t"
+    >
+      ‹
+    </button>
+    <button class="nav-btn today-btn" type="button" [class.active]="isToday()" (click)="goToday()">
+      {{ 'pages.calendar.toolbar.today' | t }}
+    </button>
+    <button
+      class="nav-btn"
+      type="button"
+      (click)="shiftDay(1)"
+      [attr.aria-label]="'pages.calendar.toolbar.nextDay' | t"
+    >
+      ›
+    </button>
+  </div>
+  <input
+    class="date-input"
+    type="date"
+    [value]="selectedDate()"
+    (change)="onDateInput($event)"
+    [attr.aria-label]="'pages.calendar.toolbar.pickDate' | t"
+  />
+  <span class="day-title">{{ longDate() }}</span>
+  <div class="day-window">
+    <span class="window-label">{{ 'pages.calendar.toolbar.dayWindow' | t }}</span>
+    <input
+      type="time"
+      step="300"
+      [value]="startTime()"
+      (change)="onDayStart($event)"
+      [attr.aria-label]="'pages.calendar.toolbar.dayStarts' | t"
+    />
+    <span class="dash">–</span>
+    <input
+      type="time"
+      step="300"
+      [value]="endTime()"
+      (change)="onDayEnd($event)"
+      [attr.aria-label]="'pages.calendar.toolbar.dayEnds' | t"
+    />
+  </div>
+</div>
+
+<div class="week-strip">
+  @for (day of weekStrip(); track day.date) {
+    <button
+      class="week-day"
+      type="button"
+      [class.active]="day.date === selectedDate()"
+      [class.is-today]="day.isToday"
+      (click)="selectDate(day.date)"
+    >
+      <span class="wd-name">{{ day.weekday }}</span>
+      <span class="wd-num">{{ day.dayNumber }}</span>
+      <span class="wd-meta">{{ 'pages.calendar.week.tasks' | t: { count: day.tasks } }}</span>
+      <span class="wd-focus">{{ day.focusLabel }}</span>
+    </button>
+  }
+</div>
+
+<div class="cal-layout">
+  <!-- ── Priority queue ─────────────────────────────────────────────── -->
+  <aside class="queue-rail">
+    <div class="rail-head">
+      <div class="rail-head-row">
+        <span class="rail-title">{{ 'pages.calendar.queue.title' | t }}</span>
+        <button
+          type="button"
+          class="rail-collapse"
+          (click)="toggleAllGroups()"
+          [appTooltip]="
+            (allGroupsCollapsed()
+              ? 'pages.calendar.queue.expandAll'
+              : 'pages.calendar.queue.collapseAll'
+            ) | t
+          "
+        >
+          {{
+            (allGroupsCollapsed()
+              ? 'pages.calendar.queue.expandAllLabel'
+              : 'pages.calendar.queue.collapseAllLabel'
+            ) | t
+          }}
+        </button>
+      </div>
+      <span class="rail-hint">{{ 'pages.calendar.queue.hint' | t }}</span>
+    </div>
+    <div class="rail-scroll">
+      @for (group of queueGroups(); track group.id) {
+        <section
+          class="rail-group"
+          [class.is-collapsed]="isGroupCollapsed(group.id)"
+          [style.--q-color]="group.color"
+        >
+          <button
+            type="button"
+            class="rail-group-head"
+            (click)="toggleGroup(group.id)"
+            [attr.aria-expanded]="!isGroupCollapsed(group.id)"
+          >
+            <svg
+              class="chevron"
+              [class.open]="!isGroupCollapsed(group.id)"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <polyline points="9,6 15,12 9,18" />
+            </svg>
+            <span class="dot"></span>
+            <span class="group-label">{{ group.label }}</span>
+            @if (isGroupCollapsed(group.id)) {
+              <span class="group-summary">{{ group.items.length }} · {{ group.focusLabel }}</span>
+            } @else {
+              <span class="group-count">{{ group.items.length }}</span>
+            }
+          </button>
+          @if (!isGroupCollapsed(group.id)) {
+            @for (item of group.items; track item.task.id) {
+              <article
+                class="rail-card"
+                [class.pinned]="item.pinned"
+                [class.dragging]="dragTaskId() === item.task.id"
+                (pointerdown)="onItemPointerDown($event, item.task)"
+              >
+                <span class="seq">{{ item.seq }}</span>
+                <div class="rail-body">
+                  <span class="rail-task" [appTooltip]="item.task.title">{{
+                    item.task.title
+                  }}</span>
+                  <span class="rail-meta">
+                    <span>{{
+                      'pages.calendar.queue.pomodoros' | t: { count: item.pomodoros }
+                    }}</span>
+                    <span>·</span>
+                    <span>{{ item.atLabel }}</span>
+                  </span>
+                </div>
+                <div class="rail-actions">
+                  <button
+                    type="button"
+                    [disabled]="item.isFirst"
+                    [attr.aria-label]="'pages.calendar.queue.moveEarlier' | t"
+                    (click)="reorder(item.task, -1, $event)"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    [disabled]="item.isLast"
+                    [attr.aria-label]="'pages.calendar.queue.moveLater' | t"
+                    (click)="reorder(item.task, 1, $event)"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    [class.on]="item.pinned"
+                    [attr.aria-label]="'pages.calendar.queue.pinToggle' | t"
+                    [appTooltip]="
+                      (item.pinned
+                        ? 'pages.calendar.queue.pinnedTooltip'
+                        : 'pages.calendar.queue.pinTooltip'
+                      ) | t
+                    "
+                    (click)="togglePin(item.task, $event)"
+                  >
+                    📌
+                  </button>
+                  @if (canStartFocus(item.task)) {
+                    <button
+                      type="button"
+                      class="rail-focus"
+                      [attr.aria-label]="
+                        'pages.calendar.queue.startFocusAria' | t: { title: item.task.title }
+                      "
+                      [appTooltip]="'pages.calendar.queue.startFocusTooltip' | t"
+                      (click)="startFocus(item.task, $event)"
+                    >
+                      <svg
+                        width="11"
+                        height="11"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="rail-edit"
+                    [attr.aria-label]="
+                      'pages.calendar.queue.editAria' | t: { title: item.task.title }
+                    "
+                    [appTooltip]="'pages.calendar.queue.editTooltip' | t"
+                    (click)="editTask(item.task, $event)"
+                  >
+                    ✎
+                  </button>
+                </div>
+              </article>
+            }
+            @if (group.items.length === 0) {
+              <p class="rail-empty">{{ 'pages.calendar.queue.emptyQuadrant' | t }}</p>
+            }
+          }
+        </section>
+      }
+
+      @if (unassignedItems().length) {
+        <section
+          class="rail-group unassigned-group"
+          [class.is-collapsed]="isGroupCollapsed('unassigned')"
+        >
+          <button
+            type="button"
+            class="rail-group-head"
+            (click)="toggleGroup('unassigned')"
+            [attr.aria-expanded]="!isGroupCollapsed('unassigned')"
+          >
+            <svg
+              class="chevron"
+              [class.open]="!isGroupCollapsed('unassigned')"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+            >
+              <polyline points="9,6 15,12 9,18" />
+            </svg>
+            <span class="dot"></span>
+            <span class="group-label">{{ 'common.unassigned' | t }}</span>
+            <span class="group-count">{{ unassignedItems().length }}</span>
+          </button>
+          @if (!isGroupCollapsed('unassigned')) {
+            @for (item of unassignedItems(); track item.task.id) {
+              <article
+                class="rail-card"
+                [class.pinned]="item.pinned"
+                [class.dragging]="dragTaskId() === item.task.id"
+                (pointerdown)="onItemPointerDown($event, item.task)"
+              >
+                <span class="seq muted">–</span>
+                <div class="rail-body">
+                  <span class="rail-task" [appTooltip]="item.task.title">{{
+                    item.task.title
+                  }}</span>
+                  <span class="rail-meta"
+                    ><span>{{ item.atLabel }}</span></span
+                  >
+                </div>
+                <div class="rail-actions">
+                  <button
+                    type="button"
+                    (click)="assignToQuadrant(item.task, $event)"
+                    [appTooltip]="
+                      'pages.calendar.queue.putIn'
+                        | t: { quadrant: ('common.quadrants.urgentImportant.fullLabel' | t) }
+                    "
+                  >
+                    Q1
+                  </button>
+                  <button
+                    type="button"
+                    class="rail-edit"
+                    [attr.aria-label]="
+                      'pages.calendar.queue.editAria' | t: { title: item.task.title }
+                    "
+                    [appTooltip]="'pages.calendar.queue.editTooltip' | t"
+                    (click)="editTask(item.task, $event)"
+                  >
+                    ✎
+                  </button>
+                </div>
+              </article>
+            }
+            <p class="rail-note">{{ 'pages.calendar.queue.unassignedNote' | t }}</p>
+          }
+        </section>
+      }
+    </div>
+    @if (overflow().length) {
+      <div class="rail-warning">
+        <strong>{{
+          'pages.calendar.queue.overflowCount' | t: { count: overflow().length }
+        }}</strong>
+        {{ 'pages.calendar.queue.overflowTail' | t }}
+        <button type="button" (click)="fitDay()">
+          {{ 'pages.calendar.header.fitDay' | t }}
+        </button>
+      </div>
+    }
+  </aside>
+
+  <!-- ── Timeline ───────────────────────────────────────────────────── -->
+  <section class="timeline">
+    <header class="timeline-head">
+      <div class="summary">
+        <span class="chip">{{
+          'pages.calendar.timeline.scheduled' | t: { count: totals().tasks }
+        }}</span>
+        <span class="chip accent">{{
+          'pages.calendar.timeline.focus' | t: { duration: duration(totals().focusMinutes) }
+        }}</span>
+        <span class="chip cyan">{{
+          'pages.calendar.timeline.pomodoros' | t: { count: totals().pomodoros }
+        }}</span>
+        <span class="chip muted">{{
+          'pages.calendar.timeline.breaks'
+            | t
+              : {
+                  count: totals().breaks,
+                  duration: duration(totals().breakMinutes),
+                }
+        }}</span>
+      </div>
+    </header>
+
+    <div class="timeline-scroll" tabindex="0">
+      <div class="gutter">
+        @for (hour of hourMarks(); track hour) {
+          <div class="hour-cell" [style.height.px]="pxPerHour()">
+            <span>{{ hourLabel(hour) }}</span>
+          </div>
+        }
+      </div>
+
+      <div
+        #grid
+        class="day-grid"
+        role="presentation"
+        [style.height.px]="gridHeight()"
+        [class.drop-active]="dragTaskId() !== null"
+        (click)="onGridClick($event)"
+      >
+        @for (hour of hourMarks(); track hour) {
+          <div class="hour-line" [style.top.px]="minuteToPx(hour * 60)"></div>
+        }
+
+        @for (item of layout(); track item.block.id) {
+          @if (item.block.kind === 'focus') {
+            <article
+              class="ev focus"
+              tabindex="0"
+              [class.pinned]="item.block.pinned"
+              [class.continued]="item.block.continued"
+              [class.multi]="item.block.taskIds.length > 1"
+              [class.selected]="panelBlockId() === item.block.id"
+              [class.dragging]="isDraggingBlock(item.block)"
+              [class.compact]="item.height < 52"
+              [style.top.px]="blockTop(item)"
+              [style.height.px]="item.height"
+              [style.left.%]="item.left"
+              [style.width.%]="item.width"
+              [style.background]="
+                'linear-gradient(135deg, ' + item.tint + ', rgba(14, 12, 30, 0.88))'
+              "
+              [style.border-color]="item.stroke"
+              [style.border-left-color]="item.color"
+              (pointerdown)="onBlockPointerDown($event, item)"
+              (click)="openPanel(item.block, $event)"
+              (keydown)="onBlockKeydown($event, item.block)"
+            >
+              <div class="ev-head">
+                <span class="ev-time"
+                  >{{ formatMinute(item.block.startMin) }}–{{
+                    formatMinute(item.block.endMin)
+                  }}</span
+                >
+                <span class="ev-badges">
+                  @if (item.block.pinned) {
+                    <span class="badge pin">{{ 'pages.calendar.timeline.pinned' | t }}</span>
+                  }
+                  @if (item.block.continued) {
+                    <span class="badge">{{ 'pages.calendar.timeline.continued' | t }}</span>
+                  }
+                </span>
+              </div>
+              @for (task of item.tasks; track task.id) {
+                <div class="ev-task">
+                  <button
+                    class="ev-check"
+                    type="button"
+                    (click)="complete(task, $event)"
+                    [attr.aria-label]="
+                      'pages.calendar.timeline.markComplete' | t: { title: task.title }
+                    "
+                  ></button>
+                  <span class="ev-title" [appTooltip]="task.title">{{ task.title }}</span>
+                  @if (canStartFocus(task)) {
+                    <button
+                      class="ev-focus"
+                      type="button"
+                      [attr.aria-label]="
+                        'pages.calendar.timeline.startFocusAria' | t: { title: task.title }
+                      "
+                      [appTooltip]="'pages.calendar.timeline.startFocusTooltip' | t"
+                      (click)="startFocus(task, $event)"
+                    >
+                      <svg
+                        width="11"
+                        height="11"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    </button>
+                  }
+                </div>
+              }
+              <span
+                class="ev-resize"
+                (pointerdown)="onResizePointerDown($event, item)"
+                [appTooltip]="'pages.calendar.timeline.resizeTooltip' | t"
+              ></span>
+            </article>
+          } @else {
+            <div
+              class="ev rest"
+              [class.long]="item.block.kind === 'long-break'"
+              [style.top.px]="item.top"
+              [style.height.px]="item.height"
+              [style.left.%]="item.left"
+              [style.width.%]="item.width"
+              [appTooltip]="
+                'pages.calendar.timeline.breakTooltip' | t: { label: breakLabel(item.block) }
+              "
+            >
+              @if (item.height >= 22) {
+                <span class="rest-label">{{ breakLabel(item.block) }}</span>
+                <span class="rest-time">{{
+                  duration(item.block.endMin - item.block.startMin)
+                }}</span>
+              }
+            </div>
+          }
+        }
+
+        @if (dragPreviewTop() !== null) {
+          <div class="drop-hint" [style.top.px]="dragPreviewTop()!">
+            <span>{{ formatMinute(dragPreviewStart()!) }}</span>
+          </div>
+        }
+
+        @if (nowTop() !== null) {
+          <div class="now-line" [style.top.px]="nowTop()!"><span class="now-dot"></span></div>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Slot panel ─────────────────────────────────────────────────── -->
+  @if (panel(); as target) {
+    <aside class="slot-panel">
+      <header class="panel-head">
+        <div>
+          <span class="panel-time">{{ formatMinute(target.startMin) }}</span>
+          <span class="panel-sub">{{ panelSubtitle() }}</span>
+        </div>
+        <button
+          type="button"
+          class="panel-close"
+          (click)="closePanel()"
+          [attr.aria-label]="'pages.calendar.panel.closeAria' | t"
+        >
+          ✕
+        </button>
+      </header>
+
+      @if (panelBreak(); as brk) {
+        <p class="panel-note">
+          {{
+            'pages.calendar.panel.breakReserved'
+              | t
+                : {
+                    label: breakLabel(brk),
+                    duration: duration(brk.endMin - brk.startMin),
+                  }
+          }}
+        </p>
+      } @else {
+        @if (panelTasks().length) {
+          <div class="panel-tasks">
+            @for (task of panelTasks(); track task.id) {
+              <div class="panel-task" [class.done]="task.status === 'done'">
+                <div class="panel-task-head">
+                  <button
+                    class="ev-check"
+                    type="button"
+                    (click)="complete(task, $event)"
+                    [attr.aria-label]="
+                      'pages.calendar.timeline.markComplete' | t: { title: task.title }
+                    "
+                  ></button>
+                  <span class="panel-task-title" [appTooltip]="task.title">{{ task.title }}</span>
+                </div>
+                <div class="panel-task-meta">
+                  <span
+                    class="q-chip"
+                    [style.background]="quadrantTint(task)"
+                    [style.color]="quadrantColor(task)"
+                    >{{ quadrantLabel(task) }}</span
+                  >
+                  <span class="meta-text">{{
+                    'pages.calendar.panel.pomodoroMeta'
+                      | t: { count: pomodoros(task.id), time: taskTimeLabel(task) }
+                  }}</span>
+                </div>
+                <div class="panel-task-actions">
+                  <button
+                    type="button"
+                    (click)="nudge(task, -5, $event)"
+                    [appTooltip]="'pages.calendar.panel.moveEarlierTooltip' | t"
+                  >
+                    {{ 'pages.calendar.panel.moveEarlierLabel' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="nudge(task, 5, $event)"
+                    [appTooltip]="'pages.calendar.panel.moveLaterTooltip' | t"
+                  >
+                    {{ 'pages.calendar.panel.moveLaterLabel' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="bumpPomodoros(task, 1, $event)"
+                    [appTooltip]="'pages.calendar.panel.addPomodoroTooltip' | t"
+                  >
+                    {{ 'pages.calendar.panel.addPomodoroLabel' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="bumpPomodoros(task, -1, $event)"
+                    [appTooltip]="'pages.calendar.panel.removePomodoroTooltip' | t"
+                    [disabled]="pomodoros(task.id) <= 1"
+                  >
+                    {{ 'pages.calendar.panel.removePomodoroLabel' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    [class.on]="isPinned(task.id)"
+                    (click)="togglePin(task, $event)"
+                    [appTooltip]="'pages.calendar.panel.pinToggle' | t"
+                  >
+                    {{
+                      (isPinned(task.id)
+                        ? 'pages.calendar.panel.unpin'
+                        : 'pages.calendar.panel.pin'
+                      ) | t
+                    }}
+                  </button>
+                  <button
+                    type="button"
+                    class="danger"
+                    (click)="unschedule(task, $event)"
+                    [appTooltip]="'pages.calendar.panel.unscheduleTooltip' | t"
+                  >
+                    {{ 'pages.calendar.panel.remove' | t }}
+                  </button>
+                  <button
+                    type="button"
+                    class="edit-task"
+                    (click)="editTask(task, $event)"
+                    [appTooltip]="'pages.calendar.panel.editTooltip' | t"
+                  >
+                    {{ 'pages.calendar.panel.edit' | t }}
+                  </button>
+                  @if (canStartFocus(task)) {
+                    <button
+                      type="button"
+                      class="start-focus-task"
+                      (click)="startFocus(task, $event)"
+                      [appTooltip]="'pages.calendar.panel.startFocusTooltip' | t"
+                    >
+                      {{ 'pages.calendar.panel.startFocus' | t }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="panel-note">{{ 'pages.calendar.panel.freeSlot' | t }}</p>
+        }
+
+        <div class="panel-add">
+          <h4>{{ 'pages.calendar.panel.addTitle' | t }}</h4>
+          <input
+            class="panel-search"
+            type="search"
+            [placeholder]="'pages.calendar.panel.searchPlaceholder' | t"
+            [value]="search()"
+            (input)="onSearch($event)"
+            [attr.aria-label]="'pages.calendar.panel.searchAria' | t"
+          />
+          <div class="panel-candidates">
+            @for (task of candidates(); track task.id) {
+              <button type="button" class="candidate" (click)="addExisting(task, target.startMin)">
+                <span class="cand-title" [appTooltip]="task.title">{{ task.title }}</span>
+                <span class="cand-meta">{{ quadrantLabel(task) }}</span>
+              </button>
+            }
+            @if (candidates().length === 0) {
+              <p class="panel-note small">{{ 'pages.calendar.panel.noMatches' | t }}</p>
+            }
+          </div>
+
+          <div>
+            <div class="panel-new-field" [class.with-dictation]="speech.available">
+              <input
+                #newTitleInput
+                class="panel-search"
+                type="text"
+                [placeholder]="'pages.calendar.panel.newTitlePlaceholder' | t"
+                [value]="newTitle()"
+                [attr.maxlength]="titleMax"
+                (input)="onNewTitle($event)"
+                (keydown.enter)="createTask(target.startMin)"
+                [attr.aria-label]="'pages.calendar.panel.newTitleAria' | t"
+              />
+              <app-mic-button owner="calendar-new-title" (dictation)="insertIntoNewTitle($event)" />
+            </div>
+            <div class="panel-new-row">
+              <select
+                [value]="newPomodoros()"
+                (change)="onNewPomodoros($event)"
+                [attr.aria-label]="'pages.calendar.panel.pomodorosAria' | t"
+              >
+                @for (n of pomodoroChoices; track n) {
+                  <option [value]="n">
+                    {{ 'pages.calendar.panel.pomodoroOption' | t: { count: n } }}
+                  </option>
+                }
+              </select>
+              <button type="button" class="cal-btn primary" (click)="createTask(target.startMin)">
+                {{ 'pages.calendar.panel.add' | t }}
+              </button>
+            </div>
+            <p class="panel-hint">
+              {{
+                'pages.calendar.panel.newTaskHint'
+                  | t: { quadrant: slotQuadrantLabel(), max: titleMax }
+              }}
+            </p>
+          </div>
+        </div>
+
+        <footer class="panel-foot">
+          <span class="panel-hint">{{ 'pages.calendar.panel.footerHint' | t }}</span>
+        </footer>
+      }
+    </aside>
+  }
+</div>
+
+@if (dragGhost(); as ghost) {
+  <div class="drag-ghost" [style.left.px]="ghost.x" [style.top.px]="ghost.y">
+    {{ ghost.title }}
+  </div>
+}

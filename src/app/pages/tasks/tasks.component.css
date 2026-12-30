@@ -1,0 +1,541 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow: hidden;
+}
+.tasks-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 16px;
+}
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.page-title {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.filters-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--control-bg);
+  border: 1px solid rgba(139, 92, 246, 0.12);
+  border-radius: 8px;
+  min-height: 36px;
+  padding: 0 12px;
+  flex: 1 1 320px;
+  min-width: 200px;
+  max-width: 320px;
+}
+.search-box svg {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+.search-box input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  width: 100%;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  line-height: 1.4;
+}
+.search-box input::placeholder {
+  color: var(--color-text-muted);
+}
+.clear-search {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 2px;
+}
+.clear-search:hover {
+  color: var(--color-text-primary);
+}
+.sort-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.sort-control select {
+  padding: 6px 8px;
+  border: 1px solid rgba(139, 92, 246, 0.12);
+  border-radius: 8px;
+  background: var(--control-bg);
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+.board-hint {
+  margin-left: auto;
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.board-hint kbd {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1px 5px;
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  border-radius: 4px;
+  color: var(--color-text-secondary);
+}
+@media (max-width: 1100px) {
+  .board-hint {
+    display: none;
+  }
+}
+/* The title, the three header buttons and the filter row are all single
+    rows designed for a window: at 320px they add up to roughly twice the
+    width of the page, and a row that cannot fit turns the whole page into
+    a sideways-scrolling canvas — the fixed top bar slides away with it.
+    Stacking is also the order the controls are used in: what the page is,
+    then what it is filtered by. */
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  /* 'wrap' and not a column: three buttons stacked one per row is three
+      full-width bars of chrome above the board, and two per row still fit
+      at 320px. 'flex: 1 1 auto' lets them share the row evenly instead of
+      leaving the second one short. */
+  .header-actions {
+    flex-wrap: wrap;
+  }
+  .header-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .filters-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  /* The 320px cap is a desktop idea — there, a search box that stretched
+      the whole toolbar would dwarf the sort control beside it. Here the
+      row is a column, so the field takes all of it. */
+  .search-box {
+    max-width: none;
+    min-height: 44px;
+    /* The row's 320px basis is a width on the toolbar above; in this
+        column it would become a 320px-tall search field and push the
+        board off the phone. Here the field takes the width it is given
+        and exactly the one line it needs. */
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  .clear-search {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .sort-control {
+    flex-wrap: wrap;
+  }
+  .sort-control select {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+  /* Everything a thumb has to hit is 44px tall here. The desktop sizes
+      above are untouched: this only widens the target, it never shrinks
+      what is already there. */
+  .btn {
+    min-height: 44px;
+  }
+  /* The target is the whole width of the section header rather than just
+      the word "Collapse all", so the length of the label does not decide
+      how easy the control is to hit. */
+  .filters-bar .btn {
+    justify-content: center;
+  }
+}
+
+.board-empty {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Date sections — the page's scroll area, not the board's. */
+.date-groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+.date-groups::-webkit-scrollbar {
+  width: 6px;
+}
+.date-groups::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.2);
+  border-radius: 2px;
+}
+
+.date-group {
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  transition: border-color 0.2s;
+}
+.date-group.open {
+  display: flex;
+  flex-direction: column;
+  border-color: rgba(139, 92, 246, 0.28);
+}
+/*
+* A single open section fills the space left under the filters. As soon as
+* another one is opened — by hand or with "Expand all" — every open section
+* keeps its own full-height board and the date area scrolls instead of
+* squeezing the columns.
+*/
+.date-groups:not(.multi-open) .date-group.open {
+  flex: 1 1 0;
+}
+.date-groups.multi-open .date-group.open {
+  flex: 0 0 auto;
+}
+/* The header is the section's own row now: the fold control and the
+    "+" that adds a task to that day sit side by side, so the add button is
+    never nested inside the button that folds the section. */
+.group-header-row {
+  display: flex;
+  align-items: center;
+}
+.group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.group-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  margin-right: 10px;
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.group-add:hover {
+  border-color: rgba(139, 92, 246, 0.6);
+  color: var(--color-text-primary);
+  background: rgba(139, 92, 246, 0.1);
+}
+.group-add:focus-visible {
+  outline: 2px solid var(--color-accent-glow);
+  outline-offset: 1px;
+}
+.group-header:hover {
+  color: var(--color-text-primary);
+  background: rgba(139, 92, 246, 0.06);
+}
+.group-header:focus-visible {
+  outline: 2px solid var(--color-accent-glow);
+  outline-offset: -2px;
+}
+.chevron {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  transition: transform 0.2s ease;
+}
+.chevron.open {
+  transform: rotate(90deg);
+}
+.group-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.group-count {
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.group-done {
+  margin-left: auto;
+  font-size: 12px;
+  color: #34d399;
+}
+/* Every open section gets a board of its own; the columns scroll inside it. */
+.group-board {
+  flex: 1 1 0;
+  min-height: 220px;
+  height: auto;
+  padding: 0 10px 10px;
+}
+.date-groups.multi-open .group-board {
+  flex: 0 0 auto;
+  /* 'dvh' and not 'vh': on a phone 'vh' is the height the window would
+      have with the URL bar hidden, which is taller than what is on screen,
+      so a section measured with it puts its last rows under the browser
+      chrome. The 'vh' line stays first as the fallback for a browser that
+      does not know 'dvh'. */
+  height: calc(100vh - 220px);
+  height: calc(100dvh - 220px);
+  min-height: 320px;
+}
+.group-board app-task-board {
+  display: block;
+  height: 100%;
+}
+/* A phone stacks the board's three columns instead of scrolling them
+    sideways (see task-board.component.ts), and a stack is as tall as its
+    cards — it cannot be read through a fixed-height window. Both sizes
+    above assume a board that fits in the room left under the filters: the
+    open section takes the leftover space, and each one in a multi-open
+    page is measured against the window with 'calc(100dvh - …)'. Neither
+    leaves room for a stack, so the section is allowed to grow and the
+    page's own scroll region ('.date-groups') carries the length. */
+@media (max-width: 640px) {
+  .date-groups:not(.multi-open) .date-group.open,
+  .date-groups.multi-open .date-group.open {
+    flex: 0 0 auto;
+  }
+  .group-board,
+  .date-groups.multi-open .group-board {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+  }
+  .group-board app-task-board {
+    height: auto;
+  }
+  /* The section header row is the fold control and the "+" side by side.
+      Its own height lands just under a thumb at the body's line height —
+      10px of padding above and below a 12px label — so the row is given
+      the missing pixels instead, and the "+" beside it gets the same. */
+  .group-header {
+    min-height: 48px;
+  }
+  .group-add {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 12px;
+  padding: 60px 20px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+.empty-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.btn {
+  padding: 8px 18px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+}
+.btn-primary {
+  background: var(--color-action-gradient);
+  color: white;
+}
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.3);
+}
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn-outline {
+  background: transparent;
+  color: var(--color-text-secondary);
+  border: 1px solid rgba(139, 92, 246, 0.3);
+}
+.btn-outline:hover {
+  border-color: rgba(139, 92, 246, 0.6);
+  color: var(--color-text-primary);
+}
+.btn-sm {
+  padding: 6px 14px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-sm svg {
+  transition: transform 0.2s ease;
+}
+.btn-sm svg.open {
+  transform: rotate(90deg);
+}
+/* ===== Large screens =====
+
+    Every rule above assumes a window, and a window has no upper bound: past
+    1920px the page column keeps growing and each row built for it stretches
+    with the column. On a 3840px screen that put the title and the three
+    header buttons at opposite ends of a 2000px band with nothing between
+    them, spread the toolbar the same way, and left an open date section a
+    metre wide around three board columns of about 680px each.
+
+    So the rows the page is made of — the header, the toolbar, and the date
+    sections that hold the boards — stop at 1600px and centre themselves in
+    the column. One width and therefore one pair of edges: the title, the
+    search field and the first board column all start on the same line, and
+    the page reads as a band that was placed in the window rather than as
+    three rows that each happen to be as wide as the monitor. 1600px is the
+    width the board wants (see task-board.component.ts): three columns of
+    about 520px, which is what a card needs to hold a title, its badges and
+    its controls in one glance. */
+@media (min-width: 1920px) {
+  .page-header,
+  .filters-bar,
+  .date-groups {
+    width: 100%;
+    max-width: 1600px;
+    margin-inline: auto;
+  }
+  /* A page whose body is 1600px is not titled at the size a 1000px one
+      was; the token takes it to 32px again past 2560px. */
+  .page-title {
+    font-size: var(--text-6xl);
+  }
+}
+
+/* ===== Very large screens =====
+
+    Past 2560px this page is the same picture read from three metres away —
+    a sofa, a meeting room, a wall — which is the distance the ladder in
+    styles.css climbs for. Every label below takes a step up that ladder
+    rather than a new size of its own, so the section headings, the toolbar
+    and the buttons stay in proportion with the board they sit above. */
+@media (min-width: 2560px) {
+  .group-label,
+  .sort-control {
+    font-size: var(--text-sm);
+  }
+  .group-count,
+  .group-done {
+    font-size: var(--text-2xs);
+  }
+  .group-count {
+    padding: 2px 10px;
+  }
+  /* The one sentence on the page, and the only place the drag and keyboard
+      shortcuts are written down: at 11px it is a grey line across a room.
+      Raised, the toolbar still fits its band on one line — about 1375px of
+      the 1600px it has. */
+  .board-hint {
+    font-size: var(--text-sm);
+  }
+  .board-hint kbd {
+    font-size: var(--text-2xs);
+  }
+  /* The header's three buttons are how this page is used, and 12px was a
+      caption size. The small-button rule is repeated after this one on
+      purpose: both selectors are a single class, so among equal weights the
+      later rule is what sizes a small button. */
+  .btn {
+    padding: 10px 20px;
+    font-size: var(--text-base);
+  }
+  .btn-sm {
+    padding: 8px 16px;
+    font-size: var(--text-sm);
+  }
+  /* The ladder takes every form control to 18px past 2560px, and this
+      field's box was drawn around a 13px line: the 20px height it pins the
+      input to clips the taller text top and bottom. The input is allowed
+      its own height instead, and the box widens and grows to sit level with
+      the sort control beside it, which the ladder has just made taller. */
+  .search-box {
+    min-height: 40px;
+    max-width: 400px;
+  }
+  .search-box input {
+    height: auto;
+    min-height: 26px;
+  }
+  .sort-control select {
+    padding: 8px 10px;
+  }
+  /* The board inside a section now holds 16px cards, so the section's own
+      frame grows to match and the sections get more air between them. */
+  .group-board {
+    padding: 0 16px 16px;
+  }
+  .date-groups {
+    gap: 14px;
+  }
+  .tasks-layout {
+    gap: 20px;
+  }
+  /* When there is no board the empty state is the whole page, so its line
+      is read at the same distance as a card title. */
+  .empty-state {
+    font-size: var(--text-md);
+  }
+}

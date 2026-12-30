@@ -1,0 +1,72 @@
+@if (notifications.toast(); as t) {
+  <div
+    class="toast-container"
+    [class.work]="t.type === 'work'"
+    [class.break]="t.type !== 'work'"
+    [class.alerting]="notifications.ringing()"
+    [style]="alertVars()"
+    [attr.data-id]="t.id"
+  >
+    <div class="toast-icon">
+      @if (t.type === 'work') {
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M22 11.08V12a10 10 0 11-5.93-9.14" />
+          <polyline points="22,4 12,14.01 9,11.01" />
+        </svg>
+      } @else {
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12,6 12,12 16,14" />
+        </svg>
+      }
+    </div>
+    <div class="toast-content">
+      <span class="toast-title">{{ t.title }}</span>
+      <span class="toast-body">{{ t.body }}</span>
+      @if (t.quote) {
+        <span class="toast-quote">{{ t.quote }}</span>
+      }
+      @if (t.actions?.length) {
+        <div class="toast-actions">
+          @for (action of t.actions; track action.label) {
+            <button
+              type="button"
+              class="toast-action"
+              [class.primary]="action.primary"
+              (click)="runAction(action)"
+            >
+              {{ action.label }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+    <button class="toast-dismiss" (click)="dismiss()">
+      <svg
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path d="M18 6L6 18M6 6l12 12" />
+      </svg>
+    </button>
+    <div class="toast-pulse-ring"></div>
+  </div>
+}

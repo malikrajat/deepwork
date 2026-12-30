@@ -48,7 +48,7 @@ describe('SettingsService', () => {
   });
 
   it('saveSettings() persists to db and updates signal', async () => {
-    const custom = { ...DEFAULT_SETTINGS, notificationSound: 'chime' };
+    const custom = { ...DEFAULT_SETTINGS, notificationSound: 'chime' as const };
     await svc.saveSettings(custom);
     expect(mockDb.saveSettings).toHaveBeenCalledWith(custom);
     expect(svc.settings().notificationSound).toBe('chime');
@@ -58,7 +58,7 @@ describe('SettingsService', () => {
     await svc.updateField('workDuration', 2400);
     expect(svc.settings().workDuration).toBe(2400);
     expect(mockDb.saveSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ workDuration: 2400 })
+      expect.objectContaining({ workDuration: 2400 }),
     );
   });
 

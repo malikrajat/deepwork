@@ -13,12 +13,7 @@
  *   releases published yet. `message` says which.
  */
 export type UpdateStatus =
-  | 'unknown'
-  | 'checking'
-  | 'update-available'
-  | 'up-to-date'
-  | 'ahead'
-  | 'unavailable';
+  'unknown' | 'checking' | 'update-available' | 'up-to-date' | 'ahead' | 'unavailable';
 
 /** One downloadable file attached to a release. */
 export interface ReleaseAsset {
@@ -26,6 +21,11 @@ export interface ReleaseAsset {
   /** Size in bytes, as GitHub reports it. */
   size: number;
   downloadUrl: string;
+  /**
+   * GitHub's SHA-256 digest for the asset (`sha256:<hex>`), when the release
+   * API publishes one. Passed to the Rust downloader for integrity checking.
+   */
+  digest?: string | null;
 }
 
 /** A published GitHub release, reduced to what the app shows. */

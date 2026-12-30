@@ -1,4 +1,4 @@
-/* DeepWork Service Worker — Cache-first offline strategy */
+/* DeepWork Service Worker — cache-first offline strategy for the app shell */
 /*
  * Every URL here is relative to *this file*, which is the one thing that makes
  * the app work in both places it is served from: a domain root (the desktop
@@ -7,18 +7,25 @@
  * `/manifest.webmanifest` there is a 404 on somebody else's site, `addAll()`
  * rejects when any request fails, and a service worker that never finishes
  * installing is one of the reasons Chrome and Edge offered no install icon.
+ *
+ * Only same-origin requests are handled. Third-party traffic (analytics,
+ * GoatCounter statistics, hCaptcha, the GitHub release API) goes straight to
+ * the network: a cache-first worker would freeze update checks and visitor
+ * stats on the first response and grow Cache Storage with responses DeepWork
+ * does not own.
  */
-const CACHE = 'deepwork-v3';
+const CACHE = 'deepwork-v4';
 
 /* Where this worker is served from — `/deepwork/` or `/`. */
 const SHELL = new URL('./', self.location.href).href;
+const SHELL_MANIFEST = new URL('manifest.webmanifest', SHELL).href;
 
 /* ── Install: pre-cache app shell ── */
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches
       .open(CACHE)
-      .then((c) => c.addAll([SHELL, new URL('manifest.webmanifest', SHELL).href]))
+      .then((c) => c.addAll([SHELL, SHELL_MANIFEST]))
       .then(() => self.skipWaiting()),
   );
 });
@@ -33,14 +40,15 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-/* ── Fetch: serve from cache, fall back to network and cache response ── */
+/* ── Fetch: serve same-origin assets from cache, fall back to network ── */
 self.addEventListener('fetch', (e) => {
   const { request } = e;
 
-  /* Only handle GET over http(s) */
+  /* Only handle same-origin GET over http(s). */
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (!url.protocol.startsWith('http')) return;
+  if (url.origin !== self.location.origin) return;
 
   /* Navigation requests (HTML pages): network-first, fallback to cached shell */
   if (request.mode === 'navigate') {
@@ -58,8 +66,10 @@ self.addEventListener('fetch', (e) => {
           if (res.status === 404) {
             return caches.match(SHELL).then((cached) => cached ?? res);
           }
-          const clone = res.clone();
-          caches.open(CACHE).then((c) => c.put(request, clone));
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE).then((c) => c.put(request, clone));
+          }
           return res;
         })
         .catch(() => caches.match(SHELL).then((cached) => cached ?? Response.error())),
@@ -67,12 +77,12 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  /* Static assets (JS, CSS, images, fonts): cache-first */
+  /* Same-origin static assets (JS, CSS, images, fonts): cache-first */
   e.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((res) => {
-        if (res.ok) {
+        if (res.ok && res.type === 'basic') {
           const clone = res.clone();
           caches.open(CACHE).then((c) => c.put(request, clone));
         }

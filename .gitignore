@@ -66,3 +66,15 @@ src-tauri/target/
 # Generated CSS reports: the CI gate is `npm run css:audit`, so nothing should
 # be built from a stale report.
 /.dead-css-report.md
+
+# Locally generated release software bill of materials (`npm run sbom`). Releases
+# generate it into `installers/sbom.cdx.json` and attach it to the GitHub release.
+/sbom.cdx.json
+
+# Bundled speech-recognition model weights (~181 MB). GitHub rejects files over
+# 100 MB, so the GGML model is kept out of git and fetched with a pinned SHA-256
+# by `npm run voice:model` (`npm run tauri:build` and the installer CI job run
+# it automatically; `npm run voice:model:check` verifies without network).
+/src-tauri/resources/voice/models/*.bin
+/src-tauri/resources/voice/models/*.download
+

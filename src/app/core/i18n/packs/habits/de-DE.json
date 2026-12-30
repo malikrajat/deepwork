@@ -1,0 +1,57 @@
+{
+  "pages": {
+    "habits": {
+      "eyebrow": "Rituale",
+      "title": "Gewohnheiten",
+      "subtitle": "Bauen Sie Schritt für Schritt Beständigkeit auf",
+      "subtitleWithProgress": "{done} von {total} heute abgehakt · {average}% über 30 Tage",
+      "stats": {
+        "avgTooltip": "Durchschnittliche Abschlussrate aller Gewohnheiten der letzten 30 Tage",
+        "avgLabel": "Beständigkeit (30 Tage)",
+        "streakTooltip": "Ihre aktuell längste Serie von Abhakungen",
+        "streakLabel": "beste aktive Serie",
+        "checkInsTooltip": "Abhakungen der letzten 30 Tage über alle Gewohnheiten",
+        "checkInsLabel": "Abhakungen · 30 Tage",
+        "checkInAll": "Alle abhaken",
+        "checkInAllTooltip": "Alle heute noch offenen Gewohnheiten abhaken"
+      },
+      "filters": {
+        "aria": "Gewohnheiten filtern",
+        "all": "Alle {count}",
+        "open": "Noch offen {count}",
+        "risk": "Gefährdet {count}"
+      },
+      "form": {
+        "namePlaceholder": "Neue Gewohnheit...",
+        "nameRequired": "Eine Gewohnheit braucht einen Namen",
+        "iconPlaceholder": "✓",
+        "add": "Hinzufügen"
+      },
+      "reading": {
+        "base": "Sie halten {count, plural, one {# Gewohnheit} other {# Gewohnheiten}} über die letzten {days} Tage bei {average}% ({checkIns} Abhakungen).",
+        "anchor": "{name} ist Ihre Ankergewohnheit bei {percent}%.",
+        "weakest": "{name} liegt bei {percent}% — verkleinern Sie das Ziel, bevor Sie die Serie verlieren.",
+        "streak": "Längste aktive Serie: {count, plural, one {# Tag} other {# Tage}}."
+      },
+      "card": {
+        "delete": "Gewohnheit löschen",
+        "dayStreak": "Tage Serie",
+        "best": "Bestleistung {count} T.",
+        "bestTooltip": "Ihre längste Serie für diese Gewohnheit",
+        "doneToday": "✓ Heute erledigt",
+        "checkIn": "Abhaken",
+        "stripTooltip": "Letzte {days} Tage · {completed} erledigt",
+        "stripStart": "Vor 30 Tagen",
+        "stripToday": "heute",
+        "allTime": "{count, plural, one {# Abhakung} other {# Abhakungen}} insgesamt"
+      },
+      "empty": {
+        "title": "Noch keine Gewohnheiten",
+        "description": "Fügen Sie oben Ihre erste Gewohnheit hinzu, um Serien zu verfolgen.",
+        "filterTitle": "Nichts in diesem Filter",
+        "filterDescription": "Alle Gewohnheiten liegen außerhalb der gewählten Ansicht.",
+        "showAll": "Alle Gewohnheiten anzeigen"
+      }
+    }
+  }
+}

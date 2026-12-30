@@ -43,7 +43,11 @@ describe('database migrations', () => {
     }
   });
 
-  it('only add to the schema — nothing a patch release can lose data with', () => {
+  it('never remove user data from the schema', () => {
+    // One documented exception: migration 018 drops `localized_outputs`, an
+    // internal derived cache that no production caller ever wrote to since it
+    // was added in 017. Every other table/column/row operation must be additive.
+    const allowedInternalDrops = new Set(['localized_outputs']);
     for (const file of files) {
       const sql = readFileSync(resolve(MIGRATIONS_DIR, file), 'utf8');
 
@@ -51,7 +55,15 @@ describe('database migrations', () => {
       // statements that remove what a user already has. `ON DELETE SET NULL`
       // and `ON DELETE CASCADE` are foreign-key actions, not migrations, so the
       // pattern is anchored to a statement rather than to the words.
-      expect(sql, `${file} drops or deletes data`).not.toMatch(
+      const dropTable = /^\s*DROP\s+TABLE(?:\s+IF\s+EXISTS)?\s+([A-Za-z0-9_]+)\s*;/gim;
+      for (const match of sql.matchAll(dropTable)) {
+        expect(
+          allowedInternalDrops.has(match[1]),
+          `${file} drops table ${match[1]}, which is not an approved internal cache`,
+        ).toBe(true);
+      }
+      const withoutAllowedDrops = sql.replace(dropTable, '');
+      expect(withoutAllowedDrops, `${file} drops or deletes data`).not.toMatch(
         /^\s*(?:DROP\s+(?:TABLE|COLUMN)|DELETE\s+FROM|TRUNCATE)\b/im,
       );
     }

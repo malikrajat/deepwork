@@ -1,0 +1,138 @@
+{
+  "pages": {
+    "analytics": {
+      "eyebrow": "Metrics",
+      "title": "Analytics",
+      "subtitle": "What your data says — and what to do about it",
+      "header": {
+        "focusAllTime": "{minutes} min focused all-time",
+        "sessionsAllTime": "{count, plural, one {# focus session} other {# focus sessions}}",
+        "offlineAi": "Offline AI",
+        "offlineAiTooltip": "Analysed offline, on this machine — nothing is sent anywhere"
+      },
+      "nav": {
+        "aria": "Jump to a reading",
+        "numbers": "Numbers",
+        "readings": "What it means",
+        "consistency": "Consistency",
+        "rhythm": "Rhythm",
+        "flow": "Task flow"
+      },
+      "numbersAria": "Key numbers",
+      "kpis": {
+        "focus7": {
+          "label": "Focus · last 7 days",
+          "hint": "Previous 7 days: {duration}"
+        },
+        "completed7": {
+          "label": "Tasks closed · last 7 days",
+          "hint": "{count} closed in total"
+        },
+        "streak": {
+          "label": "Focus streak",
+          "hint": "{count, plural, one {# active day} other {# active days}} so far"
+        },
+        "completion": {
+          "label": "Completion rate · 30 days",
+          "hint": "{open} still open · {overdue} overdue"
+        },
+        "habits": {
+          "label": "Habit consistency · 30 days",
+          "hintTracked": "{count, plural, one {# habit tracked} other {# habits tracked}}",
+          "hintNone": "No habits yet"
+        },
+        "journal": {
+          "label": "Journal · 12 weeks",
+          "hintWritten": "{words} words · {streak}-day streak",
+          "hintEmpty": "Nothing written yet"
+        },
+        "deltaMore": "More than the previous period",
+        "deltaLess": "Less than the previous period"
+      },
+      "readings": {
+        "title": "What the numbers say",
+        "empty": "Not enough history yet. Finish a few focus sessions, close some tasks and write a journal entry — the readings appear as soon as there is a pattern to describe."
+      },
+      "heatmap": {
+        "title": "Focus consistency · last 12 weeks",
+        "note": "each square is one day · darker = more focus",
+        "cellLabel": "{day} · {duration} focused",
+        "less": "Less",
+        "more": "More",
+        "scale": "<25m · 25m · 50m · 100m+"
+      },
+      "rhythm": {
+        "title": "When you focus",
+        "peak": "peak {from}:00–{to}:00 · {share}% of all focus",
+        "hourTooltip": "{hour}:00 · {value}",
+        "weekdayTitle": "Average focus by weekday",
+        "weekdayNote": "last 12 weeks",
+        "weekdayTooltip": "{day} · {value} on average"
+      },
+      "flow": {
+        "title": "Task flow",
+        "note": "created vs closed, last 8 weeks",
+        "weekTooltip": "{week} · {created} created, {completed} closed",
+        "created": "created",
+        "closed": "closed"
+      },
+      "quadrants": {
+        "title": "Where your work sits",
+        "note": "Eisenhower quadrants",
+        "q1": "Q1 · Do First",
+        "q2": "Q2 · Schedule",
+        "q3": "Q3 · Delegate",
+        "q4": "Q4 · Eliminate"
+      },
+      "habits": {
+        "title": "Habit consistency",
+        "note": "last 30 days",
+        "rowStats": "{current}d streak · best {best}d",
+        "empty": "No habits tracked yet — add one on the Habits page to see consistency here."
+      },
+      "journal": {
+        "title": "Journalling",
+        "note": "last 12 weeks",
+        "daysWritten": "days written",
+        "dayStreak": "day streak",
+        "words": "words",
+        "avgPerEntry": "avg / entry",
+        "weekTooltip": "{week} · {entries, plural, one {# entry} other {# entries}}, {words, plural, one {# word} other {# words}}",
+        "correlation": {
+          "lead": "Focus averages ",
+          "onWrote": "on the {days, plural, one {# day} other {# days}} you wrote, against ",
+          "onDidNotWrite": "on the {days, plural, one {# day} other {# days}} you did not."
+        },
+        "empty": "Write a journal entry to unlock these numbers."
+      },
+      "sessions": {
+        "title": "Recent focus sessions",
+        "note": "{average} min average · {percent}% interrupted",
+        "unknownTask": "Unknown",
+        "noTask": "No task",
+        "interrupted": "interrupted",
+        "empty": "No sessions yet — start the timer on the Dashboard.",
+        "today": "today",
+        "yesterday": "yesterday"
+      },
+      "insights": {
+        "peak": "Your sharpest window is {from}:00–{to}:00 — {percent}% of all your focus time lands there. Protect it.",
+        "focusFlat": "Focus time is flat against last week ({current} vs {previous}).",
+        "focusUp": "Focus time is up {percent}% versus last week ({current} vs {previous}).",
+        "focusDown": "Focus time is down {percent}% versus last week ({current} vs {previous}).",
+        "weekdays": "{strong} is your strongest day ({strongAverage} on average) and {weak} the weakest ({weakAverage}). Consider moving deep work off {weak}.",
+        "tasksClosed": "You closed {closed} of the {created} tasks you created this week ({percent}%).",
+        "overdue": "{count, plural, one {# task is} other {# tasks are}} past the deadline — the fastest win is to re-date or drop them.",
+        "heaviestQuadrant": "{quadrant} holds {total} tasks but only {percent}% are done — it is where your backlog lives.",
+        "bestHabit": "Best habit: {name} at {percent}% over 30 days ({streak}-day streak).",
+        "slidingHabit": "{name} is slipping at {percent}% — a smaller daily target usually fixes that faster than more motivation.",
+        "journalSummary": "You journalled {entries, plural, one {# day} other {# days}}, averaging {average} words{streakPart}.",
+        "journalStreakPart": ", {days} days in a row",
+        "journalCorrelationMore": "On days you journal you focus {difference} min longer on average ({journalled}m vs {other}m) — the review seems to set up the day.",
+        "journalCorrelationLess": "You focus {difference} min less on journalling days ({journalled}m vs {other}m) — worth checking whether writing is eating focus time.",
+        "focusStreak": "You have focused {count} days in a row — the habit is doing the work.",
+        "interrupted": "{percent}% of your focus sessions were interrupted. Shorter blocks (or silencing notifications) usually lift that."
+      }
+    }
+  }
+}

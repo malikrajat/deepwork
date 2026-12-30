@@ -23,7 +23,13 @@
 export const environment = {
   contact: {
     endpoint: 'https://api.web3forms.com/submit',
-    accessKey: 'bfec6211-793f-42b7-932e-0d5fdab4df4b',
+    /**
+     * Web3Forms' public form identifier (their API field is `access_key`).
+     * Public by design, like a form action URL; restrict it to this domain in
+     * the Web3Forms dashboard and keep hCaptcha required server-side so its
+     * only possible use is delivering a captcha-checked message to the inbox.
+     */
+    formId: 'bfec6211-793f-42b7-932e-0d5fdab4df4b',
     hcaptchaSiteKey: '50b2fe65-b00b-4b9e-ad62-3ba471098be2',
     subject: 'New message from the DeepWork contact form',
   },

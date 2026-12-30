@@ -1,0 +1,202 @@
+{
+  "pages": {
+    "about": {
+      "eyebrow": "L'application et son créateur",
+      "title": "À propos",
+      "subtitle": "Qui développe {name}, et ce que vous utilisez",
+      "updateAvailable": "Mise à jour disponible",
+      "checkUpdates": "Rechercher des mises à jour",
+      "checking": "Vérification de GitHub…",
+      "sectionsAria": "Sections À propos",
+      "tabs": {
+        "developer": "À propos du développeur",
+        "app": "{name} et mises à jour",
+        "updateDotAria": "Une mise à jour est disponible"
+      },
+      "developer": {
+        "role": "Ingénieur logiciel senior lead & architecte frontend",
+        "location": "Gurgaon, Inde · travaille à distance avec des équipes partout dans le monde",
+        "status": "Ouvert à de nouvelles missions",
+        "summary": {
+          "intro": "Bonjour — je suis Rajat, le développeur de DeepWork. J'ai passé plus de 16 ans à construire et diriger la livraison de logiciels, et je suis actuellement architecte logiciel principal dans les domaines de l'énergie, de la mobilité, de la logistique colis et bien d'autres — une expertise que j'apporte au travail que j'accepte, en restant les mains dans le code qui part en production.",
+          "scope": "Je suis ouvert à presque toutes les formes de collaboration : un poste senior ou lead, une mission d'architecture ou de conseil, un projet en contrat ou freelance, un soutien à temps partiel ou ponctuel, ou un bloc d'heures fixe lorsque votre équipe a besoin de renfort. Je travaille sur toute la pile — frontends web, backends et API, applications de bureau comme celle-ci, ainsi que les pratiques de test, de performance et de livraison qui les tiennent ensemble.",
+          "contact": "Si vous recrutez ou souhaitez un second avis sur un problème, écrivez-moi. Donnez-moi la version courte et je vous donnerai une réponse franche sur l'adéquation et sur la façon dont je m'y prendrais."
+        },
+        "replyNote": "Je lis et réponds moi-même à chaque message, généralement sous un jour ouvré."
+      },
+      "actions": {
+        "sendMessage": "Envoyer un message",
+        "emailMe": "M'écrire par e-mail",
+        "website": "Visiter rajatmalik.dev",
+        "sponsor": "Soutenir sur GitHub"
+      },
+      "help": {
+        "title": "Comment je peux aider",
+        "subtitle": "Dites-moi laquelle de ces options vous convient et je vous dirai honnêtement si je suis la bonne personne.",
+        "options": {
+          "fullTime": {
+            "title": "Poste à temps plein",
+            "description": "Ingénieur senior ou lead, ou architecte, dans toute entreprise — à distance, hybride ou sur site."
+          },
+          "contract": {
+            "title": "Mission & freelance",
+            "description": "Un projet défini, un nombre d'heures fixe ou un forfait récurrent."
+          },
+          "partTime": {
+            "title": "Temps partiel & ponctuel",
+            "description": "Quelques jours par semaine aux côtés de votre équipe, aussi longtemps que nécessaire."
+          },
+          "hourly": {
+            "title": "Conseil à l'heure",
+            "description": "Revues d'architecture, audits de performance, revues de code, débogage, sessions en binôme."
+          },
+          "speaking": {
+            "title": "Conférences & ateliers",
+            "description": "Angular, performance web et architecture frontend pour votre équipe ou votre meetup."
+          },
+          "delivery": {
+            "title": "Livraison de bout en bout",
+            "description": "Frontend, backend, API, applications de bureau et CI/CD — une seule personne capable de tenir toute la vue d’ensemble."
+          }
+        }
+      },
+      "contact": {
+        "title": "Me contacter",
+        "links": {
+          "email": "E-mail",
+          "website": "Portfolio",
+          "linkedin": "LinkedIn",
+          "github": "GitHub",
+          "writing": "Medium"
+        }
+      },
+      "policies": {
+        "title": "Politiques et contact",
+        "subtitle": "Ce que {name} fait de vos données, les conditions qui s’appliquent et le moyen le plus rapide de me joindre.",
+        "contact": {
+          "name": "Nous contacter",
+          "note": "Envoyer un message ou écrire à {email}"
+        },
+        "guides": {
+          "name": "Guides",
+          "note": "Des articles pratiques sur la concentration, la planification et les habitudes"
+        },
+        "advertising": {
+          "name": "Politique publicitaire",
+          "note": "Où les annonces apparaissent et les règles suivies par le site"
+        },
+        "privacy": {
+          "name": "Politique de confidentialité",
+          "note": "Ce qui reste sur votre machine et ce qui n’y reste pas"
+        },
+        "terms": {
+          "name": "Conditions d'utilisation",
+          "note": "La licence accordée et les limites de la promesse"
+        }
+      },
+      "app": {
+        "tagline": "Un minuteur de concentration et gestionnaire de tâches sécurisé, léger et multiplateforme qui garde ses données sur votre propre machine.",
+        "facts": {
+          "installed": "Version installée",
+          "builtWith": "Conçu avec",
+          "builtWithValue": "Tauri 2 · Angular 21 · SQLite, stocké sur cette machine",
+          "runsOn": "Fonctionne sur",
+          "runsOnValue": "Windows, macOS et Linux — et dans le navigateur",
+          "fits": "S'adapte à tous les écrans",
+          "fitsValue": "Téléphone, tablette, ordinateur portable et tout écran ou téléviseur — une seule mise en page qui s'adapte à l'écran sur lequel elle est ouverte, pour fonctionner sur tout ce que vous avez",
+          "analysis": "Analyse",
+          "analysisValue": "Assistée par IA, exécutée hors ligne sur vos propres données — rien ne quitte cette machine"
+        },
+        "offlineAi": {
+          "headline": "IA hors ligne",
+          "summary": "DeepWork lit vos propres sessions, tâches, habitudes et journal sur cette machine et les transforme en chiffres et en lectures en langage clair sur la page Analyses — la partie « que devrais-je changer ? », pas seulement les graphiques.",
+          "notes": {
+            "offline": {
+              "title": "L'analyse s'exécute hors ligne",
+              "detail": "Sans compte, sans clé API, sans serveur propre : la lecture de vos données a lieu sur l'ordinateur sur lequel vous êtes assis, qu'il soit en ligne ou non."
+            },
+            "leaves": {
+              "title": "Vos données ne quittent jamais l’appareil",
+              "detail": "Rien n'est téléversé, regroupé avec d'autres personnes ou utilisé pour entraîner quoi que ce soit — il n'y a nulle part où aller, car DeepWork n'a pas de backend où les envoyer."
+            },
+            "checkable": {
+              "title": "Chaque chiffre est vérifiable",
+              "detail": "Chaque nombre provient d'enregistrements que vous pouvez ouvrir, exporter ou supprimer vous-même, afin que vous puissiez toujours voir d'où vient la lecture."
+            }
+          }
+        },
+        "devices": {
+          "title": "L’utiliser sur un autre appareil",
+          "subtitle": "Le même {name}, depuis la même source : ouvrez-le dans un navigateur ou installez-le sous Windows, macOS ou Linux. Il stocke tout sur la machine où vous l'exécutez, rien n'a donc besoin d'être transféré.",
+          "targets": {
+            "web": {
+              "name": "Application web",
+              "detail": "Fonctionne sur {address} dans tout navigateur moderne — rien à installer, et vous pouvez l'ajouter à votre bureau depuis là."
+            },
+            "windows": {
+              "name": "Windows",
+              "detail": "Programme d'installation pour Windows 10 et versions ultérieures, 64 bits."
+            },
+            "macos": {
+              "name": "macOS",
+              "detail": "Image disque (.dmg) pour les versions récentes de macOS."
+            },
+            "linux": {
+              "name": "Linux",
+              "detail": "AppImage, .deb ou .rpm pour la plupart des distributions."
+            }
+          },
+          "thisDevice": "Cet appareil",
+          "openInBrowser": "Ouvrir dans le navigateur",
+          "downloadSize": "Télécharger · {size}",
+          "findInReleases": "Trouver dans les versions",
+          "noteBefore": "Chaque programme d'installation est publié avec sa version sur ",
+          "noteAfter": ". L'application web est servie depuis GitHub Pages."
+        },
+        "updates": {
+          "title": "Rechercher des mises à jour",
+          "subtitle": "Les nouvelles versions sont publiées sous forme de releases GitHub. Ceci vérifie la liste des versions pour tout ce qui est plus récent que la copie que vous exécutez.",
+          "status": {
+            "checking": "Vérification de GitHub…",
+            "updateAvailable": "La version {version} est disponible",
+            "upToDate": "Vous utilisez la dernière version ({version})",
+            "ahead": "Vous exécutez {version}, plus récent que la dernière version",
+            "unavailable": "Impossible de rechercher les mises à jour",
+            "running": "Vous exécutez {version}"
+          },
+          "detail": {
+            "checking": "Lecture de la liste des versions depuis GitHub.",
+            "fallbackError": "Un problème est survenu. Réessayez dans un instant.",
+            "latestIs": "La dernière version publiée est {version}.",
+            "nothingNewer": "Rien de plus récent n'est publié.",
+            "latestIsNewerBuild": "La dernière version publiée est {version} ; ce build est plus récent.",
+            "buildNewer": "Ce build est plus récent que tout ce qui a été publié.",
+            "installs": "Installé : {version}. La mise à jour installe {asset}, ou téléchargez-le ci-dessous.",
+            "noInstaller": "Installé : {version}. Cette version ne contient pas de programme d’installation pour votre système — téléchargez {asset} et décompressez-le.",
+            "pickInstaller": "Installé : {version}. Ouvrez la page de la version pour choisir votre programme d’installation.",
+            "prompt": "Appuyez sur « Rechercher des mises à jour » pour demander à GitHub la dernière version."
+          },
+          "updateNow": "Mettre à jour maintenant",
+          "downloading": "Téléchargement… {percent} %",
+          "startingInstaller": "Démarrage du programme d'installation…",
+          "installerStarted": "Programme d'installation démarré",
+          "downloadAsset": "Télécharger {asset} ({size})",
+          "allReleases": "Toutes les versions",
+          "published": "publié le {date}",
+          "preRelease": "préversion",
+          "readNotes": "Lire les notes de version complètes",
+          "otherFiles": "Autres fichiers de cette version"
+        },
+        "project": {
+          "title": "Ce projet",
+          "report": "Signaler un bug ou proposer une fonctionnalité",
+          "bodyBefore": "{name} est développé et maintenu par ",
+          "bodyAfter": ". Il stocke tout localement, n'a aucun compte et n'envoie aucune télémétrie sur vos tâches, sessions ou notes.",
+          "sponsorTitle": "Soutenir {name}",
+          "sponsorDetail": "Gratuit et sous licence MIT. Si cela vous aide, vous pouvez soutenir son développement sur GitHub.",
+          "sponsorHandle": "Soutenir @malikrajat"
+        }
+      }
+    }
+  }
+}

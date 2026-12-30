@@ -10,16 +10,12 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     include: ['tests/unit/**/*.spec.ts'],
-    // The old native dictation feature was removed from `src/` along with its
-    // Rust commands. These three specs still describe that desktop engine and
-    // cannot load; the browser-only voice typing that replaced it lives in
-    // `speech.service.ts` and is covered by `speech-web.service.spec.ts`.
-    exclude: [
-      'tests/unit/speech.service.spec.ts',
-      'tests/unit/speech-log.spec.ts',
-      'tests/unit/quick-add-dictation.spec.ts',
-    ],
     setupFiles: ['./vitest.setup.ts'],
+    // The full suite creates ~150 jsdom environments and imports every module
+    // in a smoke spec; under load the default 5 s budget occasionally expired on
+    // a cold import rather than on a hanging test. 15 s still fails a real hang
+    // while leaving room for scheduler contention on CI and Windows machines.
+    testTimeout: 15_000,
     coverage: {
       provider: 'istanbul',
       // Every file the app ships is measured, whether or not a test happens to
@@ -40,17 +36,17 @@ export default defineConfig({
        *    can be pinned down exactly — analytics, CSV export, xlsx/zip, dates,
        *    windowing — and it is where 90% is both meaningful and already met.
        *
-       * The whole app is reported next to it (about 48% of statements at the
-       * time of writing). Reaching 90% there means unit-testing the rendered
-       * pages and the browser shell, which the Playwright suite covers instead;
-       * when the remaining page tests exist, add `statements: 90` and friends
-       * to the top-level numbers here and this becomes the 90% overall gate.
+       * The whole app is reported next to it (84.8% of statements and 86.8% of
+       * lines at the time of writing, with page-level numbers printed by
+       * `scripts/coverage-summary.mjs`). Reaching 90% there still means more
+       * behavior tests for the remaining pages and shared components; the
+       * Playwright suite covers the end-to-end flows in the meantime.
        */
       thresholds: {
-        statements: 47,
-        branches: 42,
-        functions: 38,
-        lines: 48,
+        statements: 83,
+        branches: 73,
+        functions: 82,
+        lines: 85,
         'src/app/core/utils/**': {
           statements: 90,
           branches: 75,

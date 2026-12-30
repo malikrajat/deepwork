@@ -440,9 +440,12 @@ export class TaskImportService {
   ): Promise<ImportCommitResult> {
     const skipDuplicates = options.skipDuplicates ?? false;
     const includeWarnings = options.includeWarnings ?? true;
+    const selectedRowNumbers = options.selectedRowNumbers
+      ? new Set(options.selectedRowNumbers)
+      : null;
 
     const selected = preview.rows.filter((row) =>
-      this.shouldImport(row, skipDuplicates, includeWarnings),
+      this.shouldImport(row, skipDuplicates, includeWarnings, selectedRowNumbers),
     );
 
     const highestOrder = this.taskService
@@ -455,7 +458,10 @@ export class TaskImportService {
     let skipped = 0;
 
     for (const row of preview.rows) {
-      if (!this.shouldImport(row, skipDuplicates, includeWarnings) || !row.task) {
+      if (
+        !this.shouldImport(row, skipDuplicates, includeWarnings, selectedRowNumbers) ||
+        !row.task
+      ) {
         skipped++;
         continue;
       }
@@ -482,8 +488,14 @@ export class TaskImportService {
     return { created, skipped };
   }
 
-  private shouldImport(row: ImportRow, skipDuplicates: boolean, includeWarnings: boolean): boolean {
+  private shouldImport(
+    row: ImportRow,
+    skipDuplicates: boolean,
+    includeWarnings: boolean,
+    selectedRowNumbers: Set<number> | null = null,
+  ): boolean {
     if (!row.task) return false;
+    if (selectedRowNumbers && !selectedRowNumbers.has(row.rowNumber)) return false;
     if (row.status === 'ready') return true;
     if (row.status === 'duplicate') return !skipDuplicates;
     if (row.status === 'warning') return includeWarnings;

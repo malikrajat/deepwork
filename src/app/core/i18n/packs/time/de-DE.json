@@ -1,0 +1,181 @@
+{
+  "pages": {
+    "time": {
+      "eyebrow": "Aufgabe für Aufgabe",
+      "title": "Zeit nach Aufgabe",
+      "subtitle": "{period} — wohin Ihr Fokus ging, gruppiert nach der Arbeit, die er bezahlt hat",
+      "header": {
+        "trackedAllTime": "{duration} insgesamt erfasst",
+        "readAnalytics": "Analysen lesen",
+        "startSession": "Sitzung starten"
+      },
+      "periods": {
+        "today": {
+          "label": "Heute",
+          "short": "heute",
+          "description": "heute"
+        },
+        "week": {
+          "label": "Diese Woche",
+          "short": "diese Woche",
+          "description": "in den letzten sieben Tagen"
+        },
+        "month": {
+          "label": "Dieser Monat",
+          "short": "diesen Monat",
+          "description": "in diesem Monat"
+        },
+        "year": {
+          "label": "Dieses Jahr",
+          "short": "dieses Jahr",
+          "description": "in diesem Jahr"
+        },
+        "all": {
+          "label": "Gesamte Zeit",
+          "short": "gesamte Zeit",
+          "description": "in der gesamten Zeit, nach {grain}"
+        },
+        "custom": {
+          "label": "Eigener Zeitraum",
+          "labelRange": "Eigener Zeitraum",
+          "short": "eigener Zeitraum",
+          "description": "im gewählten Zeitraum"
+        }
+      },
+      "bucketHeader": {
+        "hour": "Tageszeit",
+        "day": "Tag",
+        "week": "Woche",
+        "month": "Monat",
+        "year": "Jahr"
+      },
+      "bucketHeaderLower": {
+        "hour": "Tageszeit",
+        "day": "Tag",
+        "week": "Woche",
+        "month": "Monat",
+        "year": "Jahr"
+      },
+      "grain": {
+        "hour": "Stunde",
+        "day": "Tag",
+        "week": "Woche",
+        "month": "Monat",
+        "year": "Jahr"
+      },
+      "weekShort": "W{index}",
+      "untaskedTitle": "Fokus ohne Aufgabe",
+      "cadence": {
+        "daily": "Wiederholt sich täglich",
+        "weekly": "Wiederholt sich wöchentlich",
+        "monthly": "Wiederholt sich monatlich",
+        "occasional": "Wiederholt sich gelegentlich",
+        "multiday": "Mehrere Tage",
+        "oneoff": "Einmalig",
+        "untasked": "Mit keiner Aufgabe verknüpft"
+      },
+      "cadenceSentence": {
+        "daily": "wiederholt sich täglich",
+        "weekly": "wiederholt sich wöchentlich",
+        "monthly": "wiederholt sich monatlich",
+        "occasional": "wiederholt sich gelegentlich"
+      },
+      "periodBar": {
+        "aria": "Zeitraum",
+        "rangeAria": "Eigener Datumsbereich",
+        "from": "Von",
+        "to": "Bis",
+        "rangeNote": "Wählen Sie einen Tag für einen einzelnen Tag oder zwei für einen Zeitraum."
+      },
+      "empty": {
+        "noDataTitle": "Noch keine Fokuszeit erfasst",
+        "noDataBody": "Starten Sie eine Fokussitzung vom Dashboard und verknüpfen Sie sie mit einer Aufgabe. Die Zeit landet hier, gruppiert nach der Arbeit, die sie bezahlt hat — auch nach der Arbeit, die jeden Tag wiederkommt.",
+        "goDashboard": "Zum Dashboard",
+        "noTime": "Keine Fokuszeit {period}",
+        "widerWindow": "Sie haben insgesamt {duration} in {sessions, plural, one {# Sitzung} other {# Sitzungen}} erfasst. Probieren Sie ein breiteres Zeitfenster.",
+        "showAllTime": "Gesamte Zeit anzeigen",
+        "noMatchTitle": "Keine Aufgaben entsprechen dieser Suche",
+        "noMatchBody": "Versuchen Sie ein anderes Wort oder leeren Sie die Suche.",
+        "clearSearch": "Suche leeren"
+      },
+      "summary": {
+        "aria": "Zeitsummen",
+        "focusedTime": "Fokussierte Zeit",
+        "sessions": "Sitzungen",
+        "activeDays": "Aktive Tage",
+        "tasksWithTime": "Aufgaben mit Zeit",
+        "focusBlocks": "{count, plural, one {ein Fokusblock} other {Fokusblöcke}}",
+        "daysTouched": "{count, plural, one {berührter Tag} other {berührte Tage}}",
+        "groupedByTitle": "nach Titel gruppiert",
+        "selectedRange": "ausgewählter Zeitraum"
+      },
+      "allocation": {
+        "aria": "Wohin der Fokus in diesem Zeitraum ging",
+        "shareOfFocus": "Anteil am Fokus",
+        "totalThisPeriod": "{duration} in diesem Zeitraum",
+        "everythingElse": "Alles Übrige · {percent}%",
+        "emptyAria": "Keine Fokuszeit in diesem Zeitraum"
+      },
+      "insights": {
+        "aria": "Was dieser Zeitraum sagt",
+        "eyebrow": "Was das bedeutet",
+        "title": "Lesen Sie die Form, nicht nur die Summe.",
+        "noSessions": "Keine Fokussitzungen {period}. Insgesamt haben Sie {duration} in {sessions, plural, one {# Sitzung} other {# Sitzungen}} erfasst.",
+        "topMost": "Der Großteil dieses Zeitraums ging an {title}: {duration} in {sessions, plural, one {# Sitzung} other {# Sitzungen}} an {days, plural, one {# Tag} other {# Tagen}}.",
+        "topLargest": "Ihre größte erfasste Aufgabe in diesem Zeitraum war {title}: {duration} in {sessions, plural, one {# Sitzung} other {# Sitzungen}} an {days, plural, one {# Tag} other {# Tagen}}.",
+        "repeatNote": " Sie {cadence}, also die Arbeit, für die sich ein fester Platz lohnt.",
+        "repeatShare": "{percent}% dieses Zeitraums gingen an wiederkehrende Arbeit — {duration} in {sessions, plural, one {# Sitzung} other {# Sitzungen}}.",
+        "noRepeatAll": "Nicht wiederkehrende Arbeit hat den gesamten Zeitraum gefüllt — {duration} einmalige, mehrtägige oder nicht zugeordnete Zeit.",
+        "noRepeatSplit": "Nicht wiederkehrende Arbeit machte {nonRepeating}% dieses Zeitraums aus; wiederkehrende Arbeit die übrigen {repeating}%.",
+        "steady": "{title} erscheint an {days, plural, one {# Tag} other {# Tagen}} von {span, plural, one {# Tag} other {# Tagen}} seit {since} — {percent}% Beständigkeit.",
+        "longBlocks": "Der durchschnittliche Fokusblock dauerte {minutes} Minuten; so lange Blöcke lohnen sich zum Teilen, wenn die Arbeit sie nicht braucht.",
+        "shortBlocks": "Der durchschnittliche Fokusblock dauerte {minutes} Minuten — kurz genug, dass ein längerer Block die Arbeit vor Unterbrechungen schützen könnte."
+      },
+      "toolbar": {
+        "searchPlaceholder": "Suche nach der Arbeit, in die Zeit fließt...",
+        "clearAria": "Suche leeren",
+        "count": "{shown} von {total} mit Zeit"
+      },
+      "legend": {
+        "aria": "Legende der Balkenfarben",
+        "repeating": "Wiederkehrende Arbeit",
+        "oneOff": "Einmalig",
+        "multiDay": "Mehrtägig",
+        "untasked": "Ohne Aufgabe",
+        "current": "Ring = aktuell: {grain}"
+      },
+      "list": {
+        "aria": "Zeitliste der Aufgaben — zum Weiterscrollen"
+      },
+      "row": {
+        "count": "{count, plural, one {# Aufgabenzeile} other {# Aufgabenzeilen}}",
+        "linkTask": "nächstes Mal eine Aufgabe verknüpfen",
+        "totals": "{sessions, plural, one {# Sitzung} other {# Sitzungen}} · {days, plural, one {# Tag} other {# Tagen}}",
+        "first": "Erste",
+        "last": "Letzte",
+        "bucketCurrent": " · aktuell: {grain}",
+        "chartNote": "{period} · nach {grain} · {duration} in diesem Fenster · zum Aufschlüsseln öffnen",
+        "chartLabel": "{title}: {duration} in {period}"
+      },
+      "methodNote": "Zeit wird aus Arbeitssitzungen gezählt — beendet oder früh gestoppt —, die mit einer Aufgabe verknüpft waren. Wiederkehrende Arbeit wird nach Titel gruppiert, sodass jede tägliche Kopie zur selben Zeile zählt; eine gelöschte Aufgabe behält den Titel, der in ihren Sitzungen gespeichert ist. Nur die sichtbaren Zeilen sind auf der Seite — scrollen Sie für den Rest.",
+      "detail": {
+        "closeAria": "Aufgabendetails schließen",
+        "summary": "{from} – {to} · {sessions, plural, one {# Sitzung} other {# Sitzungen}} · {days, plural, one {# Tag} other {# Tagen}}",
+        "thisPeriod": "Dieser Zeitraum",
+        "allTime": "Gesamte Zeit",
+        "average": "Durchschnitt",
+        "perSession": "pro Sitzung",
+        "consistency": "Beständigkeit",
+        "consistencyValue": "{days} von {span} Tagen im Zeitraum",
+        "breakdownBy": "Aufschlüsselung nach {grain}",
+        "time": "Zeit",
+        "sessions": "Sitzungen",
+        "days": "Tage",
+        "recentSessions": "Letzte Sitzungen",
+        "inThisPeriod": "{count} in diesem Zeitraum",
+        "stoppedEarly": "Früh beendet",
+        "moreSessions": "{count, plural, one {+ # weitere in diesem Zeitraum} other {+ # weitere in diesem Zeitraum}}"
+      }
+    }
+  }
+}

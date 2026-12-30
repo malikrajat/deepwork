@@ -1,0 +1,182 @@
+@if (!ui.isMiniMode() && !ui.focusMode()) {
+  <button
+    class="qa-fab"
+    type="button"
+    (click)="openDialog()"
+    appTooltip="Add a task for today"
+    aria-label="Add a task for today"
+  >
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.4"
+    >
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  </button>
+}
+
+@if (open()) {
+  <div class="qa-backdrop" role="presentation" (click)="close()"></div>
+  <div class="qa-dialog" role="dialog" aria-modal="true" aria-labelledby="qa-heading">
+    <header class="qa-header">
+      <div>
+        <h2 id="qa-heading">Add a task for today</h2>
+        <p class="qa-sub">Type it. Everything else is filled in for you.</p>
+      </div>
+      <button class="qa-close" type="button" (click)="close()" aria-label="Close">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="qa-body">
+      <!-- What this dialog is, what it asks for, and what it saves -->
+      <section class="qa-info">
+        <div class="qa-info-line">
+          <span class="qa-tag">You give</span>
+          <span
+            >A <strong>title</strong> — plus a description if you want one. Nothing else is
+            needed.</span
+          >
+        </div>
+        <div class="qa-info-line">
+          <span class="qa-tag">Limits</span>
+          <span
+            >Title {{ titleMax }} characters · Description {{ descriptionMax }} characters.</span
+          >
+        </div>
+        <div class="qa-info-line">
+          <span class="qa-tag">Saved as</span>
+          <span
+            >Priority <strong>P3 Medium</strong> · Deadline <strong>today</strong> · no quadrant ·
+            no repeat · on your <strong>Today</strong> list.</span
+          >
+        </div>
+      </section>
+
+      <!-- The preview: exactly what will be saved, and editable right here -->
+      <section class="qa-preview">
+        <div class="qa-preview-head">
+          <h3>New task</h3>
+        </div>
+
+        <div class="qa-field">
+          <label class="qa-label" for="qa-title">
+            Title <em>(required)</em>
+            <span class="qa-count">{{ title().length }}/{{ titleMax }}</span>
+          </label>
+          <div class="qa-dictation-field" [class.with-dictation]="speech.available">
+            <input
+              #titleInput
+              id="qa-title"
+              type="text"
+              [value]="title()"
+              [attr.maxlength]="titleMax"
+              placeholder="What needs to be done?"
+              (input)="onTitleInput($event)"
+            />
+            <app-mic-button owner="quick-add-title" (dictation)="insertIntoTitle($event)" />
+          </div>
+        </div>
+
+        <button
+          class="qa-advanced-toggle"
+          type="button"
+          [attr.aria-expanded]="advancedOpen()"
+          (click)="advancedOpen.set(!advancedOpen())"
+        >
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            [class.open]="advancedOpen()"
+          >
+            <polyline points="9,6 15,12 9,18" />
+          </svg>
+          Advanced options
+          @if (!advancedOpen()) {
+            <span class="qa-advanced-summary">{{ advancedSummary() }}</span>
+          }
+        </button>
+
+        @if (advancedOpen()) {
+          <div class="qa-advanced">
+            <div class="qa-field">
+              <label class="qa-label" for="qa-description">
+                Description <em>(optional)</em>
+                <span class="qa-count">{{ description().length }}/{{ descriptionMax }}</span>
+              </label>
+              <div class="qa-dictation-field is-textarea" [class.with-dictation]="speech.available">
+                <textarea
+                  #descriptionInput
+                  id="qa-description"
+                  rows="2"
+                  [value]="description()"
+                  [attr.maxlength]="descriptionMax"
+                  placeholder="Anything worth remembering"
+                  (input)="onDescriptionInput($event)"
+                ></textarea>
+                <app-mic-button
+                  owner="quick-add-description"
+                  (dictation)="insertIntoDescription($event)"
+                />
+              </div>
+            </div>
+            <label class="qa-field">
+              <span>Priority <em>(default P3 Medium)</em></span>
+              <select [value]="priority()" (change)="priority.set(inputValue($event))">
+                <option value="1">P1 — Critical</option>
+                <option value="2">P2 — High</option>
+                <option value="3">P3 — Medium</option>
+                <option value="4">P4 — Low</option>
+              </select>
+            </label>
+            <label class="qa-field">
+              <span>Deadline <em>(default today)</em></span>
+              <input type="date" [value]="deadline()" (change)="deadline.set(inputValue($event))" />
+            </label>
+            <label class="qa-field">
+              <span>Quadrant <em>(default none)</em></span>
+              <select [value]="quadrant()" (change)="quadrant.set(inputValue($event))">
+                <option value="">Unassigned</option>
+                <option value="urgent-important">Urgent + Important</option>
+                <option value="important">Important</option>
+                <option value="urgent">Urgent</option>
+                <option value="neither">Neither</option>
+              </select>
+            </label>
+            <p class="qa-note">
+              Repeat and everything else live in
+              <strong>Tasks → Add Task → Advanced options</strong>. A deadline on another day keeps
+              the task off today's list.
+            </p>
+          </div>
+        }
+      </section>
+    </div>
+
+    <footer class="qa-footer">
+      <button class="qa-btn ghost" type="button" (click)="close()">Cancel</button>
+      <button class="qa-btn primary" type="button" [disabled]="!title().trim()" (click)="addTask()">
+        {{ addLabel() }}
+      </button>
+    </footer>
+  </div>
+}

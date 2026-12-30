@@ -1,0 +1,352 @@
+{
+  "components": {
+    "desktopPrefs": {
+      "startWithSystem": "Démarrer avec le système",
+      "alwaysOnTop": "Toujours au premier plan",
+      "waylandNote": "Ce bureau ne permet pas à une application de rester au-dessus des autres fenêtres — Wayland laisse l'ordre d'empilement au compositeur. Le mini-widget le demande et le bureau décide ; lancer DeepWork via X11 ({env}) le fait fonctionner.",
+      "keepRunningTray": "Continuer dans la zone de notification",
+      "pinToTaskbar": "Épingler à la barre des tâches",
+      "pinned": "Épinglé",
+      "waiting": "En attente…",
+      "pin": "Épingler",
+      "showMe": "Montrez-moi",
+      "miniWidgetNote": "Réduire la fenêtre transforme DeepWork en mini-widget.",
+      "openFromHomeScreen": "Ouvrir depuis l'écran d'accueil",
+      "startWith": "Démarrer avec {target}",
+      "targets": {
+        "windows": "Windows",
+        "macos": "macOS",
+        "computer": "votre ordinateur"
+      },
+      "how": "Comment",
+      "webStartupMobile": "Les téléphones ne démarrent pas les applications au déverrouillage. DeepWork s'ouvre depuis son icône d'écran d'accueil, en plein écran, et votre minuteur garde sa place pendant que vous utilisez d'autres applications.",
+      "webStartupDesktop": "{os} gère les éléments de démarrage dans un paramètre système, pas dans l'application. La boîte de dialogue indique les étapes exactes — cela prend une minute et ne se fait qu'une fois.",
+      "alwaysOnTopHintWeb": "Un navigateur ne place pas une page au-dessus des autres applications ; une fenêtre flottante séparée est la seule exception.",
+      "closeFloatingTimer": "Fermer le minuteur flottant",
+      "floatTimer": "Minuteur flottant",
+      "notInBrowser": "Indisponible dans ce navigateur",
+      "floatNote": "Le minuteur flottant est une petite fenêtre qui reste au-dessus des autres applications, avec le compte à rebours et un bouton pause. Le reste de DeepWork reste dans sa fenêtre normale.",
+      "cannotFloatNote": "Ce navigateur ne peut pas garder une fenêtre au-dessus des autres applications. L'application bureau DeepWork le peut avec son interrupteur Toujours au premier plan ; ici, le mini-widget reste au-dessus de cet onglet.",
+      "browserControlsNote": "Les contrôles de fenêtre et les menus du navigateur s’appliquent toujours ; rien ne leur est caché.",
+      "installation": "Installation",
+      "installDeepWork": "Installer DeepWork",
+      "howToInstall": "Comment installer",
+      "installNote": "L'installation donne à DeepWork sa propre fenêtre et son icône, un usage hors ligne et les deux paramètres ci-dessous. D'ici là, le navigateur les gère — il n'autorise pas cette page à démarrer avec l'ordinateur ni à rester au-dessus des autres fenêtres.",
+      "listStartWith": "Démarrer avec le système",
+      "listAfterInstallation": "après l'installation",
+      "listAlwaysOnTop": "Toujours au premier plan",
+      "listAlwaysOnTopDetail": "dans l’application bureau ou ici comme minuteur flottant",
+      "showInstallPromptAgain": "Réafficher l'invite d'installation",
+      "help": {
+        "start": {
+          "heading": "Démarrer avec le système",
+          "body": "DeepWork s'ouvre tout seul à l'ouverture de votre session et attend discrètement — dans la zone de notification près de l'horloge, si votre bureau en a une. Il ne recouvre pas votre bureau, et vous pouvez lancer une session directement depuis le widget.",
+          "hint": "Vous pouvez le désactiver à tout moment — ici, depuis le menu de la zone de notification ou dans les paramètres."
+        },
+        "onTop": {
+          "heading": "Toujours au premier plan",
+          "body": "Garde la fenêtre DeepWork au-dessus de toutes les autres, pour que votre minuteur et la tâche en cours restent visibles pendant que vous travaillez dans d’autres applications. Les autres fenêtres ne peuvent pas la recouvrir.",
+          "hint": "Désactivez-le quand vous voulez que les fenêtres normales puissent de nouveau recouvrir DeepWork."
+        },
+        "close": {
+          "heading": "Continuer dans la zone de notification",
+          "body": "Fermer la fenêtre — avec le X dans le coin — place DeepWork près de l'horloge dans la zone de notification au lieu de l'arrêter. Le minuteur continue, le rappel d'eau continue, et l'icône de la zone de notification permet toujours de ramener la fenêtre d'un clic.",
+          "hint": "Pour quitter complètement DeepWork, cliquez avec le bouton droit sur l'icône de la zone de notification et choisissez Quitter. Désactiver cette option fait quitter immédiatement avec le X."
+        },
+        "pin": {
+          "heading": "Épingler à la barre des tâches",
+          "body": "Garde DeepWork près de vos autres applications, à un clic. Là où Windows permet à une application de demander, le bouton envoie une notification dont Oui ouvre la confirmation d'épinglage du shell. Là où Windows réserve l'épinglage aux applications qu'il a empaquetées — le cas habituel sous Windows 11 —, le même bouton ouvre la liste des applications installées, et Épingler à la barre des tâches figure dans le menu contextuel de DeepWork.",
+          "hint": "Vous pouvez toujours le faire vous-même : clic droit sur DeepWork dans le menu Démarrer, puis Épingler à la barre des tâches."
+        },
+        "mini": {
+          "heading": "Mini-widget",
+          "body": "Réduire la fenêtre — avec le bouton de réduction ou depuis la carte horloge — transforme DeepWork en un petit widget flottant. Il n'a pas de barre de titre propre, reste au-dessus de vos autres fenêtres et se déplace partout sur le bureau pour rester à portée. L'anneau autour du minuteur est plein au début d'une session et se vide au fil du temps.",
+          "hint": "Cliquez sur le bouton lecture pour lancer le minuteur, et sur la flèche d’agrandissement (ou appuyez sur Échap) pour retrouver la fenêtre complète."
+        }
+      },
+      "startHintWeb": "Les applications web installées ne peuvent pas ajouter leur propre élément de démarrage ; l'application explique donc où se trouve le paramètre."
+    },
+    "quiet": {
+      "focusMode": "Mode concentration",
+      "focusNote": "Masque la navigation et place le minuteur seul. Les alertes du minuteur arrivent toujours.",
+      "exitFocus": "Quitter la concentration",
+      "enterFocus": "Passer en concentration",
+      "pauseReminders": "Mettre les rappels en pause",
+      "pauseNotePaused": "En pause jusqu'à {until}. Le minuteur et tous les rappels attendent.",
+      "pauseNote": "Arrête ensemble le minuteur, les cartes et les notifications système.",
+      "resume": "Reprendre",
+      "pauseForAria": "Pause pour combien de temps",
+      "min30": "30 min",
+      "hour1": "1 heure",
+      "hours4": "4 heures",
+      "untilResume": "Jusqu'à ma reprise",
+      "reminderSound": "Son des rappels",
+      "soundMutedNote": "Coupé jusqu'à {until}. Les cartes arrivent toujours ; seul le son est coupé.",
+      "soundNote": "Le son uniquement. Une sourdine se termine toujours d'elle-même — rien ne reste désactivé.",
+      "soundOn": "Son activé",
+      "muteForAria": "Couper le son pour combien de temps",
+      "restOfToday": "Le reste de la journée",
+      "footnote": "Ces contrôles sont identiques sous Windows, macOS, Linux, l'application web installée et ce navigateur. Un rappel que l'application n'a pas pu livrer est compté, pas perdu — la page indique combien attendent."
+    },
+    "quietDialog": {
+      "title": "Concentration et rappels",
+      "close": "Fermer"
+    },
+    "logs": {
+      "header": "Journaux et diagnostic",
+      "folder": "Dossier des journaux",
+      "opening": "Ouverture…",
+      "openFolder": "Ouvrir le dossier des journaux",
+      "copyDiagnostics": "Copier le diagnostic",
+      "memoryLabel": "Entretien de la mémoire",
+      "memoryNoPass": "Aucune passe d'entretien pour l'instant",
+      "memoryLastPass": "Dernière passe {reason}{at} : {count} {count, plural, one {élément en cache libéré} other {éléments en cache libérés}} ({bytes})",
+      "memoryAt": " à {time}",
+      "memoryCounters": "{tasks, plural, one {# tâche de nettoyage} other {# tâches de nettoyage}} · {scopes, plural, one {# portée active} other {# portées actives}}",
+      "memoryHeap": " · tas JS {used} sur {limit}",
+      "reasons": {
+        "hidden": "masquée",
+        "interval": "périodique",
+        "maintenance": "de maintenance"
+      },
+      "hint": "Chaque avertissement, erreur et plantage est écrit ici — de la fenêtre, du réseau, de l'application et d'Angular pareillement. Chaque fichier est renouvelé de lui-même, pour qu'aucun ne grossisse sans limite, et les anciennes copies sont supprimées quand il y en a assez.",
+      "browserHint": "Cette version navigateur garde le même journal uniquement en mémoire : c'est l'application bureau qui écrit les fichiers.",
+      "supportBefore": "Toujours bloqué ? Écrivez à",
+      "supportAfter": "avec le diagnostic copié. Il indique déjà la version, l’environnement, la page et les 300 dernières lignes de journal, ce qui est le point de départ d’une réponse du support.",
+      "folderLooking": "Recherche…",
+      "folderDesktopOnly": "Application bureau uniquement",
+      "files": {
+        "deepwork": "Tout, dans l’ordre — le premier fichier à lire",
+        "system": "Événements de l’application, de la fenêtre, de la zone de notification et du système, plus les avertissements isolés",
+        "flow": "Ce que vous faisiez : pages, minuteur, imports, exports",
+        "crash": "Plantages, erreurs non gérées et erreurs Angular",
+        "network": "Requêtes échouées, passage hors ligne et retour en ligne"
+      }
+    },
+    "visitorCounter": {
+      "header": "Compteur de visiteurs",
+      "visitors": "Visiteurs",
+      "details": "Détails",
+      "webOnly": "Application web uniquement",
+      "desktopNote": "L'application bureau empaquetée n'est pas comptée : elle est servie depuis votre propre disque, n'a pas d'adresse web à signaler, et le nombre de personnes qui ont ouvert votre ordinateur portable ne regarde personne. Le compteur fonctionne dans la version navigateur, sur app.deepwork.rajatmalik.dev.",
+      "ranges": {
+        "1d": "Dernières 24 heures",
+        "7d": "7 derniers jours",
+        "30d": "30 derniers jours",
+        "90d": "90 derniers jours",
+        "365d": "12 derniers mois"
+      },
+      "rangeNote": "{range} · cette application web, via l’API GoatCounter",
+      "headlineLoading": "Lecture de l'API GoatCounter…",
+      "publicNote": "Toutes les visites du site GoatCounter de DeepWork. Ajoutez un jeton d'API dans Détails pour la ventilation complète",
+      "tokenNote": "Cette application web uniquement, depuis son propre site GoatCounter"
+    },
+    "voice": {
+      "states": {
+        "idle": {
+          "label": "Inactif",
+          "description": "Le microphone est fermé ; aucun audio n’est mis en tampon."
+        },
+        "listening": {
+          "label": "Écoute",
+          "description": "L’audio afflue dans le tampon circulaire local et la détection d’activité vocale."
+        },
+        "processing": {
+          "label": "Traitement",
+          "description": "L’inférence vocale locale, le vocabulaire et la traduction se terminent."
+        },
+        "completed": {
+          "label": "Terminé",
+          "description": "La transcription locale est prête et rien n’a quitté l’appareil."
+        },
+        "error": {
+          "label": "Erreur",
+          "description": "Une étape locale du moteur ou du microphone nécessite votre attention."
+        }
+      },
+      "languages": {
+        "en": "Anglais",
+        "hi": "Hindi",
+        "es": "Espagnol",
+        "fr": "Français",
+        "de": "Allemand",
+        "pt": "Portugais",
+        "ja": "Japonais",
+        "zh": "Chinois (simplifié)",
+        "ar": "Arabe"
+      },
+      "overlay": {
+        "aria": "Superposition de dictée vocale hors ligne",
+        "meta": "Sur l’appareil uniquement · {engine}",
+        "dismissAria": "Fermer la superposition de dictée",
+        "dismissTitle": "Fermer",
+        "stop": "Arrêter",
+        "copy": "Copier",
+        "studio": "Studio vocal",
+        "previewListening": "Écoute locale — parlez naturellement. L’audio reste dans le tampon circulaire en mémoire.",
+        "previewTranscribing": "Transcription sur cet appareil.",
+        "previewStopped": "Dictée arrêtée.",
+        "engineLine": "Hors ligne · {engine} · {quantization}",
+        "ready": "La dictée hors ligne est prête.",
+        "errorFallback": "Une erreur est survenue."
+      },
+      "intents": {
+        "createTask": "Créer la tâche : {title}",
+        "createGoal": "Créer l’objectif : {name} ({domain}, {start} → {end})",
+        "startFocus": "Commencer la concentration : {title}",
+        "startSession": "Commencer une session de concentration",
+        "translateTo": "Traduire vers {language}",
+        "switchLanguage": "Passer la langue de dictée en {language}",
+        "stop": "Arrêter d’écouter",
+        "dictate": "Dicter"
+      },
+      "cheatsheet": {
+        "punctuation": {
+          "category": "Ponctuation",
+          "examples": "« virgule », « point », « point d’interrogation », « point d’exclamation », « deux-points », « ouvrir guillemets »",
+          "detail": "Mots de commande pris en charge dans les neuf langues fournies ; la ponctuation s’attache au mot précédent."
+        },
+        "formatting": {
+          "category": "Mise en forme",
+          "examples": "« nouvelle ligne », « nouvel alinéa », « majuscule suivante », « supprimer cela »",
+          "detail": "Édition mains libres sans quitter le clavier ; « delete that / scratch that / undo » supprime le dernier mot."
+        },
+        "tasks": {
+          "category": "Tâches",
+          "examples": "« nouvelle tâche terminer le rapport pour demain priorité haute #travail »",
+          "detail": "Analyse la priorité P1–P4, le quadrant Eisenhower, les étiquettes, aujourd’hui/demain/jours de semaine/dates ISO et « dans N jours »."
+        },
+        "goals": {
+          "category": "Objectifs",
+          "examples": "« nouvel objectif publier la version DeepWork avant le 2027-01-15 »",
+          "detail": "Crée un objectif structuré avec dates de début et de fin ; dites « nouvel objectif personnel » pour le domaine personnel."
+        },
+        "language": {
+          "category": "Langue",
+          "examples": "« traduire en espagnol », « passer la langue en hindi », « parler en français »",
+          "detail": "Change localement la langue de dictée active ou la cible de traduction."
+        },
+        "control": {
+          "category": "Concentration et contrôle",
+          "examples": "« commencer la concentration sur rédiger le rapport », « arrêter d’écouter »",
+          "detail": "Lance une intention de concentration ou ferme le microphone ; le raccourci global Ctrl/Cmd+Maj+V démarre la dictée depuis n’importe quelle page."
+        }
+      },
+      "notices": {
+        "saveFailed": "Les paramètres vocaux n’ont pas pu être enregistrés dans le stockage local.",
+        "cacheClearFailed": "Le cache chiffré n’a pas pu être vidé pour le moment.",
+        "cacheCleared": "Cache audio temporaire vidé.",
+        "dictionariesCached": "Dictionnaires hors ligne mis en cache localement ({count} entrées, zéro requête réseau).",
+        "dictionaryCacheFailed": "Le cache de dictionnaire n’a pas pu être mis à jour.",
+        "dictionaryCacheCleared": "Cache de dictionnaire local vidé. Les dictionnaires intégrés restent disponibles.",
+        "vocabularyUpdated": "Vocabulaire mis à jour : {term}",
+        "vocabularyCleared": "Vocabulaire personnalisé vidé. Les termes DeepWork intégrés restent actifs.",
+        "noVocabularyFound": "Aucun nouveau terme de vocabulaire trouvé dans vos tâches et objectifs pour l’instant.",
+        "vocabularyLearned": "{count, plural, one {# terme appris depuis votre espace de travail.} other {# termes appris depuis votre espace de travail.}}",
+        "translationTarget": "Cible de traduction : {language}",
+        "dictationLanguage": "Langue de dictée : {language}",
+        "focusOn": "Concentration sur : {title}",
+        "focusReady": "Session de concentration prête",
+        "stopListening": "Arrêter d’écouter",
+        "taskCreated": "Tâche créée : {title}",
+        "taskFailed": "La tâche n’a pas été créée : {message}",
+        "goalCreated": "Objectif créé : {name}",
+        "goalFailed": "L’objectif n’a pas été créé : {message}",
+        "historyCleared": "Historique vocal effacé de cet appareil.",
+        "copied": "Copié dans le presse-papiers.",
+        "bridgeUnreachable": "Le pont vocal local est injoignable : {message}"
+      },
+      "mic": {
+        "start": "Démarrer la saisie vocale",
+        "startWith": "Démarrer la saisie vocale : {label}",
+        "stop": "Arrêter la saisie vocale",
+        "waiting": "En attente de l’autorisation du microphone",
+        "blocked": "La saisie vocale est bloquée — ouvrir l’autorisation du microphone",
+        "panelStop": "Arrêter d’écouter",
+        "panelWaiting": "En attente de l’autorisation…"
+      },
+      "cache": {
+        "gcLabel": "Cache audio vocal du navigateur",
+        "memoryAlgorithm": "Mémoire uniquement (secours navigateur ; le bureau utilise XChaCha20)"
+      },
+      "runtime": {
+        "customModel": "Modèle personnalisé local"
+      },
+      "goalDefaults": {
+        "why": "Capturé par une commande vocale hors ligne.",
+        "note": "Créé par la voix — ajustez le rythme quand vous voulez."
+      }
+    },
+    "speech": {
+      "engine": {
+        "offline": "Hors ligne · {engine} · {quantization}",
+        "browser": "Moteur vocal du navigateur",
+        "ready": "Voix hors ligne prête"
+      },
+      "errors": {
+        "unsupported": {
+          "title": "La saisie vocale n’est pas disponible ici",
+          "message": "Ce navigateur ne fournit pas de moteur vocal ; le micro ne peut donc pas transformer la parole en texte. Chrome, Edge et Safari le peuvent ; Firefox et certains modes de navigation privée non. La saisie au clavier fonctionne comme toujours."
+        },
+        "permissionDenied": {
+          "title": "L’autorisation du micro est bloquée",
+          "message": "L’accès au micro est bloqué, la saisie vocale ne fonctionnera donc pas. Si vous avez refusé l’autorisation par erreur, ouvrez les autorisations de ce site (le cadenas ou les contrôles de site près de l’adresse), réglez Micro sur Autoriser, puis appuyez de nouveau sur le micro. Le navigateur ne redemandera pas de lui-même."
+        },
+        "nativePermissionDenied": {
+          "title": "L’autorisation du micro est bloquée",
+          "message": "L’accès au micro a été refusé, la dictée hors ligne ne peut donc pas démarrer. Autorisez l’accès au micro pour DeepWork dans les paramètres de confidentialité du système, puis appuyez de nouveau sur le micro. L’audio ne parvient qu’au moteur local."
+        },
+        "browserBlocked": {
+          "message": "Le navigateur a bloqué le micro sur cette page. La saisie vocale exige l’autorisation du micro et une page sécurisée (HTTPS ou localhost). Autorisez le micro dans les paramètres de ce site, puis appuyez de nouveau sur le micro."
+        },
+        "noMicrophone": {
+          "title": "Aucun micro trouvé",
+          "message": "Le navigateur n’a pas pu ouvrir de micro. Branchez-en un, choisissez un périphérique d’entrée dans les paramètres du système, puis appuyez de nouveau sur le micro."
+        },
+        "microphoneBusy": {
+          "title": "Le micro est occupé",
+          "message": "Une autre application ou un autre onglet utilise le micro. Fermez-le ou choisissez un autre périphérique d’entrée, puis appuyez de nouveau sur le micro."
+        },
+        "noSpeech": {
+          "title": "Aucune parole entendue",
+          "message": "Le micro s’est ouvert, mais aucun mot n’a été reconnu. Vérifiez que le bon micro est sélectionné, puis appuyez sur le micro et parlez un peu plus près."
+        },
+        "network": {
+          "title": "Le service vocal est injoignable",
+          "message": "Le service de reconnaissance vocale de votre navigateur a besoin d’une connexion dans ce navigateur. Vérifiez votre connexion ou continuez à taper — ce que vous avez déjà écrit est conservé."
+        },
+        "languageUnsupported": {
+          "title": "Cette langue n’est pas prise en charge",
+          "message": "Le navigateur n’a pas reconnu la langue demandée. Changez la langue du navigateur ou tapez à la place."
+        },
+        "serviceNotAllowed": {
+          "title": "La saisie vocale a été refusée",
+          "message": "Le service vocal du navigateur a refusé cette session. Vérifiez que ce site est autorisé à utiliser le micro, puis appuyez de nouveau sur le micro. S’il refuse encore, Chrome ou Edge peuvent proposer le service là où ce navigateur ne le fait pas."
+        },
+        "unknown": {
+          "title": "La saisie vocale s’est arrêtée",
+          "message": "Le moteur de reconnaissance s’est terminé avant d’avoir pu finir. Appuyez sur le micro pour réessayer.",
+          "browserSaid": " Le navigateur a indiqué : {detail}"
+        },
+        "modelMissing": {
+          "title": "Modèle vocal hors ligne non installé",
+          "fallbackReason": "DeepWork n’a pas pu trouver de modèle vocal local sur cette machine.",
+          "tail": "Ouvrez Voix et langue → État du moteur local pour les détails du moteur vocal. Rien n’a été envoyé à un service cloud."
+        },
+        "nativeUnsupported": {
+          "title": "La capture du micro n’est pas disponible ici",
+          "message": "Cette WebView système n’a pas exposé d’entrée audio locale. Vérifiez que l’accès au micro est activé pour DeepWork, ou tapez à la place — rien n’a été enregistré."
+        },
+        "disabled": {
+          "title": "La voix hors ligne est désactivée",
+          "message": "La saisie vocale est désactivée dans les paramètres Voix et langue. Activez-la pour dicter hors ligne, ou tapez à la place."
+        },
+        "localStopped": {
+          "title": "Transcription locale arrêtée",
+          "fallbackMessage": "Le moteur local n’a pas pu transcrire cette phrase."
+        },
+        "tryAgain": "Réessayer"
+      }
+    }
+  }
+}

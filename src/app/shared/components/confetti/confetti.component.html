@@ -1,0 +1,23 @@
+@if (isVisible()) {
+  <div class="confetti-overlay" role="presentation" (click)="dismiss()">
+    <div class="celebration-content">
+      <div class="congrats-text">
+        <span class="emoji">🎉</span>
+        <h2>Cycle Complete!</h2>
+        <p>{{ sessionsBeforeLongBreak() }} sessions done. Take a long break!</p>
+      </div>
+    </div>
+    <!-- Confetti particles -->
+    @for (p of particles; track p.id) {
+      <div
+        class="confetti-piece"
+        [style.left.%]="p.x"
+        [style.animation-delay.ms]="p.delay"
+        [style.background]="p.color"
+        [style.width.px]="p.size"
+        [style.height.px]="p.size * p.ratio"
+        [style.transform]="'rotate(' + p.rotation + 'deg)'"
+      ></div>
+    }
+  </div>
+}

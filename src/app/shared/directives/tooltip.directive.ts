@@ -4,8 +4,8 @@ import { Directive, ElementRef, inject, input, OnDestroy } from '@angular/core';
   selector: '[appTooltip]',
   host: {
     '(mouseenter)': 'onMouseEnter()',
-    '(mouseleave)': 'onMouseLeave()'
-  }
+    '(mouseleave)': 'onMouseLeave()',
+  },
 })
 export class TooltipDirective implements OnDestroy {
   appTooltip = input<string>('');

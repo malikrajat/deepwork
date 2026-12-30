@@ -1,0 +1,454 @@
+<div class="import-backdrop" role="presentation" (click)="close()"></div>
+
+<div
+  #modal
+  class="import-modal"
+  tabindex="-1"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="import-title"
+>
+  <header class="import-header">
+    <div class="header-text">
+      <h2 id="import-title">Import tasks from Excel</h2>
+      <p>Upload a spreadsheet, review every row, then confirm.</p>
+    </div>
+    <button class="icon-btn" type="button" (click)="close()" aria-label="Close import">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    </button>
+  </header>
+
+  <!-- ── Pick a file ─────────────────────────────────────────────────── -->
+  @if (stage() === 'idle') {
+    <div
+      class="dropzone"
+      [class.active]="dragActive()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      <div class="dropzone-icon" aria-hidden="true">
+        <svg
+          width="26"
+          height="26"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        >
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="17 8 12 3 7 8" />
+          <line x1="12" y1="3" x2="12" y2="15" />
+        </svg>
+      </div>
+      <p class="dropzone-title">Drop your .xlsx or .csv file here</p>
+      <p class="dropzone-or">or</p>
+      <button #browseButton class="btn btn-primary" type="button" (click)="browse()">
+        Choose file
+      </button>
+      <input
+        #fileInput
+        type="file"
+        class="hidden-input"
+        accept=".xlsx,.xlsm,.xltx,.csv,.tsv,.txt"
+        (change)="onFileSelected($event)"
+      />
+    </div>
+
+    <div class="template-card">
+      <div class="template-text">
+        <span class="template-title">Start from the DeepWork template</span>
+        <span class="template-hint">
+          Every option is a dropdown and the app's default values are already selected — saves as
+          {{ templateFileName }}.
+        </span>
+      </div>
+      <button
+        class="btn btn-outline"
+        type="button"
+        [title]="'Download ' + templateFileName"
+        [disabled]="templateBusy()"
+        (click)="downloadTemplate()"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        {{ templateBusy() ? 'Preparing…' : 'Download template' }}
+      </button>
+    </div>
+
+    @if (templateMessage(); as saved) {
+      <p class="template-saved" role="status">{{ saved }}</p>
+    }
+
+    @if (errorMessage()) {
+      <div class="alert" role="alert">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>{{ errorMessage() }}</span>
+      </div>
+    }
+
+    <ul class="tips">
+      <li>
+        Columns are matched by their header — Title, Description, Priority, Quadrant, Deadline,
+        Status, Repeat, Tags, Add to Today.
+      </li>
+      <li>
+        Common alternatives such as <em>Task</em>, <em>Due Date</em> or <em>Prio</em> work too, and
+        extra columns are ignored.
+      </li>
+      <li>Nothing is saved until you confirm the preview.</li>
+    </ul>
+  }
+
+  <!-- ── Reading ────────────────────────────────────────────────────── -->
+  @if (stage() === 'reading') {
+    <div class="loading-state">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Reading {{ fileName() }}…</p>
+    </div>
+  }
+
+  <!-- ── Preview ────────────────────────────────────────────────────── -->
+  @if (stage() === 'preview' && preview(); as data) {
+    <div class="preview-summary">
+      <div class="file-chip" [title]="data.fileName">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+        </svg>
+        <span class="file-name">{{ data.fileName }}</span>
+        <span class="file-sheet">{{ data.sheetName }}</span>
+      </div>
+      <div class="stat-chips">
+        @if (data.readyCount) {
+          <span class="stat ready">{{ data.readyCount }} ready</span>
+        }
+        @if (data.warningCount) {
+          <span class="stat warning">{{ data.warningCount }} with warnings</span>
+        }
+        @if (data.duplicateCount) {
+          <span class="stat duplicate">{{ data.duplicateCount }} duplicate</span>
+        }
+        @if (data.errorCount) {
+          <span class="stat error">{{ data.errorCount }} skipped</span>
+        }
+      </div>
+    </div>
+
+    <p class="mapping-line">
+      Mapped columns:
+      @for (column of data.mapping; track column.field) {
+        <span class="mapping-item"
+          >{{ column.label }} <em>{{ column.column }}</em></span
+        >
+      }
+    </p>
+    @if (data.unknownHeaders.length) {
+      <p class="mapping-line muted">Ignored columns: {{ data.unknownHeaders.join(', ') }}</p>
+    }
+
+    <div class="table-toolbar">
+      <span class="row-count">
+        {{ data.rows.length }} row(s) with data
+        @if (data.rowsWithoutTitle) {
+          · {{ data.rowsWithoutTitle }} row(s) without a Title ignored
+        }
+      </span>
+      <div class="filter-chips">
+        <button
+          type="button"
+          class="chip"
+          [class.active]="rowFilter() === 'all'"
+          (click)="rowFilter.set('all')"
+        >
+          All
+        </button>
+        <button
+          type="button"
+          class="chip"
+          [class.active]="rowFilter() === 'problems'"
+          (click)="rowFilter.set('problems')"
+        >
+          Needs attention <span>{{ problemCount() }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- The global '.table-scroll' class joins this wrapper rather than
+         sitting inside it: 'overflow-x: auto' computes 'overflow-y' to 'auto'
+         as well, so a second scroll box would take the sticky header away
+         from the box that actually scrolls the 300 preview rows. The
+         wrapper is focusable so keyboard users can scroll the table too. -->
+    <div
+      class="table-wrap table-scroll"
+      tabindex="0"
+      role="region"
+      aria-labelledby="import-preview-caption"
+    >
+      <table>
+        <caption id="import-preview-caption" class="visually-hidden">
+          Tasks in
+          {{
+            data.fileName
+          }}. Tick a row to import it; untick it to leave it out. Priority, Quadrant and Repeat can
+          be changed here before importing.
+        </caption>
+        <thead>
+          <tr>
+            <th class="col-select" scope="col">
+              <input
+                type="checkbox"
+                class="row-checkbox"
+                [checked]="allRowsSelected()"
+                [disabled]="importableCount() === 0"
+                (change)="onToggleAllRows($event)"
+                [attr.aria-label]="'Select all importable rows (' + importableCount() + ')'"
+                title="Select or deselect every importable row"
+              />
+            </th>
+            <th class="col-row" scope="col">Row</th>
+            <th class="col-status" scope="col">Status</th>
+            <th scope="col">Title</th>
+            <th class="col-priority" scope="col">Priority</th>
+            <th class="col-quadrant" scope="col">Quadrant</th>
+            <th class="col-small" scope="col">Deadline</th>
+            <th class="col-repeat" scope="col">Repeat</th>
+            <th scope="col">Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of visibleRows(); track row.rowNumber) {
+            <tr [class]="rowClass(row)">
+              <td class="col-select">
+                <input
+                  type="checkbox"
+                  class="row-checkbox"
+                  [checked]="isRowSelected(row)"
+                  [disabled]="!row.task"
+                  (change)="onRowSelected(row, $event)"
+                  [attr.aria-label]="
+                    row.task
+                      ? 'Import row ' + row.rowNumber + ': ' + row.title
+                      : 'Row ' + row.rowNumber + ' cannot be imported'
+                  "
+                />
+              </td>
+              <th class="col-row" scope="row">{{ row.rowNumber }}</th>
+              <td class="col-status">
+                <span class="row-status" [class]="'row-status ' + row.status">{{
+                  statusLabel(row.status)
+                }}</span>
+              </td>
+              <td class="cell-title" [title]="row.cells.title || ''">
+                {{ row.cells.title || '—' }}
+              </td>
+              <td class="col-priority">
+                <select
+                  class="cell-select"
+                  [attr.aria-label]="'Priority for row ' + row.rowNumber"
+                  [disabled]="!row.task"
+                  (change)="onRowPriorityChange(row, $event)"
+                >
+                  @if (row.task) {
+                    @for (option of priorityOptions; track option.value) {
+                      <option
+                        [value]="option.value"
+                        [selected]="option.value === priorityValue(row)"
+                      >
+                        {{ option.label }}
+                      </option>
+                    }
+                  } @else {
+                    <option value="">—</option>
+                  }
+                </select>
+              </td>
+              <td class="col-quadrant">
+                <select
+                  class="cell-select"
+                  [attr.aria-label]="'Quadrant for row ' + row.rowNumber"
+                  [disabled]="!row.task"
+                  (change)="onRowQuadrantChange(row, $event)"
+                >
+                  @if (row.task) {
+                    @for (option of quadrantOptions; track option.value) {
+                      <option
+                        [value]="option.value"
+                        [selected]="option.value === quadrantValue(row)"
+                      >
+                        {{ option.label }}
+                      </option>
+                    }
+                  } @else {
+                    <option value="">—</option>
+                  }
+                </select>
+              </td>
+              <td class="col-small">{{ row.cells.deadline || '—' }}</td>
+              <td class="col-repeat">
+                <select
+                  class="cell-select"
+                  [attr.aria-label]="'Repeat for row ' + row.rowNumber"
+                  [disabled]="!row.task"
+                  (change)="onRowRepeatChange(row, $event)"
+                >
+                  @if (row.task) {
+                    @for (option of repeatOptions; track option.value) {
+                      <option [value]="option.value" [selected]="option.value === repeatValue(row)">
+                        {{ option.label }}
+                      </option>
+                    }
+                  } @else {
+                    <option value="">—</option>
+                  }
+                </select>
+              </td>
+              <td>
+                @for (message of row.errors; track message) {
+                  <span class="note error">{{ message }}</span>
+                }
+                @for (message of row.warnings; track message) {
+                  <span class="note warning">{{ message }}</span>
+                }
+                @if (row.status === 'duplicate') {
+                  <span class="note duplicate">
+                    A task with this title already exists — selected to import as a new task. Untick
+                    its checkbox to leave it out.
+                  </span>
+                }
+                @if (!row.errors.length && !row.warnings.length && row.status === 'ready') {
+                  <span class="note">Ready to import</span>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="9" class="empty-cell">No rows match this filter.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (hiddenRowCount() > 0) {
+      <p class="mapping-line muted">
+        Showing the first {{ maxPreviewRows }} of {{ data.rows.length }} rows.
+      </p>
+    }
+
+    <div class="options">
+      <div class="options-main">
+        <span class="selection-summary" role="status">
+          {{ selectedCount() }} of {{ importableCount() }} row(s) selected for import
+        </span>
+        @if (data.duplicateCount) {
+          <label class="option">
+            <input
+              type="checkbox"
+              [checked]="skipDuplicates()"
+              (change)="onSkipDuplicates($event)"
+            />
+            Skip these {{ data.duplicateCount }} duplicate row(s) instead of importing them
+          </label>
+        }
+      </div>
+      <span class="options-hint">
+        Untick a row to exclude it. Priority, Quadrant and Repeat can be changed directly here.
+      </span>
+    </div>
+
+    <footer class="import-footer">
+      <button class="btn btn-ghost" type="button" (click)="reset()">Choose a different file</button>
+      <button
+        class="btn btn-primary"
+        type="button"
+        [disabled]="selectedCount() === 0"
+        (click)="startImport()"
+      >
+        Import {{ selectedCount() }} task(s)
+      </button>
+    </footer>
+  }
+
+  <!-- ── Importing ──────────────────────────────────────────────────── -->
+  @if (stage() === 'importing') {
+    <div class="loading-state">
+      <div
+        class="progress-track"
+        role="progressbar"
+        [attr.aria-valuenow]="progressDone()"
+        [attr.aria-valuemax]="progressTotal()"
+      >
+        <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+      </div>
+      <p>Adding tasks… {{ progressDone() }} / {{ progressTotal() }}</p>
+    </div>
+  }
+
+  <!-- ── Done ───────────────────────────────────────────────────────── -->
+  @if (stage() === 'done' && result(); as outcome) {
+    <div class="done-state">
+      <div class="done-icon" aria-hidden="true">
+        <svg
+          width="28"
+          height="28"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <polyline points="20,6 9,17 4,12" />
+        </svg>
+      </div>
+      <h3>{{ outcome.created }} task(s) added</h3>
+      @if (outcome.skipped) {
+        <p>
+          {{ outcome.skipped }} row(s) were left out (rows with errors, or rows you chose to skip).
+        </p>
+      } @else {
+        <p>Every row of {{ fileName() }} was imported.</p>
+      }
+    </div>
+    <footer class="import-footer">
+      <button class="btn btn-ghost" type="button" (click)="reset()">Import another file</button>
+      <button class="btn btn-primary" type="button" (click)="close()">Done</button>
+    </footer>
+  }
+</div>

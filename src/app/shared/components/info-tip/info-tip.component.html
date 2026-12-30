@@ -1,0 +1,33 @@
+<span class="info-tip">
+  <button
+    type="button"
+    class="info-btn"
+    [attr.aria-label]="'What is ' + heading() + '?'"
+    [attr.aria-expanded]="open()"
+    (click)="toggle()"
+  >
+    <svg
+      width="12"
+      height="12"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.2"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <line x1="12" y1="16" x2="12" y2="11" />
+      <line x1="12" y1="8" x2="12.01" y2="8" />
+    </svg>
+  </button>
+
+  @if (open()) {
+    <div class="info-popover" role="dialog" [attr.aria-label]="heading()">
+      <div class="info-popover-title">{{ heading() }}</div>
+      <p class="info-popover-body">{{ body() }}</p>
+      @if (hint()) {
+        <p class="info-popover-hint">{{ hint() }}</p>
+      }
+    </div>
+  }
+</span>

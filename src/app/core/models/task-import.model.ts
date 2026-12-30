@@ -119,6 +119,11 @@ export interface ImportCommitOptions {
   skipDuplicates?: boolean;
   /** Import rows that produced warnings (default true). */
   includeWarnings?: boolean;
+  /**
+   * Exact rows the user ticked in the preview. When present, every row not in
+   * this list is left out — the row checkbox is the final say on what imports.
+   */
+  selectedRowNumbers?: readonly number[];
   /** Called after each task is written, for progress reporting. */
   onProgress?: (created: number, total: number) => void;
 }

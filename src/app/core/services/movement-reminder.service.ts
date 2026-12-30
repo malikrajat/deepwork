@@ -60,11 +60,9 @@ const LAST_ALIVE_KEY = 'deepwork.movement.lastAlive.v1';
  *   minutes. There is no timeout and no close cross. The answer is deliberately
  *   the first step rather than "did you walk?" — the card asks the user to get up,
  *   so it cannot also ask them to confirm they already have.
- * - **A minimised window is left alone when the notification can answer.** The
- *   mini widget is the user saying "I am working elsewhere"; the question moves to
- *   the notification and the window stays put. Where the notification cannot carry
- *   its buttons, the card comes forward, because a question with no answerer is
- *   worse than a small interruption.
+ * - **A minimised or background window is always left alone.** The question goes
+ *   to the desktop notification and the in-app card waits quietly for the user to
+ *   return. No reminder minimises, expands, focuses or pins the window.
  * - **A pause stops everything.** The tray's pause means no reminders for a while;
  *   an open movement question is taken down with it, and the first reminder after
  *   the pause is a full interval away. The clock also only counts while the app is
@@ -390,9 +388,8 @@ export class MovementReminderService implements OnDestroy {
 
     const answerable = await this.say(title, body, quote, now, MovementReminderService.ASK_ACTIONS);
 
-    // The question was meant to live on the desktop, and the desktop turned out
-    // not to carry its answers. Flipping the flag hands it back to the card,
-    // whose component is watching `surfaceWindow`.
+    // The desktop could not carry the answers. The card remains available in the
+    // app, but the window is never raised, focused or pinned.
     if (askOnDesktop && !answerable) {
       this.nudge.set({ ...nudge, surfaceWindow: true });
     }

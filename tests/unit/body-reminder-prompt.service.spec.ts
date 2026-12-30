@@ -6,7 +6,10 @@ import { AttentionService } from '../../src/app/core/services/attention.service'
 import { DesktopPrefsService } from '../../src/app/core/services/desktop-prefs.service';
 import { LaunchPromptService } from '../../src/app/core/services/launch-prompt.service';
 import { MovementReminderService } from '../../src/app/core/services/movement-reminder.service';
-import { NotificationService } from '../../src/app/core/services/notification.service';
+import {
+  NotificationService,
+  type NotificationOptions,
+} from '../../src/app/core/services/notification.service';
 import { SettingsService } from '../../src/app/core/services/settings.service';
 import { WaterReminderService } from '../../src/app/core/services/water-reminder.service';
 import { AppSettings, DEFAULT_SETTINGS } from '../../src/app/core/models/settings.model';
@@ -38,9 +41,18 @@ describe('BodyReminderPromptService', () => {
   let handlers: Map<string, (action: string) => void>;
 
   const notifications = {
-    announce: vi.fn(async () => true),
+    announce: vi.fn(async (_title: string, _body: string, _options: NotificationOptions) => true),
     nextQuote: vi.fn(() => 'a line about health'),
-    showToastMessage: vi.fn(),
+    showToastMessage: vi.fn(
+      (
+        _title: string,
+        _body: string,
+        _type: string,
+        _quote: string | null,
+        _actions: Array<{ id?: string; label: string }>,
+        _tag?: string,
+      ) => undefined,
+    ),
     dismissSystemNotification: vi.fn(async () => undefined),
     onToastAction: vi.fn((tag: string, handler: (action: string) => void) => {
       handlers.set(tag, handler);
@@ -269,6 +281,21 @@ describe('BodyReminderPromptService', () => {
     const nextLaunch = build();
     expect(nextLaunch.offerState('water').optedOut).toBe(true);
     nextLaunch.ngOnDestroy();
+  });
+
+  it('resumeOffers undoes Stop asking and waits the normal delay before asking again', async () => {
+    service.start();
+    await service.stopAsking('water');
+    expect(service.offerState('water').optedOut).toBe(true);
+
+    service.resumeOffers('water');
+
+    expect(service.offerState('water').optedOut).toBe(false);
+    expect(service.offerState('water').nextAt).toBe(at(11, 0).getTime());
+    await service.tick(at(10, 59));
+    expect(notifications.announce).not.toHaveBeenCalled();
+    await service.tick(at(11, 0));
+    expect(notifications.announce).toHaveBeenCalledTimes(1);
   });
 
   it('wires both notification handles to the same answers the card gives', () => {

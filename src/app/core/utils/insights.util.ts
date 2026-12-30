@@ -10,6 +10,15 @@
  */
 
 import { countWords, journalText } from './journal-content.util';
+import { translate } from '../i18n/catalogs';
+import '../i18n/packs/analytics';
+import { getActiveLocale } from '../i18n/i18n-state';
+import type { SupportedLocale } from '../models/i18n.model';
+import type { IcuParams } from './icu.util';
+
+function tr(locale: SupportedLocale, key: string, params: IcuParams = {}): string {
+  return translate(locale, key, params);
+}
 
 export interface SessionLike {
   type: string;
@@ -168,17 +177,18 @@ function minutesBetween(fromKey: string, toKey: string): number {
   return Math.round((to - from) / 86_400_000);
 }
 
-function formatDuration(minutes: number): string {
+function formatDuration(minutes: number, locale: SupportedLocale): string {
   const total = Math.max(0, Math.round(minutes));
   const hours = Math.floor(total / 60);
   const rest = total % 60;
-  if (!hours) return `${rest}m`;
-  if (!rest) return `${hours}h`;
-  return `${hours}h ${rest}m`;
+  if (total === 0) return tr(locale, 'common.duration.zeroMinutes');
+  if (!hours) return tr(locale, 'common.duration.minutes', { minutes: rest });
+  if (!rest) return tr(locale, 'common.duration.hours', { hours });
+  return tr(locale, 'common.duration.hoursMinutes', { hours, minutes: rest });
 }
 
-function shortDay(key: string): string {
-  return new Date(`${key}T00:00:00`).toLocaleDateString(undefined, {
+function shortDay(key: string, locale: SupportedLocale): string {
+  return new Date(`${key}T00:00:00`).toLocaleDateString(locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -188,7 +198,7 @@ function shortDay(key: string): string {
 // ── Sessions ────────────────────────────────────────────────────────────────
 
 function workSessions(sessions: SessionLike[]): SessionLike[] {
-  return sessions.filter(session => session.type === 'work');
+  return sessions.filter((session) => session.type === 'work');
 }
 
 function minutesByDay(sessions: SessionLike[]): Map<string, number> {
@@ -247,7 +257,7 @@ export function buildHabitStats(
   habits: HabitLike[],
   entries: HabitEntryLike[],
   now: Date,
-  windowDays = 30
+  windowDays = 30,
 ): HabitStat[] {
   const today = localDay(now);
   const start = addDays(today, -(windowDays - 1));
@@ -262,7 +272,7 @@ export function buildHabitStats(
   }
 
   return habits
-    .map(habit => {
+    .map((habit) => {
       const done = perHabit.get(habit.id) ?? new Set<string>();
       const days: boolean[] = [];
       for (let i = 0; i < windowDays; i++) days.push(done.has(addDays(start, i)));
@@ -297,7 +307,12 @@ function countJournalWords(content: string): number {
   return countWords(journalText(content));
 }
 
-export function buildJournalStats(journal: JournalLike[], now: Date, weeks = 12): JournalStats {
+export function buildJournalStats(
+  journal: JournalLike[],
+  now: Date,
+  weeks = 12,
+  locale?: string,
+): JournalStats {
   const today = localDay(now);
   const byDate = new Map<string, number>();
   let words = 0;
@@ -310,7 +325,10 @@ export function buildJournalStats(journal: JournalLike[], now: Date, weeks = 12)
   }
 
   const streakDays: boolean[] = [];
-  const span = Math.min(400, Math.max(30, byDate.size ? minutesBetween([...byDate.keys()].sort()[0], today) + 1 : 30));
+  const span = Math.min(
+    400,
+    Math.max(30, byDate.size ? minutesBetween([...byDate.keys()].sort()[0], today) + 1 : 30),
+  );
   for (let i = 0; i < span; i++) streakDays.push(byDate.has(addDays(today, -(span - 1 - i))));
 
   const last30 = streakDays.slice(-30);
@@ -330,7 +348,10 @@ export function buildJournalStats(journal: JournalLike[], now: Date, weeks = 12)
       }
     }
     buckets.push({
-      label: new Date(`${from}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+      label: new Date(`${from}T00:00:00`).toLocaleDateString(locale, {
+        day: 'numeric',
+        month: 'short',
+      }),
       entries: entryCount,
       words: wordCount,
     });
@@ -349,7 +370,7 @@ export function buildJournalStats(journal: JournalLike[], now: Date, weeks = 12)
     const average = bucket.words / bucket.days;
     if (!bestWeekday || average > bestWeekday.averageWords) {
       bestWeekday = {
-        label: new Date(2024, 0, 7 + weekday).toLocaleDateString(undefined, { weekday: 'long' }),
+        label: new Date(2024, 0, 7 + weekday).toLocaleDateString(locale, { weekday: 'long' }),
         averageWords: Math.round(average),
       };
     }
@@ -369,11 +390,11 @@ export function buildJournalStats(journal: JournalLike[], now: Date, weeks = 12)
 
 // ── Tasks ───────────────────────────────────────────────────────────────────
 
-const QUADRANTS: { key: string; label: string; color: string }[] = [
-  { key: 'urgent-important', label: 'Q1 · Do First', color: '#f87171' },
-  { key: 'important', label: 'Q2 · Schedule', color: '#a78bfa' },
-  { key: 'urgent', label: 'Q3 · Delegate', color: '#fbbf24' },
-  { key: 'neither', label: 'Q4 · Eliminate', color: '#9ca3af' },
+const QUADRANTS: { key: string; labelKey: string; color: string }[] = [
+  { key: 'urgent-important', labelKey: 'pages.analytics.quadrants.q1', color: '#f87171' },
+  { key: 'important', labelKey: 'pages.analytics.quadrants.q2', color: '#a78bfa' },
+  { key: 'urgent', labelKey: 'pages.analytics.quadrants.q3', color: '#fbbf24' },
+  { key: 'neither', labelKey: 'pages.analytics.quadrants.q4', color: '#9ca3af' },
 ];
 
 function completionDay(task: TaskLike): string {
@@ -389,8 +410,10 @@ export function buildAnalytics(input: {
   habitEntries: HabitEntryLike[];
   journal: JournalLike[];
   now?: Date;
+  locale?: SupportedLocale;
 }): AnalyticsReport {
   const now = input.now ?? new Date();
+  const locale = input.locale ?? getActiveLocale();
   const today = localDay(now);
   const byDay = minutesByDay(input.sessions);
   const totalFocus = [...byDay.values()].reduce((sum, value) => sum + value, 0);
@@ -428,7 +451,7 @@ export function buildAnalytics(input: {
   const focusByHour: BarDatum[] = hourMinutes.map((minutes, hour) => ({
     label: String(hour).padStart(2, '0'),
     value: minutes,
-    display: `${Math.round(minutes)}m`,
+    display: formatDuration(minutes, locale),
     percent: (minutes / hourMax) * 100,
   }));
 
@@ -472,13 +495,13 @@ export function buildAnalytics(input: {
     weekdayMinutes[weekday] += minutes;
   }
   const weekdayAverages = weekdayMinutes.map((minutes, index) =>
-    weekdayDays[index] ? minutes / weekdayDays[index] : 0
+    weekdayDays[index] ? minutes / weekdayDays[index] : 0,
   );
   const weekdayMax = Math.max(1, ...weekdayAverages);
   const focusByWeekday: BarDatum[] = weekdayAverages.map((average, index) => ({
-    label: new Date(2024, 0, 7 + index).toLocaleDateString(undefined, { weekday: 'short' }),
+    label: new Date(2024, 0, 7 + index).toLocaleDateString(locale, { weekday: 'short' }),
     value: average,
-    display: formatDuration(average),
+    display: formatDuration(average, locale),
     percent: (average / weekdayMax) * 100,
     highlight: index === now.getDay(),
   }));
@@ -494,13 +517,21 @@ export function buildAnalytics(input: {
   const heatValues = [...byDay.values()];
   const heatPeak = Math.max(1, ...heatValues);
   void heatPeak;
-  const heatmap: HeatCell[] = heatWeeks.flat().map(date => {
+  const heatmap: HeatCell[] = heatWeeks.flat().map((date) => {
     const minutes = Math.round(byDay.get(date) ?? 0);
     // Absolute levels, not relative to the best day: the colour then means
     // "how many pomodoros did I finish", and stays comparable week to week.
     const level: HeatCell['level'] =
       minutes === 0 ? 0 : minutes < 25 ? 1 : minutes < 50 ? 2 : minutes < 100 ? 3 : 4;
-    return { date, minutes, level, label: `${shortDay(date)} · ${formatDuration(minutes)} focused` };
+    return {
+      date,
+      minutes,
+      level,
+      label: tr(locale, 'pages.analytics.heatmap.cellLabel', {
+        day: shortDay(date, locale),
+        duration: formatDuration(minutes, locale),
+      }),
+    };
   });
 
   // ── Task flow, per week for 8 weeks ──────────────────────────────────────
@@ -514,7 +545,10 @@ export function buildAnalytics(input: {
     for (const [date, count] of createdByDay) if (date >= from && date <= to) created += count;
     for (const [date, count] of completedByDay) if (date >= from && date <= to) completed += count;
     taskFlow.push({
-      label: new Date(`${from}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+      label: new Date(`${from}T00:00:00`).toLocaleDateString(locale, {
+        day: 'numeric',
+        month: 'short',
+      }),
       created,
       completed,
     });
@@ -527,16 +561,16 @@ export function buildAnalytics(input: {
     if (!taskId) continue;
     focusByTask.set(taskId, (focusByTask.get(taskId) ?? 0) + session.durationActual / 60);
   }
-  const quadrants: QuadrantStat[] = QUADRANTS.map(quadrant => {
-    const tasks = input.tasks.filter(task => task.quadrant === quadrant.key);
-    const done = tasks.filter(task => task.status === 'done').length;
+  const quadrants: QuadrantStat[] = QUADRANTS.map((quadrant) => {
+    const tasks = input.tasks.filter((task) => task.quadrant === quadrant.key);
+    const done = tasks.filter((task) => task.status === 'done').length;
     const focusMinutes = tasks.reduce(
       (sum, task) => sum + (focusByTask.get(task.id ?? '') ?? 0),
-      0
+      0,
     );
     return {
       key: quadrant.key,
-      label: quadrant.label,
+      label: tr(locale, quadrant.labelKey),
       color: quadrant.color,
       total: tasks.length,
       done,
@@ -546,20 +580,20 @@ export function buildAnalytics(input: {
   });
 
   const habits = buildHabitStats(input.habits, input.habitEntries, now);
-  const journal = buildJournalStats(input.journal, now);
+  const journal = buildJournalStats(input.journal, now, 12, locale);
 
-  const openTasks = input.tasks.filter(task => task.status !== 'done');
-  const overdueTasks = openTasks.filter(task => !!task.deadline && task.deadline < today).length;
+  const openTasks = input.tasks.filter((task) => task.status !== 'done');
+  const overdueTasks = openTasks.filter((task) => !!task.deadline && task.deadline < today).length;
 
   const workList = workSessions(input.sessions);
-  const interrupted = workList.filter(session => session.interrupted).length;
+  const interrupted = workList.filter((session) => session.interrupted).length;
 
   let bestDayLabel = '—';
   let bestDayMinutes = 0;
   for (const [date, minutes] of byDay) {
     if (minutes > bestDayMinutes) {
       bestDayMinutes = minutes;
-      bestDayLabel = shortDay(date);
+      bestDayLabel = shortDay(date, locale);
     }
   }
 
@@ -567,57 +601,74 @@ export function buildAnalytics(input: {
   const kpis: Kpi[] = [
     {
       key: 'focus7',
-      label: 'Focus · last 7 days',
-      value: formatDuration(last7),
+      label: tr(locale, 'pages.analytics.kpis.focus7.label'),
+      value: formatDuration(last7, locale),
       deltaPercent: previous7 > 0 ? Math.round(((last7 - previous7) / previous7) * 100) : null,
       trend: dailySeries,
-      hint: `Previous 7 days: ${formatDuration(previous7)}`,
+      hint: tr(locale, 'pages.analytics.kpis.focus7.hint', {
+        duration: formatDuration(previous7, locale),
+      }),
     },
     {
       key: 'completed7',
-      label: 'Tasks closed · last 7 days',
+      label: tr(locale, 'pages.analytics.kpis.completed7.label'),
       value: String(completedLast7),
-      deltaPercent: completedPrevious7 > 0
-        ? Math.round(((completedLast7 - completedPrevious7) / completedPrevious7) * 100)
-        : null,
+      deltaPercent:
+        completedPrevious7 > 0
+          ? Math.round(((completedLast7 - completedPrevious7) / completedPrevious7) * 100)
+          : null,
       trend: buildCountTrend(completedByDay, today, 14),
-      hint: `${input.tasks.filter(task => task.status === 'done').length} closed in total`,
+      hint: tr(locale, 'pages.analytics.kpis.completed7.hint', {
+        count: input.tasks.filter((task) => task.status === 'done').length,
+      }),
     },
     {
       key: 'streak',
-      label: 'Focus streak',
-      value: streak === 1 ? '1 day' : `${streak} days`,
+      label: tr(locale, 'pages.analytics.kpis.streak.label'),
+      value: tr(locale, 'common.days', { count: streak }),
       deltaPercent: null,
       trend: dailySeries,
-      hint: `${activeDays} active day${activeDays === 1 ? '' : 's'} so far`,
+      hint: tr(locale, 'pages.analytics.kpis.streak.hint', {
+        count: activeDays,
+        days: tr(locale, 'common.days', { count: activeDays }),
+      }),
     },
     {
       key: 'completion',
-      label: 'Completion rate · 30 days',
+      label: tr(locale, 'pages.analytics.kpis.completion.label'),
       value: `${completionRate(input.tasks, today, 30)}%`,
       deltaPercent: null,
       trend: dailySeries,
-      hint: `${openTasks.length} still open · ${overdueTasks} overdue`,
+      hint: tr(locale, 'pages.analytics.kpis.completion.hint', {
+        open: openTasks.length,
+        overdue: overdueTasks,
+      }),
     },
     {
       key: 'habits',
-      label: 'Habit consistency · 30 days',
+      label: tr(locale, 'pages.analytics.kpis.habits.label'),
       value: habits.length
         ? `${Math.round(habits.reduce((sum, habit) => sum + habit.completionPercent, 0) / habits.length)}%`
         : '—',
       deltaPercent: null,
       trend: dailySeries,
-      hint: habits.length ? `${habits.length} habit${habits.length === 1 ? '' : 's'} tracked` : 'No habits yet',
+      hint: habits.length
+        ? tr(locale, 'pages.analytics.kpis.habits.hintTracked', { count: habits.length })
+        : tr(locale, 'pages.analytics.kpis.habits.hintNone'),
     },
     {
       key: 'journal',
-      label: 'Journal · 12 weeks',
+      label: tr(locale, 'pages.analytics.kpis.journal.label'),
       value: String(journal.entries),
       deltaPercent: null,
-      trend: journal.weeks.map(week => week.entries),
+      trend: journal.weeks.map((week) => week.entries),
       hint: journal.entries
-        ? `${journal.words.toLocaleString()} words · ${journal.currentStreak}-day streak`
-        : 'Nothing written yet',
+        ? tr(locale, 'pages.analytics.kpis.journal.hintWritten', {
+            words: journal.words.toLocaleString(locale),
+            streak: journal.currentStreak,
+            days: tr(locale, 'common.days', { count: journal.currentStreak }),
+          })
+        : tr(locale, 'pages.analytics.kpis.journal.hintEmpty'),
     },
   ];
 
@@ -652,12 +703,13 @@ export function buildAnalytics(input: {
       streak,
       overdueTasks,
       abandonedPercent: workList.length ? Math.round((interrupted / workList.length) * 100) : 0,
+      locale,
     }),
     totals: {
       focusMinutes: totalFocus,
       focusMinutesPrevious: previous7,
       sessions: workList.length,
-      completedTasks: input.tasks.filter(task => task.status === 'done').length,
+      completedTasks: input.tasks.filter((task) => task.status === 'done').length,
       createdTasks: input.tasks.length,
       openTasks: openTasks.length,
       overdueTasks,
@@ -666,7 +718,10 @@ export function buildAnalytics(input: {
       bestDayLabel,
       bestDayMinutes: Math.round(bestDayMinutes),
       averageSessionMinutes: workList.length
-        ? Math.round(workList.reduce((sum, session) => sum + session.durationActual / 60, 0) / workList.length)
+        ? Math.round(
+            workList.reduce((sum, session) => sum + session.durationActual / 60, 0) /
+              workList.length,
+          )
         : 0,
       abandonedPercent: workList.length ? Math.round((interrupted / workList.length) * 100) : 0,
     },
@@ -681,16 +736,16 @@ function buildCountTrend(byDay: Map<string, number>, today: string, days: number
 
 function completionRate(tasks: TaskLike[], today: string, days: number): number {
   const from = addDays(today, -(days - 1));
-  const created = tasks.filter(task => {
+  const created = tasks.filter((task) => {
     const key = dayOfIso(task.createdAt);
     return key >= from && key <= today;
   });
   if (created.length) {
-    const done = created.filter(task => task.status === 'done').length;
+    const done = created.filter((task) => task.status === 'done').length;
     return Math.round((done / created.length) * 100);
   }
   // Fall back to everything that is closed when nothing was created in the window.
-  const done = tasks.filter(task => task.status === 'done').length;
+  const done = tasks.filter((task) => task.status === 'done').length;
   return tasks.length ? Math.round((done / tasks.length) * 100) : 0;
 }
 
@@ -714,22 +769,36 @@ function buildInsights(context: {
   streak: number;
   overdueTasks: number;
   abandonedPercent: number;
+  locale: SupportedLocale;
 }): string[] {
   const insights: string[] = [];
-  const { peakWindow, last7, previous7 } = context;
+  const { peakWindow, last7, previous7, locale } = context;
 
   if (peakWindow && peakWindow.sharePercent >= 20) {
     insights.push(
-      `Your sharpest window is ${String(peakWindow.fromHour).padStart(2, '0')}:00–${String(peakWindow.toHour).padStart(2, '0')}:00 — ${peakWindow.sharePercent}% of all your focus time lands there. Protect it.`
+      tr(locale, 'pages.analytics.insights.peak', {
+        from: String(peakWindow.fromHour).padStart(2, '0'),
+        to: String(peakWindow.toHour).padStart(2, '0'),
+        percent: peakWindow.sharePercent,
+      }),
     );
   }
 
   if (previous7 > 0) {
     const delta = Math.round(((last7 - previous7) / previous7) * 100);
+    const params = {
+      current: formatDuration(last7, locale),
+      previous: formatDuration(previous7, locale),
+      percent: Math.abs(delta),
+    };
     insights.push(
       delta === 0
-        ? `Focus time is flat against last week (${formatDuration(last7)} vs ${formatDuration(previous7)}).`
-        : `Focus time is ${delta > 0 ? 'up' : 'down'} ${Math.abs(delta)}% versus last week (${formatDuration(last7)} vs ${formatDuration(previous7)}).`
+        ? tr(locale, 'pages.analytics.insights.focusFlat', params)
+        : tr(
+            locale,
+            delta > 0 ? 'pages.analytics.insights.focusUp' : 'pages.analytics.insights.focusDown',
+            params,
+          ),
     );
   }
 
@@ -742,33 +811,44 @@ function buildInsights(context: {
     const weakLabel = context.focusByWeekday[weakest.index].label;
     const strongLabel = context.focusByWeekday[strongest.index].label;
     insights.push(
-      `${strongLabel} is your strongest day (${formatDuration(strongest.value)} on average) and ${weakLabel} the weakest (${formatDuration(weakest.value)}). Consider moving deep work off ${weakLabel}.`
+      tr(locale, 'pages.analytics.insights.weekdays', {
+        strong: strongLabel,
+        strongAverage: formatDuration(strongest.value, locale),
+        weak: weakLabel,
+        weakAverage: formatDuration(weakest.value, locale),
+      }),
     );
   }
 
   const weekAgo = addDays(context.today, -6);
-  const createdThisWeek = context.tasks.filter(task => {
+  const createdThisWeek = context.tasks.filter((task) => {
     const key = dayOfIso(task.createdAt);
     return key >= weekAgo && key <= context.today;
   });
-  const closedThisWeek = createdThisWeek.filter(task => task.status === 'done').length;
+  const closedThisWeek = createdThisWeek.filter((task) => task.status === 'done').length;
   if (createdThisWeek.length) {
     const percent = Math.round((closedThisWeek / createdThisWeek.length) * 100);
     insights.push(
-      `You closed ${closedThisWeek} of the ${createdThisWeek.length} tasks you created this week (${percent}%).`
+      tr(locale, 'pages.analytics.insights.tasksClosed', {
+        closed: closedThisWeek,
+        created: createdThisWeek.length,
+        percent,
+      }),
     );
   }
 
   if (context.overdueTasks > 0) {
-    insights.push(
-      `${context.overdueTasks} task${context.overdueTasks === 1 ? ' is' : 's are'} past the deadline — the fastest win is to re-date or drop them.`
-    );
+    insights.push(tr(locale, 'pages.analytics.insights.overdue', { count: context.overdueTasks }));
   }
 
   const heaviestQuadrant = context.quadrants.toSorted((a, b) => b.total - a.total)[0];
   if (heaviestQuadrant && heaviestQuadrant.total > 0 && heaviestQuadrant.completionPercent < 40) {
     insights.push(
-      `${heaviestQuadrant.label} holds ${heaviestQuadrant.total} tasks but only ${heaviestQuadrant.completionPercent}% are done — it is where your backlog lives.`
+      tr(locale, 'pages.analytics.insights.heaviestQuadrant', {
+        quadrant: heaviestQuadrant.label,
+        total: heaviestQuadrant.total,
+        percent: heaviestQuadrant.completionPercent,
+      }),
     );
   }
 
@@ -777,19 +857,36 @@ function buildInsights(context: {
     const worst = context.habits[context.habits.length - 1];
     if (best.completionPercent > 0) {
       insights.push(
-        `Best habit: ${best.name} at ${best.completionPercent}% over 30 days (${best.currentStreak}-day streak).`
+        tr(locale, 'pages.analytics.insights.bestHabit', {
+          name: best.name,
+          percent: best.completionPercent,
+          streak: best.currentStreak,
+        }),
       );
     }
     if (worst && worst !== best && worst.completionPercent < 50) {
       insights.push(
-        `${worst.name} is slipping at ${worst.completionPercent}% — a smaller daily target usually fixes that faster than more motivation.`
+        tr(locale, 'pages.analytics.insights.slidingHabit', {
+          name: worst.name,
+          percent: worst.completionPercent,
+        }),
       );
     }
   }
 
   if (context.journal.entries) {
+    const streakPart =
+      context.journal.currentStreak > 1
+        ? tr(locale, 'pages.analytics.insights.journalStreakPart', {
+            days: context.journal.currentStreak,
+          })
+        : '';
     insights.push(
-      `You journalled ${context.journal.entries} day${context.journal.entries === 1 ? '' : 's'}, averaging ${context.journal.averageWords} words${context.journal.currentStreak > 1 ? `, ${context.journal.currentStreak} days in a row` : ''}.`
+      tr(locale, 'pages.analytics.insights.journalSummary', {
+        entries: context.journal.entries,
+        average: context.journal.averageWords,
+        streakPart,
+      }),
     );
 
     // Correlation worth acting on: focus on journalled vs non-journalled days.
@@ -802,19 +899,27 @@ function buildInsights(context: {
     ) {
       insights.push(
         difference > 0
-          ? `On days you journal you focus ${difference} min longer on average (${correlation.journalledAverage}m vs ${correlation.otherAverage}m) — the review seems to set up the day.`
-          : `You focus ${Math.abs(difference)} min less on journalling days (${correlation.journalledAverage}m vs ${correlation.otherAverage}m) — worth checking whether writing is eating focus time.`
+          ? tr(locale, 'pages.analytics.insights.journalCorrelationMore', {
+              difference,
+              journalled: correlation.journalledAverage,
+              other: correlation.otherAverage,
+            })
+          : tr(locale, 'pages.analytics.insights.journalCorrelationLess', {
+              difference: Math.abs(difference),
+              journalled: correlation.journalledAverage,
+              other: correlation.otherAverage,
+            }),
       );
     }
   }
 
   if (context.streak > 1) {
-    insights.push(`You have focused ${context.streak} days in a row — the habit is doing the work.`);
+    insights.push(tr(locale, 'pages.analytics.insights.focusStreak', { count: context.streak }));
   }
 
   if (context.abandonedPercent >= 25) {
     insights.push(
-      `${context.abandonedPercent}% of your focus sessions were interrupted. Shorter blocks (or silencing notifications) usually lift that.`
+      tr(locale, 'pages.analytics.insights.interrupted', { percent: context.abandonedPercent }),
     );
   }
 
@@ -824,7 +929,7 @@ function buildInsights(context: {
 /** Focus minutes on journalled vs non-journalled days — an actionable correlation. */
 export function journalFocusCorrelation(
   byDay: Map<string, number>,
-  journalDays: Iterable<string>
+  journalDays: Iterable<string>,
 ): { journalledAverage: number; otherAverage: number; journalledDays: number; otherDays: number } {
   const journalled = new Set(journalDays);
   let withJournal = 0;

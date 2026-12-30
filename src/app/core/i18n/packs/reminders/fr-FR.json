@@ -1,0 +1,143 @@
+{
+  "pages": {
+    "reminders": {
+      "eyebrow": "Alertes",
+      "title": "Rappels",
+      "subtitle": "Ils tiennent jusqu’à votre réponse",
+      "stats": {
+        "standingTitle": "Rappels dont le moment est arrivé",
+        "standingLabel": "en attente",
+        "nextTitle": "Le prochain rappel, ou la prochaine relance d’un rappel en attente",
+        "nextLabel": "suivant",
+        "keptTitle": "Rappels que vous avez terminés",
+        "keptLabel": "tenus"
+      },
+      "compose": {
+        "title": "En noter un",
+        "note": "Une phrase suffit",
+        "titleLabel": "Que faut-il ne pas manquer ?",
+        "titlePlaceholder": "Présentation dans la salle 4",
+        "contextLabel": "Contexte",
+        "optional": "facultatif",
+        "notePlaceholder": "Diapos sur ordinateur · 15 minutes",
+        "dateLabel": "Date",
+        "timeLabel": "Heure",
+        "quickAria": "Moments de rappel courants",
+        "quick15": "Dans 15 min",
+        "quick30": "Dans 30 min",
+        "quick60": "Dans 1 heure",
+        "quickTonight": "Ce soir · 20:00",
+        "quickTomorrow": "Demain · 09:00",
+        "rhythmLegend": "À quel point doit-il insister ?",
+        "start": "Le laisser sonner",
+        "example": "Utiliser un exemple",
+        "examplesAria": "Exemples de rappels"
+      },
+      "errors": {
+        "nameRequired": "Donnez un nom au rappel — une phrase suffit.",
+        "dateRequired": "Choisissez une vraie date et une heure pour qu’il commence à demander."
+      },
+      "preview": {
+        "invalid": "Choisissez une date et une heure : le rappel commencera alors à demander.",
+        "past": "Ce moment est déjà passé ({when}) — il commencera à sonner dès que vous l’ajouterez.",
+        "future": "Commence à demander {when} · {gap}."
+      },
+      "rhythms": {
+        "gentle": {
+          "label": "Doux",
+          "hint": "Une demi-heure entre les rappels. Pour les choses qui peuvent attendre."
+        },
+        "steady": {
+          "label": "Régulier",
+          "hint": "Dix minutes entre les rappels. Pour un rendez-vous ordinaire."
+        },
+        "insistent": {
+          "label": "Insistant",
+          "hint": "Trois minutes entre les rappels. Pour une présentation, un cours ou une dose."
+        }
+      },
+      "promise": {
+        "title": "Nous le gardons, pour que vous puissiez lâcher prise",
+        "lead": "Une présentation, un cours, une dose, un train — les moments où vous ne pouvez pas répondre au téléphone sont justement ceux qu’un rappel abandonne d’habitude. Celui-ci ne le fait pas.",
+        "repeatTitle": "Il se répète, puis insiste davantage.",
+        "repeatBody": "Une première relance rapide, puis des écarts plus longs — trois, cinq, dix, vingt minutes — selon le rythme choisi.",
+        "surviveTitle": "Il survit à un ordinateur fermé.",
+        "surviveBody": "Le rappel est stocké, pas planifié dans un minuteur. Rouvrez l’application après le déjeuner : le rappel du matin attend toujours, avec l’heure à laquelle il était dû.",
+        "stageTitle": "Il ne vole jamais la vedette.",
+        "stageBody": "Aucune fenêtre ne passe au premier plan. La question attend dans la notification du bureau et dans l’application, pour qu’une présentation ne soit pas interrompue par un rappel à son sujet.",
+        "endTitle": "C’est encore à vous d’y mettre fin.",
+        "endDone": "Terminé",
+        "endBody": "tient la promesse.",
+        "endStop": "Arrêter",
+        "endTail": "y met fin honnêtement. Rien ne décide à votre place que vous l’avez sans doute vu.",
+        "foot": "Votre santé et vos promesses partagent une même journée. Nous portons le souci pour que vous puissiez consacrer les prochaines minutes à ce qui est devant vous."
+      },
+      "empty": {
+        "title": "Rien n’est en attente",
+        "body": "Notez la seule chose que vous ne pouvez pas vous permettre d’oublier. Quand son moment arrivera, elle continuera de demander — sur le bureau, dans l’application et après un redémarrage — jusqu’à votre réponse."
+      },
+      "sections": {
+        "standing": "En attente",
+        "standingNote": "Répondre au premier fait avancer le suivant",
+        "coming": "À venir",
+        "finished": "Terminés",
+        "clearFinished": "Effacer les terminés"
+      },
+      "actions": {
+        "done": "Terminé",
+        "snooze": "Plus tard",
+        "stop": "Arrêter",
+        "remove": "Supprimer",
+        "removeAria": "Supprimer {title}"
+      },
+      "row": {
+        "waiting": "À son tour",
+        "kept": "Tenu",
+        "stopped": "Arrêté",
+        "justNow": "à l’instant",
+        "due": "prévu {when}",
+        "asked": "{count, plural, one {demandé # fois} other {demandé # fois}}",
+        "since": "· depuis {time}",
+        "askCount": "{count, plural, one {# demande} other {# demandes}}",
+        "finishedDue": "{time} · prévu {when}"
+      },
+      "due": {
+        "today": "Aujourd’hui · {time}",
+        "tomorrow": "Demain · {time}",
+        "yesterday": "Hier · {time}"
+      },
+      "countdown": {
+        "now": "maintenant",
+        "minutes": "dans {count} min",
+        "hours": "dans {hours} h",
+        "hoursMinutes": "dans {hours} h {minutes} min",
+        "days": "dans {days} j",
+        "daysHours": "dans {days} j {hours} h"
+      },
+      "reading": {
+        "standing": "{title} est en attente — il demande depuis {since}.",
+        "moreWaiting": "{count, plural, one {# autre attend derrière.} other {# autres attendent derrière.}}",
+        "next": "Rien en attente. Prochain : {title}, {when}.",
+        "kept": "Rien en attente. {count, plural, one {# promesse tenue pour l’instant.} other {# promesses tenues pour l’instant.}}",
+        "empty": "Rien en attente. Notez-en un et nous le garderons devant vous."
+      },
+      "examples": {
+        "presentation": {
+          "title": "Présentation",
+          "note": "Salle 4 · diapos sur ordinateur"
+        },
+        "walk": {
+          "title": "Aller marcher",
+          "note": "Dix minutes loin de l’écran"
+        },
+        "call": {
+          "title": "Appeler chez soi"
+        },
+        "medicine": {
+          "title": "Prendre un médicament",
+          "note": "Avec de l’eau"
+        }
+      }
+    }
+  }
+}

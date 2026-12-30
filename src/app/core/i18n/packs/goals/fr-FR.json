@@ -1,0 +1,270 @@
+{
+  "pages": {
+    "goals": {
+      "eyebrow": "IA macro",
+      "title": "Objectifs",
+      "subtitle": "Transformez vos tâches, sessions de concentration, notes et journaux d'activité en objectifs structurés — extraits et validés entièrement sur cet appareil.",
+      "quickSubtitle": "Définissez le résultat, puis découpez-le en étapes claires.",
+      "header": {
+        "focusAlignment": "alignement de concentration",
+        "activeGoals": "objectifs actifs",
+        "needAttention": "à surveiller",
+        "breakdown": "Décomposition",
+        "newGoal": "Nouvel objectif"
+      },
+      "flow": {
+        "aria": "Étapes de planification des objectifs",
+        "goals": "Définir l’objectif",
+        "goalsHint": "Nommez le résultat et ses dates",
+        "breakdown": "Décomposer",
+        "breakdownHint": "Transformer l’objectif en petites étapes",
+        "schedule": "Protéger le temps de concentration",
+        "scheduleHint": "Placer ces étapes dans votre calendrier"
+      },
+      "legend": {
+        "aria": "Puces d'état des objectifs",
+        "title": "Puces d'état",
+        "on-track": {
+          "label": "Dans les temps",
+          "description": "Actif, au rythme prévu et sans chevauchement de planning."
+        },
+        "at-risk": {
+          "label": "À risque / Avertissement de chevauchement",
+          "description": "En retard, ou en collision avec un bloc de concentration, un objectif parent ou frère."
+        },
+        "blocked": {
+          "label": "Bloqué / En retard",
+          "description": "Le planning est invalide ou la date cible est déjà dépassée."
+        },
+        "planned": {
+          "label": "Planifié",
+          "description": "Un démarrage futur, ou un objectif commençant aujourd’hui sans progrès."
+        },
+        "completed": {
+          "label": "Terminé",
+          "description": "L’objectif est clôturé."
+        }
+      },
+      "form": {
+        "editTitle": "Modifier l’objectif",
+        "newTitle": "Nouvel objectif",
+        "note": "Chaque champ structuré est conservé : dates, cadence, méthode de décomposition, lien parent et règles de planning.",
+        "quickNote": "Nommez le résultat, fixez les dates et ajoutez de plus petites étapes si vous les connaissez déjà.",
+        "nameHelp": "Écrivez le résultat souhaité, pas seulement une activité.",
+        "domainHelp": "Choisissez le domaine de votre vie auquel cet objectif appartient.",
+        "steps": "Petites étapes (facultatif)",
+        "stepsPlaceholder": "Rédiger la proposition\nLa relire avec l’équipe\nPublier le lancement",
+        "stepsHelp": "Une étape par ligne. Elles deviennent votre liste de contrôle et les briques de la décomposition. Vous pourrez les ajouter plus tard.",
+        "moreOptions": "Rythme de répétition et regroupement",
+        "moreHint": "Facultatif — restez simple sauf si vous avez besoin d’un rythme ou d’un objectif parent.",
+        "scheduleHelp": "À quelle fréquence vous prévoyez de travailler sur cet objectif. Les jours de la semaine sont facultatifs.",
+        "parentHelp": "Choisissez un parent uniquement si cet objectif fait partie d’un objectif plus vaste.",
+        "linksHelp": "Liez les tâches associées pour que la décomposition vérifie leurs dates et leurs blocs de concentration.",
+        "closeAria": "Fermer le formulaire d’objectif",
+        "name": "Nom de l’objectif",
+        "namePlaceholder": "p. ex. Livrer le prochain jalon produit",
+        "domain": "Domaine de vie",
+        "domainOptions": {
+          "professional": "Professionnel",
+          "personal": "Personnel"
+        },
+        "breakdown": "Comment la décomposition doit-elle partager le travail ?",
+        "breakdownLabels": {
+          "focus-blocks": "Plan de blocs de travail profond",
+          "weekly-sprints": "Sprints hebdomadaires",
+          "milestones": "Échelle de jalons",
+          "checklist": "Liste séquentielle"
+        },
+        "breakdownHints": {
+          "focus-blocks": "Jalons courts, chacun calibré pour un bloc DeepWork protégé.",
+          "weekly-sprints": "Un résultat hebdomadaire et un point de contrôle par sprint.",
+          "milestones": "Jalons répartis équitablement du début à la fin, revus en chemin.",
+          "checklist": "Une liste regroupée pour le travail superficiel, soldée en un créneau."
+        },
+        "startDate": "Date de début",
+        "endDate": "Date de fin",
+        "frequency": "Rythme de suivi",
+        "frequencyOptions": {
+          "daily": "Quotidienne",
+          "weekly": "Hebdomadaire",
+          "custom": "Personnalisée"
+        },
+        "repeatEvery": "Répéter toutes les",
+        "intervalSuffix": {
+          "day": "jour",
+          "days": "jours",
+          "week": "semaine",
+          "weeks": "semaines",
+          "cycle": "cycle",
+          "cycles": "cycles"
+        },
+        "weekdays": "Jours de concentration hebdomadaires",
+        "cadenceDetail": "Note de rythme",
+        "optional": "facultatif",
+        "cadencePlaceholders": {
+          "daily": "p. ex. Chaque matin avant d’ouvrir la boîte de réception",
+          "weekly": "p. ex. 3 blocs de travail profond par semaine",
+          "custom": "p. ex. Un samedi matin sur deux"
+        },
+        "parentId": "Fait partie d’un objectif plus vaste",
+        "parentTopLevel": "Non — ceci est un objectif de premier niveau",
+        "why": "Pourquoi c’est important",
+        "whyPlaceholder": "Le résultat ou la preuve qui en fait une priorité de concentration",
+        "taskPicker": "Lier des tâches associées ({count} sélectionnées)",
+        "taskPickerEmpty": "Aucune tâche DeepWork pour l’instant. Les tâches liées permettent au validateur de repérer les blocs de concentration programmés hors des dates de cet objectif ou en collision avec un autre objectif.",
+        "done": "Terminé",
+        "saveChanges": "Enregistrer les modifications",
+        "createGoal": "Créer l’objectif",
+        "cancel": "Annuler"
+      },
+      "extraction": {
+        "title": "Extraction d’objectifs",
+        "note": "Lit les tâches, sessions de concentration, notes de journal, habitudes et blocs planifiés — sur cette machine, avec des règles et sans modèle.",
+        "disclosureTitle": "Ajouter des objectifs depuis les notes et les données",
+        "disclosureMeta": "Facultatif — collez un journal d’activité ou utilisez les données déjà présentes sur cet appareil.",
+        "offlinePill": "Règles hors ligne",
+        "pasteLabel": "Collez des notes, des journaux d’activité ou des journaux de tâches",
+        "pastePlaceholder": "Collez ici vos propres notes, journaux de tâches ou d’activité…",
+        "hint": "Lignes de tâche : {task}, {todo}, {tag}, {important}, {due}. Lignes d’activité : {deepWork}, {pomodoros}. Les autres lignes sont lues comme des notes.",
+        "includeRecords": "Inclure mes données DeepWork",
+        "signalsOnDevice": "({count} signaux sur cet appareil)",
+        "extract": "Extraire les objectifs",
+        "clearResults": "Effacer les résultats",
+        "staleNote": "Les sources ont changé — extrayez à nouveau pour actualiser les suggestions.",
+        "sideAria": "Données locales disponibles pour l’extraction",
+        "sideTitle": "Dans vos données DeepWork",
+        "sources": {
+          "tasks": {
+            "title": "Journaux de tâches",
+            "detail": "échéances, priorité, quadrants, récurrence et étiquettes."
+          },
+          "activities": {
+            "title": "Activités",
+            "detail": "sessions de travail, interruptions et blocs DeepWork planifiés."
+          },
+          "notes": {
+            "title": "Notes et rituels",
+            "detail": "phrases de journal et noms d’habitudes."
+          }
+        },
+        "sideFoot": "Rien n’est téléversé. L’extraction est de l’arithmétique sur ces données et sur tout texte collé.",
+        "result": {
+          "focusAlignment": "Alignement de concentration",
+          "aria": "Alignement de concentration {score} pour cent, {grade}",
+          "tasks": "{count, plural, one {# tâche} other {# tâches}} ({open} ouvertes)",
+          "sessions": "{count, plural, one {# session} other {# sessions}} · {minutes} min",
+          "notes": "{count, plural, one {# note} other {# notes}}",
+          "habits": "{count, plural, one {# habitude} other {# habitudes}}",
+          "focusBlocks": "{count, plural, one {# bloc planifié} other {# blocs planifiés}}",
+          "priorities": "Priorités immédiates",
+          "prioritiesHint": "Classées par échéance, levier, alignement et risque de planning",
+          "priorityScoreAria": "Score de priorité",
+          "emptyTitle": "Aucun signal d’objectif clair pour l’instant",
+          "emptyBody": "Ajoutez une tâche, terminez une session de concentration, écrivez une note de journal ou collez un journal d’activité de quelques lignes. Les objectifs de concentration ont besoin d’au moins un signal fort."
+        }
+      },
+      "suggested": {
+        "title": "Objectifs suggérés",
+        "note": "Aperçu structuré. Suivez ceux qui méritent d’être protégés, puis dépliez une carte pour les sous-tâches, les règles de validation automatique et les preuves.",
+        "quickNote": "Examinez ces suggestions. Ajoutez à vos objectifs celles qui méritent d’être protégées.",
+        "trackAll": "Tout suivre ({count})",
+        "extracted": "Extrait",
+        "alignment": "alignement · {grade}",
+        "scoreAria": "Alignement de concentration {score} pour cent",
+        "disclosure": "Étapes et vérifications",
+        "disclosureMeta": "{milestones} étapes · {issues}",
+        "milestonesTitle": "Petites étapes",
+        "rulesTitle": "Règles de validation automatique (chevauchements de planning)",
+        "validationOk": "Date de début ≤ Date de fin. Aucun bloc DeepWork ne se chevauche, aucun conflit de plage parente ni de chevauchement frère.",
+        "why": "Pourquoi cet objectif",
+        "linkedTasks": "Tâches liées :",
+        "trackedState": "Suivi dans vos objectifs",
+        "trackGoal": "Suivre l’objectif",
+        "trackAria": "Suivre l’objectif : {name}",
+        "meta": {
+          "startDate": "Date de début",
+          "endDate": "Date de fin",
+          "frequency": "Fréquence",
+          "breakdown": "Méthode de décomposition",
+          "parentId": "ID parent relationnel",
+          "topLevel": "Premier niveau"
+        }
+      },
+      "tracked": {
+        "title": "Objectifs suivis",
+        "note": "Résumé d’abord. Dépliez un objectif pour les sous-tâches, les règles de validation automatique et les preuves de concentration.",
+        "quickNote": "Vos objectifs et leur progression. Ouvrez la décomposition pour transformer un objectif en petites étapes.",
+        "emptyTitle": "Aucun objectif suivi pour l’instant",
+        "emptyBody": "Extrayez des objectifs depuis vos données ci-dessus ou écrivez-en un à la main. Chaque objectif reçoit des dates, une fréquence, une méthode de décomposition, un lien parent et une validation de planning en direct.",
+        "emptyBodyShort": "Créez un objectif, puis ouvrez la décomposition pour le diviser en étapes claires et en blocs de concentration protégés.",
+        "childGoal": "Sous-objectif",
+        "priority": "Priorité {rank}",
+        "milestonesDone": "Étapes {done}/{total}",
+        "progress": "{progress}% terminé · {expected}% du planning écoulé",
+        "progressAria": "Progression des jalons de {name}",
+        "disclosure": "Étapes et détail de progression",
+        "disclosureMeta": "{milestones} étapes · {issues}",
+        "childGoals": "{count, plural, one {· # sous-objectif} other {· # sous-objectifs}}",
+        "milestonesTitle": "Petites étapes",
+        "milestonesEmpty": "Aucun jalon pour l’instant. Modifiez l’objectif ou choisissez une méthode de décomposition pour reconstruire ses sous-tâches.",
+        "noSteps": "Aucune petite étape pour l’instant. Ajoutez-les avec Modifier, une par ligne.",
+        "rulesTitle": "Règles de validation automatique (chevauchements de planning)",
+        "validationOk": "Date de début ≤ Date de fin. Aucun bloc DeepWork ne se chevauche, aucun conflit de plage parente ni de chevauchement frère.",
+        "why": "Pourquoi cet objectif",
+        "whyFallback": "Écrit à la main pour protéger une priorité de concentration.",
+        "linkedTasks": "Tâches liées :",
+        "parentGoal": "Objectif parent :",
+        "reopen": "Rouvrir",
+        "reopenAria": "Rouvrir l’objectif : {name}",
+        "markComplete": "Marquer comme terminé",
+        "completeAria": "Marquer l’objectif terminé : {name}",
+        "edit": "Modifier",
+        "editAria": "Modifier l’objectif : {name}",
+        "delete": "Supprimer",
+        "deleteAria": "Supprimer l’objectif : {name}",
+        "manual": "Manuel",
+        "openBreakdown": "Ouvrir la décomposition"
+      },
+      "issue": {
+        "blocking": "Bloquant",
+        "warning": "Avertissement",
+        "suggestion": "Suggestion :"
+      },
+      "method": {
+        "title": "Comment l’alignement est mesuré",
+        "note": "Règles déterministes · mêmes données, même réponse",
+        "deepWorkRatio": "Ratio de travail profond — sessions de concentration ininterrompues",
+        "taskLeverage": "Levier des tâches — quadrants important / urgent et priorité",
+        "consistency": "Régularité — jours de concentration actifs et planifiés",
+        "shallowLoad": "Contrôle de la charge superficielle — regroupement et moins d’interruptions",
+        "foot": "Les puces d’état se mettent à jour en direct : les plannings en retard et invalides passent au rouge, les chevauchements ou conflits parent/frère à l’ambre, un démarrage futur au bleu et les objectifs terminés au gris."
+      },
+      "errors": {
+        "nameRequired": "Le nom de la tâche est requis. Nommez l’objectif comme une action.",
+        "invalidDates": "Les dates de début et de fin doivent être de vrais jours calendaires.",
+        "endBeforeStart": "La date de fin ({end}) précède la date de début ({start}). Déplacez la date de fin au {start} ou après, ou la date de début au {end} ou avant."
+      },
+      "notices": {
+        "updated": "Objectif mis à jour : {name}",
+        "added": "Objectif ajouté : {name}",
+        "extracted": "{count, plural, one {# objectif extrait de vos signaux.} other {# objectifs extraits de vos signaux.}}",
+        "noSignals": "Aucun signal d’objectif clair trouvé – ajoutez une tâche, une session ou une ligne de note.",
+        "tracking": "Objectif suivi : {name}",
+        "trackingMany": "{count, plural, one {# objectif des suggestions suivi.} other {# objectifs des suggestions suivis.}}",
+        "completed": "Objectif terminé : {name}",
+        "reopened": "Objectif rouvert : {name}",
+        "deleted": "Objectif supprimé : {name}"
+      },
+      "delete": {
+        "title": "Supprimer cet objectif ?",
+        "message": "« {name} » sera supprimé. Les sous-objectifs passent au premier niveau, et vos tâches liées et sessions de concentration ne sont pas supprimées.",
+        "confirm": "Supprimer l’objectif"
+      },
+      "issues": {
+        "blocking": "{count, plural, one {# problème bloquant} other {# problèmes bloquants}}",
+        "warning": "{count, plural, one {# avertissement} other {# avertissements}}",
+        "none": "Aucun conflit"
+      }
+    }
+  }
+}

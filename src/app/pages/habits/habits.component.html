@@ -1,0 +1,182 @@
+<app-page-header
+  [eyebrow]="i18n.t('pages.habits.eyebrow')"
+  [title]="i18n.t('pages.habits.title')"
+  [subtitle]="
+    summary().tracked
+      ? i18n.t('pages.habits.subtitleWithProgress', {
+          done: doneTodayCount(),
+          total: cards().length,
+          average: summary().average,
+        })
+      : i18n.t('pages.habits.subtitle')
+  "
+>
+  @if (summary().tracked) {
+    <div class="header-stats">
+      <div class="stat-pill" [appTooltip]="i18n.t('pages.habits.stats.avgTooltip')">
+        <span class="stat-value">{{ summary().average }}%</span>
+        <span class="stat-label">{{ 'pages.habits.stats.avgLabel' | t }}</span>
+      </div>
+      <div class="stat-pill" [appTooltip]="i18n.t('pages.habits.stats.streakTooltip')">
+        <span class="stat-value">{{ summary().bestStreak }}d</span>
+        <span class="stat-label">{{ 'pages.habits.stats.streakLabel' | t }}</span>
+      </div>
+      <div class="stat-pill" [appTooltip]="i18n.t('pages.habits.stats.checkInsTooltip')">
+        <span class="stat-value">{{ summary().checkIns }}</span>
+        <span class="stat-label">{{ 'pages.habits.stats.checkInsLabel' | t }}</span>
+      </div>
+      @if (doneTodayCount() < cards().length) {
+        <button
+          class="btn btn-primary btn-sm"
+          type="button"
+          (click)="checkInAll()"
+          [appTooltip]="i18n.t('pages.habits.stats.checkInAllTooltip')"
+        >
+          {{ 'pages.habits.stats.checkInAll' | t }}
+        </button>
+      }
+    </div>
+  }
+</app-page-header>
+
+@if (cards().length > 1) {
+  <nav class="chip-row animate-fade-in" [attr.aria-label]="i18n.t('pages.habits.filters.aria')">
+    <button
+      class="chip-link"
+      type="button"
+      [class.active]="filter() === 'all'"
+      [attr.aria-pressed]="filter() === 'all'"
+      (click)="filter.set('all')"
+    >
+      {{ 'pages.habits.filters.all' | t: { count: cards().length } }}
+    </button>
+    <button
+      class="chip-link"
+      type="button"
+      [class.active]="filter() === 'open'"
+      [attr.aria-pressed]="filter() === 'open'"
+      (click)="filter.set('open')"
+    >
+      {{ 'pages.habits.filters.open' | t: { count: cards().length - doneTodayCount() } }}
+    </button>
+    <button
+      class="chip-link"
+      type="button"
+      [class.active]="filter() === 'risk'"
+      [attr.aria-pressed]="filter() === 'risk'"
+      (click)="filter.set('risk')"
+    >
+      {{ 'pages.habits.filters.risk' | t: { count: atRiskCount() } }}
+    </button>
+  </nav>
+}
+
+<!-- Add Habit Form -->
+<div class="add-form animate-fade-in-delay-1">
+  <app-form-field [fieldState]="habitForm.name()">
+    <input
+      type="text"
+      [formField]="habitForm.name"
+      [placeholder]="i18n.t('pages.habits.form.namePlaceholder')"
+      class="habit-input"
+    />
+  </app-form-field>
+  <app-form-field [fieldState]="habitForm.icon()">
+    <input
+      type="text"
+      [formField]="habitForm.icon"
+      [placeholder]="i18n.t('pages.habits.form.iconPlaceholder')"
+      class="icon-input"
+    />
+  </app-form-field>
+  <button class="btn btn-primary btn-sm" (click)="addHabit()" [disabled]="habitForm().invalid()">
+    {{ 'pages.habits.form.add' | t }}
+  </button>
+</div>
+
+@if (summary().tracked) {
+  <p class="reading animate-fade-in-delay-1">{{ summary().reading }}</p>
+}
+
+<!-- Habits Grid -->
+@if (visibleCards().length > 0) {
+  <div class="habits-grid animate-fade-in-delay-1">
+    @for (habit of visibleCards(); track habit.id) {
+      <div
+        class="habit-card"
+        [class.done-today]="habit.doneToday"
+        [class.slipping]="habit.stat.completionPercent < 40"
+      >
+        <div class="habit-header">
+          <span class="habit-icon">{{ habit.icon }}</span>
+          <span
+            class="consistency-badge"
+            [class.good]="habit.stat.completionPercent >= 70"
+            [class.mid]="habit.stat.completionPercent >= 40 && habit.stat.completionPercent < 70"
+          >
+            {{ habit.stat.completionPercent }}%
+          </span>
+          <button
+            class="delete-btn"
+            (click)="deleteHabit(habit.id)"
+            [attr.aria-label]="i18n.t('pages.habits.card.delete')"
+          >
+            ×
+          </button>
+        </div>
+        <div class="habit-name" [appTooltip]="habit.name">{{ habit.name }}</div>
+
+        <div class="streak-row">
+          <span class="streak-fire">🔥</span>
+          <span class="streak-count">{{ habit.stat.currentStreak }}</span>
+          <span class="streak-label">{{ 'pages.habits.card.dayStreak' | t }}</span>
+          <span class="best-streak" [appTooltip]="i18n.t('pages.habits.card.bestTooltip')">{{
+            'pages.habits.card.best' | t: { count: habit.stat.bestStreak }
+          }}</span>
+        </div>
+
+        <button class="check-btn" [class.checked]="habit.doneToday" (click)="toggleToday(habit)">
+          {{ (habit.doneToday ? 'pages.habits.card.doneToday' : 'pages.habits.card.checkIn') | t }}
+        </button>
+
+        <div
+          class="strip"
+          [appTooltip]="
+            i18n.t('pages.habits.card.stripTooltip', {
+              days: windowDays,
+              completed: habit.stat.days.filter(truthy).length,
+            })
+          "
+        >
+          @for (done of habit.stat.days; track $index) {
+            <span
+              class="strip-dot"
+              [class.done]="done"
+              [class.today]="$index === habit.stat.days.length - 1"
+            ></span>
+          }
+        </div>
+        <div class="strip-labels">
+          <span>{{ 'pages.habits.card.stripStart' | t }}</span>
+          <span>{{ 'pages.habits.card.stripToday' | t }}</span>
+        </div>
+        <div class="habit-total">
+          {{ 'pages.habits.card.allTime' | t: { count: habit.stat.totalCompletions } }}
+        </div>
+      </div>
+    }
+  </div>
+} @else if (cards().length === 0) {
+  <div class="empty-state animate-fade-in-delay-1">
+    <h2 class="empty-title">{{ 'pages.habits.empty.title' | t }}</h2>
+    <p class="empty-desc">{{ 'pages.habits.empty.description' | t }}</p>
+  </div>
+} @else {
+  <div class="empty-state animate-fade-in-delay-1">
+    <h2 class="empty-title">{{ 'pages.habits.empty.filterTitle' | t }}</h2>
+    <p class="empty-desc">{{ 'pages.habits.empty.filterDescription' | t }}</p>
+    <button class="btn btn-primary btn-sm" type="button" (click)="filter.set('all')">
+      {{ 'pages.habits.empty.showAll' | t }}
+    </button>
+  </div>
+}

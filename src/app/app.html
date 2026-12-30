@@ -1,6 +1,6 @@
 <!-- Keyboard users land here first: one Tab reaches the page content without
      walking through every navigation row. It is invisible until focused. -->
-<a class="skip-link" href="#main-content">Skip to content</a>
+<a class="skip-link" href="#main-content">{{ i18n.t('app.skipToContent') }}</a>
 
 <!-- The database could not be read: the app is not shown at all. This sits above
      everything, including the mini widget, because an app with no database has
@@ -24,6 +24,10 @@
       <app-install-dialog />
     }
     <app-toast />
+    <!-- The floating offline dictation overlay: waveform, state chip, interim
+         preview, translation and local-only badge. Rendered from the shell so it
+         is available on every page; hidden while the window is the mini widget. -->
+    <app-voice-overlay />
     <!-- Why nothing is interrupting: a pause the user started, or a focus mode
          the machine is in. It sits opposite the card so it explains rather than
          covers, and it is part of the shell because the state is global. -->
@@ -110,7 +114,7 @@
         (click)="toggleMobileNav()"
         [attr.aria-expanded]="mobileNavOpen()"
         aria-controls="app-navigation"
-        [attr.aria-label]="mobileNavOpen() ? 'Close navigation' : 'Open navigation'"
+        [attr.aria-label]="mobileNavOpen() ? i18n.t('nav.close') : i18n.t('nav.open')"
       >
         @if (mobileNavOpen()) {
           <svg
@@ -227,7 +231,7 @@
           >
             <path d="M18 6L6 18M6 6l12 12" />
           </svg>
-          Exit Focus
+          {{ i18n.t('app.exitFocus') }}
         </button>
       }
       <router-outlet />

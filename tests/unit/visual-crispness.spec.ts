@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { readComponent } from './component-source.helper';
 
 /**
  * The crispness pass, pinned down.
@@ -18,13 +19,13 @@ const WIDGET = 'src/app/shared/components/mini-widget/mini-widget.component.ts';
 const CLOCK = 'src/app/shared/components/animated-clock/animated-clock.component.ts';
 const UI_SERVICE = 'src/app/core/services/ui.service.ts';
 
-const widget = read(WIDGET);
-const clock = read(CLOCK);
+const widget = readComponent(WIDGET);
+const clock = readComponent(CLOCK);
 const uiService = read(UI_SERVICE);
 const styles = read('src/styles.css');
 const libRs = read('src-tauri/src/lib.rs');
 
-/** Every TypeScript and CSS file under `src/`, so the type scale covers all of them. */
+/** Every TypeScript, template and CSS file under `src/`, so the checks cover all of them. */
 function sourceFiles(): string[] {
   const root = resolve(__dirname, '../../src');
   const files: string[] = [];
@@ -32,7 +33,9 @@ function sourceFiles(): string[] {
     for (const entry of readdirSync(dir)) {
       const full = join(dir, entry);
       if (statSync(full).isDirectory()) walk(full);
-      else if (entry.endsWith('.ts') || entry.endsWith('.css')) files.push(full);
+      else if (entry.endsWith('.ts') || entry.endsWith('.html') || entry.endsWith('.css')) {
+        files.push(full);
+      }
     }
   };
   walk(root);
@@ -245,6 +248,35 @@ describe('Whole-pixel type scale', () => {
     }
     for (const token of ['--radius-sm: 8px', '--radius-lg: 12px', '--radius-2xl: 20px']) {
       expect(styles).toContain(token);
+    }
+  });
+});
+
+describe('White-on-action gradients stay at AA in both themes', () => {
+  function luminance(hex: string): number {
+    const channels = hex
+      .replace('#', '')
+      .match(/../g)!
+      .map((part) => parseInt(part, 16) / 255)
+      .map((value) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+  }
+
+  function contrast(a: string, b: string): number {
+    const first = luminance(a);
+    const second = luminance(b);
+    return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+  }
+
+  it('keeps both stops of the action and hover gradients above 4.5:1 against white', () => {
+    for (const token of ['--color-action-gradient', '--color-action-gradient-hover']) {
+      const gradient =
+        new RegExp(`${token}:\\s*linear-gradient\\([^;]*\\)`).exec(styles)?.[0] ?? '';
+      const stops = [...gradient.matchAll(/#[0-9a-fA-F]{6}/g)].map((match) => match[0]);
+      expect(stops, `${token} should declare two colour stops`).toHaveLength(2);
+      for (const stop of stops) {
+        expect(contrast(stop, '#ffffff'), `${stop} against white`).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 });

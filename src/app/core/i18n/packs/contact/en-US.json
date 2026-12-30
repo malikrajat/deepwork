@@ -1,0 +1,53 @@
+{
+  "pages": {
+    "contact": {
+      "title": "Contact",
+      "subtitle": "Questions, bug reports, a role, or a project — tell me what you have in mind.",
+      "replyNote": "I read and answer every message myself, usually within one business day.",
+      "sent": {
+        "title": "Message sent",
+        "body": "Your message has been delivered to the owner.",
+        "again": "Send another message"
+      },
+      "form": {
+        "title": "Send a message",
+        "subtitle": "Your name and a message are all that is needed. Email and mobile are optional — add either if you would like a reply that way.",
+        "nameLabel": "Name",
+        "namePlaceholder": "Your full name",
+        "emailLabel": "Email (optional)",
+        "emailPlaceholder": "you@example.com",
+        "mobileLabel": "Mobile number (optional)",
+        "mobilePlaceholder": "+00 00000 00000",
+        "messageLabel": "Message",
+        "messagePlaceholder": "Tell me what you have in mind — a role, a project, or something about the app.",
+        "sending": "Sending…",
+        "send": "Send message",
+        "privacyNote": "No mailing list. Your details are only used to reply.",
+        "captchaRequired": "Please complete the captcha before sending.",
+        "sendFailed": "Your message could not be sent. Please try again."
+      },
+      "desktop": {
+        "title": "Contact the developer online",
+        "body": "The desktop app does not run third-party contact or captcha scripts. Open the contact page on the website to send a message, or use the direct channels beside it.",
+        "open": "Open the contact page"
+      },
+      "direct": {
+        "title": "Reach me directly",
+        "subtitle": "Prefer email or a chat? Use whichever is easiest.",
+        "emailLabel": "Email",
+        "policyLead": "Looking for the app’s policies?",
+        "privacy": "Privacy",
+        "terms": "Terms"
+      },
+      "validation": {
+        "nameRequired": "Please enter your name",
+        "nameMax": "Name must be {max} characters or fewer",
+        "emailInvalid": "Enter a valid email address",
+        "emailMax": "Email must be {max} characters or fewer",
+        "mobileInvalid": "Enter a valid mobile number",
+        "messageRequired": "Please write a short message",
+        "messageMax": "Message must be {max} characters or fewer"
+      }
+    }
+  }
+}

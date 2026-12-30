@@ -13,7 +13,6 @@ import {
 const ctx = (value: string) => ({ value: () => value });
 
 describe('form-validators', () => {
-
   // ── noXss ──────────────────────────────────────────────────────────────
   describe('noXss', () => {
     it('returns undefined for normal text', () => {
@@ -65,7 +64,7 @@ describe('form-validators', () => {
       expect(noSqlInjection(ctx(''))).toBeUndefined();
     });
 
-    it("blocks quote + OR sequence", () => {
+    it('blocks quote + OR sequence', () => {
       expect(noSqlInjection(ctx("' OR 1=1--"))).toMatchObject({ kind: 'sqlInjection' });
     });
 
@@ -74,7 +73,9 @@ describe('form-validators', () => {
     });
 
     it('blocks UNION SELECT pattern', () => {
-      expect(noSqlInjection(ctx("'; UNION SELECT * FROM users --"))).toMatchObject({ kind: 'sqlInjection' });
+      expect(noSqlInjection(ctx("'; UNION SELECT * FROM users --"))).toMatchObject({
+        kind: 'sqlInjection',
+      });
     });
 
     it('blocks EXEC keyword', () => {
@@ -153,7 +154,7 @@ describe('form-validators', () => {
       expect(futureDate(ctx('2000-01-01'))).toMatchObject({ kind: 'futureDate' });
     });
 
-    it("passes today — the deadline the add-task form pre-fills", () => {
+    it('passes today — the deadline the add-task form pre-fills', () => {
       const today = new Date();
       const pad = (value: number) => String(value).padStart(2, '0');
       const iso = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;

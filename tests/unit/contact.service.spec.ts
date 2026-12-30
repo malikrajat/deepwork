@@ -50,7 +50,7 @@ describe('ContactService', () => {
     });
 
     const body = JSON.parse(init.body as string);
-    expect(body.access_key).toBe(environment.contact.accessKey);
+    expect(body.access_key).toBe(environment.contact.formId);
     expect(body['h-captcha-response']).toBe('captcha-token');
     expect(body.name).toBe('Ada Lovelace');
     expect(body.email).toBe('ada@example.com');

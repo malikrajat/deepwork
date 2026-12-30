@@ -1,0 +1,36 @@
+{
+  "pages": {
+    "today": {
+      "eyebrow": "Planifier la journée",
+      "title": "Aujourd'hui",
+      "subtitle": "{date} · {open} ouvertes, {done} terminées",
+      "focusNext": "Concentrer la suivante",
+      "focusNextTooltip": "Commencer la prochaine tâche dans l'ordre de concentration du jour",
+      "addTask": "Ajouter une tâche",
+      "addTaskTooltip": "Ouvrir le formulaire de tâche pour aujourd'hui — la tâche arrive sur ce tableau",
+      "doneCount": "{done}/{total} terminées",
+      "filters": {
+        "aria": "Filtrer les tâches d'aujourd'hui",
+        "all": "Toutes {count}",
+        "open": "Ouvertes {count}",
+        "done": "Terminées {count}",
+        "searchPlaceholder": "Rechercher les tâches d'aujourd'hui...",
+        "clearSearch": "Effacer la recherche",
+        "searchCount": "{shown} sur {total}"
+      },
+      "empty": {
+        "noTasksTitle": "Aucune tâche pour aujourd'hui",
+        "noTasksBody": "Créez une tâche datée d'aujourd'hui ou fixez une échéance pour aujourd'hui",
+        "addTask": "Ajouter une tâche pour aujourd'hui",
+        "noMatchTitle": "Aucune tâche ne correspond à la recherche",
+        "noMatchBody": "Essayez un autre mot ou effacez la recherche.",
+        "clearSearch": "Effacer la recherche",
+        "nothingFilterTitle": "Rien dans ce filtre",
+        "nothingDoneBody": "Rien n'a encore été terminé aujourd'hui.",
+        "nothingOpenBody": "Toutes les tâches sont terminées — un bon moment pour s’arrêter.",
+        "showAll": "Afficher toutes les tâches",
+        "boardEmpty": "Rien ici aujourd'hui"
+      }
+    }
+  }
+}

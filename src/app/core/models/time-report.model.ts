@@ -2,6 +2,7 @@
 
 import { PomodoroSession } from './session.model';
 import { Task } from './task.model';
+import type { SupportedLocale } from './i18n.model';
 
 /** The window the Time page is looking at. */
 export type TimePeriodKey = 'today' | 'week' | 'month' | 'year' | 'all' | 'custom';
@@ -24,6 +25,8 @@ export interface TimePeriod {
   key: TimePeriodKey;
   /** "This week", "All time", … */
   label: string;
+  /** Mid-sentence form: "this week", "this month". */
+  shortLabel: string;
   /** Lower-case phrase for a sentence: "this month", "all time". */
   description: string;
   /** Inclusive first local day; null while an all-time period is being placed. */
@@ -33,6 +36,8 @@ export interface TimePeriod {
   grain: TimeBucketGrain;
   /** "Day", "Week", "Month", "Year" — the table's first column heading. */
   bucketHeader: string;
+  /** Mid-sentence form of the bucket heading ("day", "week", …). */
+  bucketHeaderLower: string;
 }
 
 /** One bar in a task's period chart, and one row in its breakdown table. */
@@ -140,4 +145,5 @@ export interface TimeReportInput {
   customFrom?: string | null;
   customTo?: string | null;
   now?: Date;
+  locale?: SupportedLocale;
 }

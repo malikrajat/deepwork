@@ -42,7 +42,7 @@ export class ContactService {
     const mobile = message.mobile.trim();
 
     const payload = {
-      access_key: environment.contact.accessKey,
+      access_key: environment.contact.formId,
       subject: `${environment.contact.subject} — ${name}`,
       from_name: 'DeepWork contact form',
       name,

@@ -1,0 +1,126 @@
+.quiet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(8, 6, 16, 0.62);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  animation: quiet-fade 0.18s ease-out;
+}
+.quiet-sheet {
+  width: 100%;
+  max-width: 460px;
+  padding: 20px 22px 18px;
+  border-radius: var(--radius-2xl, 20px);
+  background: var(--surface-float, rgba(15, 11, 31, 0.96));
+  border: 1px solid rgba(139, 92, 246, 0.28);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  animation: quiet-rise 0.22s ease-out;
+}
+.quiet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.quiet-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.quiet-icon {
+  display: inline-flex;
+  color: var(--color-accent-primary, #a78bfa);
+}
+.quiet-title {
+  margin: 0;
+  font-size: var(--text-xl, 16px);
+  font-weight: 700;
+  color: var(--color-text-primary, #f7f5ff);
+}
+.quiet-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -6px -4px 0;
+  border: none;
+  border-radius: var(--radius-sm, 8px);
+  background: transparent;
+  color: var(--color-text-muted, #aaa6c4);
+  cursor: pointer;
+}
+.quiet-close:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--color-text-primary, #f7f5ff);
+}
+
+@keyframes quiet-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes quiet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ===== Phone layout =====
+   The sheet comes up from the bottom edge as a sheet, takes the width of
+   the phone, and keeps the home indicator's strip clear. It scrolls inside
+   itself if the phone is short rather than letting the last control go
+   under the edge. */
+@media (max-width: 640px) {
+  .quiet-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .quiet-sheet {
+    max-width: none;
+    max-height: calc(100dvh - var(--safe-top) - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 18px 16px calc(18px + var(--safe-bottom));
+    padding-left: calc(16px + var(--safe-left));
+    padding-right: calc(16px + var(--safe-right));
+    border-radius: var(--radius-2xl, 20px) var(--radius-2xl, 20px) 0 0;
+    border-bottom: none;
+    animation: quiet-sheet-up 0.24s ease-out;
+  }
+  .quiet-close {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@keyframes quiet-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiet-backdrop,
+  .quiet-sheet {
+    animation: none;
+  }
+}

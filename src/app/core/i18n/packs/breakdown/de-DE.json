@@ -1,0 +1,274 @@
+{
+  "pages": {
+    "breakdown": {
+      "eyebrow": "Makro-KI",
+      "title": "Aufteilung & Zeitplan",
+      "subtitle": "Zerlegen Sie Ziele in datierte Aktionsblöcke, reservieren Sie DeepWork-Fokus-Sitzungen und validieren Sie jede Abhängigkeit offline.",
+      "quickSubtitle": "Verwandeln Sie jedes Ziel in klare kleinere Schritte und geschützte Fokuszeit.",
+      "header": {
+        "goalPlans": "Zielpläne",
+        "focusBlocks": "Fokusblöcke",
+        "protectedTime": "geschützte Zeit",
+        "needAttention": "brauchen Aufmerksamkeit",
+        "goals": "Ziele"
+      },
+      "flow": {
+        "aria": "Schritte der Zielplanung",
+        "goals": "Ziel definieren",
+        "goalsHint": "Ergebnis und Daten festlegen",
+        "breakdown": "Ziel aufschlüsseln",
+        "breakdownHint": "Das Ziel in kleinere Schritte zerlegen",
+        "schedule": "Fokuszeit schützen",
+        "scheduleHint": "Die Schritte im Kalender platzieren"
+      },
+      "legend": {
+        "aria": "Aufschlüsselungs-Status-Chips",
+        "title": "Status-Chips",
+        "on-track": {
+          "label": "Im Plan",
+          "description": "Innerhalb der Daten aktiv und frei von Zeitplankonflikten."
+        },
+        "at-risk": {
+          "label": "Überschneidung / Risiko",
+          "description": "Ein Unterdatum liegt außerhalb der übergeordneten Grenzen oder eine Überschneidung braucht eine Entscheidung."
+        },
+        "blocked": {
+          "label": "Konflikt / Blockiert",
+          "description": "Eine Sitzungskollision, defekte Abhängigkeit, ungültiger Bereich oder verstrichenes Zieldatum blockiert den Fortschritt."
+        },
+        "scheduled": {
+          "label": "Geplant",
+          "description": "Datiert und zeitlich geblockt, ab heute oder später."
+        },
+        "done": {
+          "label": "Erledigt",
+          "description": "Abgeschlossener Aktionsblock oder Meilenstein."
+        }
+      },
+      "guide": {
+        "title": "Wie Aufschlüsselung, Planung & Prüfung funktionieren",
+        "meta": "Deterministisch · offline · kollisionsfreie DeepWork-Blöcke",
+        "shortTitle": "Kurze Ziele (15 Tage oder weniger)",
+        "shortBody": "überspringen die Meilensteinebene. 1–7 Tage werden zu täglichen Aktionsblöcken; 8–15 Tage zu mehrtägigen Blöcken von 2–3 Tagen, gleichmäßig über den Gesamtzeitraum verteilt.",
+        "longTitle": "Längere Ziele",
+        "longBody": "behalten übergeordnete Meilensteine als Zusammenfassungsebene, jeder in 1–3 abhängigkeitsverknüpfte Unteraufgaben aufgeteilt, die in ihr Zeitfenster passen.",
+        "scheduleTitle": "Planung",
+        "scheduleBody": "reserviert eine DeepWork-Sitzung pro umsetzbarem Element innerhalb seiner Daten und weicht vorhandenen geplanten Blöcken und allen anderen erzeugten Sitzungen aller Ziele aus.",
+        "validationTitle": "Automatische Prüfung (Zeitplanüberschneidungen)",
+        "validationBody": "prüft jedes Kind gegen übergeordnete Start-/Endgrenzen, Abhängigkeitsreihenfolge und -zyklen, Sitzungsüberschneidungen zwischen Aufgaben, Kollisionen mit vorhandenen DeepWork-Blöcken und Elemente ohne freien Slot. Jedes Problem nennt einen klaren Vorschlag."
+      },
+      "daily": {
+        "eyebrow": "Täglicher Planungsrhythmus · {date}",
+        "title": "Tägliche Aufgabenaufschlüsselung",
+        "description": "Die heutigen Makroziele werden nach der Prioritätsmatrix sortiert, in 25-minütige umsetzbare Schritte zerlegt und auf Pflichtpausen von 5 Minuten geprüft.",
+        "quickTitle": "Heutige Fokus-Schritte",
+        "quickDescription": "Die heutigen Aufgaben, in kurze Schritte zerlegt, die Sie jetzt starten können.",
+        "count": "{count} Schritte · {minutes}",
+        "emptyShort": "Für heute sind noch keine Fokus-Schritte geplant.",
+        "estimated": "Geschätzt",
+        "actual": "Tatsächlich",
+        "buffers": "Puffer & Pausen",
+        "progress": "Fortschritt",
+        "chipsTitle": "Pomodoro-Status-Chips",
+        "chipsAria": "Pomodoro-Status-Chips",
+        "window": "Rhythmusfenster {start}–{end}",
+        "empty": "Für heute sind keine offenen Makroziele geplant. Fügen Sie eine Aufgabe für heute hinzu oder planen Sie oben einen Zielblock; er wird hier in 25-Minuten-Schritte zerlegt.",
+        "matrixAria": "Tägliche Prioritätsmatrix",
+        "matrixMeta": "{count, plural, one {# Schritt} other {# Schritte}} · {minutes} · {done}/{total} erledigt",
+        "validationTitle": "Tägliche automatische Prüfung",
+        "severity": {
+          "error": "Blockiert",
+          "warning": "Warnung"
+        },
+        "suggestion": "Vorschlag:",
+        "validationOk": "Automatische Prüfung bestanden: Jeder Schritt dauert höchstens 25 Minuten, kein durchgehender Fokuslauf überschreitet 50 Minuten ohne 5-Minuten-Pause, und alle übergeordneten Abhängigkeits-IDs lösen sich auf.",
+        "microTasks": "{count, plural, one {# Mikroaufgabe} other {# Mikroaufgaben}}",
+        "estimatedValue": "{minutes} geschätzt",
+        "actualValue": "{minutes} tatsächlich",
+        "buffersValue": "{minutes} Puffer",
+        "step": {
+          "index": "Schritt {number}/{count}",
+          "waitForPrevious": "Schließen Sie den vorherigen Schritt ab, bevor Sie diesen starten.",
+          "sessionId": "Sitzungs-ID",
+          "parentId": "Übergeordnete ID",
+          "estimated": "Geschätzt",
+          "actual": "Tatsächlich",
+          "actualAria": "Tatsächliche Minuten für {title}",
+          "minutes": "Min.",
+          "startMarker": "Startmarke",
+          "endMarker": "Endmarke",
+          "buffer": "Puffer",
+          "mandatoryBreak": "Pflichtpause 5 Min.",
+          "dependsOn": "Hängt ab von",
+          "ready": "Keine – bereit zum Start",
+          "startAria": "{title} starten",
+          "start": "Schritt starten",
+          "completeAria": "{title} abschließen",
+          "complete": "Schritt abschließen",
+          "completedEstimated": "Geschätzt {minutes} Min.",
+          "completedActual": "Tatsächlich {minutes} Min.",
+          "completedSession": "Sitzungs-ID",
+          "completedParent": "Übergeordnete ID",
+          "reopenAria": "{title} wieder öffnen",
+          "reopen": "Schritt wieder öffnen"
+        },
+        "chips": {
+          "TODO": {
+            "label": "Offen",
+            "description": "Nicht gestartet – wartet auf Auswahl."
+          },
+          "IN_PROGRESS": {
+            "label": "Läuft",
+            "description": "Aktive Fokussitzung."
+          },
+          "COMPLETED": {
+            "label": "Erledigt",
+            "description": "Abgeschlossen; tatsächliche Dauer erfasst."
+          }
+        }
+      },
+      "picker": {
+        "label": "Ziel zum Aufschlüsseln wählen",
+        "help": "Wählen Sie ein Ziel, um seine Schritte unten zu fokussieren, oder lassen Sie Alle Ziele für die Übersicht.",
+        "all": "Alle Ziele (Übersicht)"
+      },
+      "loading": "Aufschlüsselung wird erstellt und jeder Slot geprüft…",
+      "empty": {
+        "title": "Noch keine Ziele zum Aufschlüsseln",
+        "body": "Extrahieren Sie DeepWork-Ziele aus Ihren Datensätzen auf der Zieleseite oder schreiben Sie eines von Hand. Sobald ein Ziel Daten hat, macht Breakdown daraus geplante Aktionsblöcke und prüft jede Abhängigkeit und jeden DeepWork-Slot.",
+        "bodyShort": "Erstellen Sie auf der Zieleseite ein Ziel, ergänzen Sie kleinere Schritte und kehren Sie dann hierher zurück, um den Plan zu sehen.",
+        "action": "Ziele öffnen"
+      },
+      "plan": {
+        "badges": {
+          "suggested": "Vorgeschlagen",
+          "extracted": "Extrahiert",
+          "manual": "Manuell",
+          "direct": "{days, plural, one {Direkt · # Tag} other {Direkt · # Tage}}",
+          "childGoal": "Unterziel"
+        },
+        "meta": {
+          "dates": "Daten",
+          "checkIn": "Check-in-Rhythmus",
+          "partOf": "Teil von",
+          "startDate": "Startdatum",
+          "endDate": "Enddatum",
+          "frequency": "Häufigkeit",
+          "breakdown": "Aufschlüsselungsmethode",
+          "parentId": "Übergeordnete relationale ID",
+          "topLevel": "Übergeordnetes Ziel"
+        },
+        "progress": "{done}/{total} Aktionsblöcke erledigt",
+        "progressMeta": "{sessions} Fokusblöcke · {time} · {percent}%",
+        "progressAria": "{name}: Aufschlüsselungsfortschritt",
+        "rootsEmpty": "Korrigieren Sie Start- und Enddatum des Ziels unter Ziele, um seine Aufschlüsselung zu erzeugen.",
+        "noSteps": "Noch keine kleineren Schritte. Fügen Sie sie unter Ziele hinzu, eine pro Zeile; der Plan baut sich dann selbst auf.",
+        "kind": {
+          "milestone": "Meilenstein",
+          "action": "Aktionsblock"
+        },
+        "childTasks": "{count, plural, one {# Unteraufgabe} other {# Unteraufgaben}}",
+        "noFreeSlot": "Kein freier Slot",
+        "childActions": {
+          "reopenTaskAria": "Aufgabe wieder öffnen: {name}",
+          "markDoneAria": "Aufgabe als erledigt markieren: {name}",
+          "reopenTask": "Aufgabe wieder öffnen",
+          "markDone": "Als erledigt markieren"
+        },
+        "milestoneActions": {
+          "reopenAria": "Meilenstein wieder öffnen: {name}",
+          "markDoneAria": "Meilenstein als erledigt markieren: {name}",
+          "reopen": "Meilenstein wieder öffnen",
+          "markDone": "Meilenstein erledigen"
+        },
+        "actionActions": {
+          "reopenAria": "Aktionsblock wieder öffnen: {name}",
+          "markDoneAria": "Aktionsblock als erledigt markieren: {name}",
+          "reopen": "Aktionsblock wieder öffnen",
+          "markDone": "Als erledigt markieren"
+        },
+        "validationLog": {
+          "title": "Prüfprotokoll",
+          "meta": "{issues} · {sessions} Fokusblöcke · {time}",
+          "ok": "Unterdaten liegen innerhalb der übergeordneten Grenzen, Abhängigkeiten laufen in Reihenfolge, und keine DeepWork-Sitzung überschneidet eine andere Aufgabe oder einen vorhandenen Fokusblock.",
+          "kind": {
+            "error": "Konflikt",
+            "warning": "Überschneidung"
+          },
+          "suggestion": "Vorschlag:"
+        },
+        "footer": {
+          "trackAria": "Ziel verfolgen: {name}",
+          "track": "Ziel verfolgen",
+          "previewNote": "Vorschau aus Ihren extrahierten Zielsignalen erstellt.",
+          "tracked": "Verfolgtes Ziel",
+          "editInGoals": "Ziel und Schritte bearbeiten"
+        }
+      },
+      "fields": {
+        "when": "Wann:",
+        "scheduled": "Geplant:",
+        "after": "Danach:",
+        "name": "Aufgabenname",
+        "start": "Startdatum",
+        "end": "Enddatum",
+        "frequency": "Häufigkeit",
+        "breakdown": "Aufschlüsselungsmethode",
+        "parentId": "Übergeordnete relationale ID",
+        "dependsOn": "Hängt ab von:",
+        "firstStep": "Keine – dies ist der erste Schritt"
+      },
+      "sessions": {
+        "title": "Geplante Tief-Fokus-Blöcke",
+        "reserved": "{minutes} Min. reserviert",
+        "noSlot": "Im Fenster dieses Elements wurde kein freier Slot gefunden. Geben Sie einen Fokusblock frei oder erweitern Sie die Daten, um es zu planen."
+      },
+      "issuesBox": {
+        "title": "Automatische Prüfregeln (Zeitplanüberschneidungen)",
+        "ok": "Innerhalb der übergeordneten Grenzen, Abhängigkeiten enden zuerst und seine Sitzung hat keine Kollisionen.",
+        "kind": {
+          "error": "Konflikt",
+          "warning": "Überschneidung"
+        },
+        "suggestion": "Vorschlag:"
+      },
+      "notices": {
+        "tracking": "Ziel wird verfolgt: {name}",
+        "markedDone": "{count, plural, one {# Aktionsblock als erledigt markiert.} other {# Aktionsblöcke als erledigt markiert.}}",
+        "reopened": "{count, plural, one {# Aktionsblock wieder geöffnet.} other {# Aktionsblöcke wieder geöffnet.}}",
+        "cannotStart": "„{title}“ kann nicht starten: {reason} {suggestion}",
+        "started": "Gestartet: {title}",
+        "cannotComplete": "„{title}“ kann nicht abgeschlossen werden: {reason} {suggestion}",
+        "completed": "Abgeschlossen: {title} · {actual} Min. tatsächlich.",
+        "reopenedStep": "Wieder geöffnet: {title}",
+        "logged": "{minutes} tatsächliche Min. für {title} erfasst.",
+        "dependencyFailed": "Prüfung der übergeordneten/abhängigen Verknüpfung fehlgeschlagen."
+      },
+      "issues": {
+        "conflicts": "{count, plural, one {# Konflikt} other {# Konflikte}}",
+        "overlapWarnings": "{count, plural, one {# Überschneidungswarnung} other {# Überschneidungswarnungen}}",
+        "none": "Keine Konflikte",
+        "blocking": "{count, plural, one {# blockierendes Problem} other {# blockierende Probleme}}",
+        "warnings": "{count, plural, one {# Warnung} other {# Warnungen}}"
+      },
+      "unscheduled": "Nicht geplant",
+      "breakdownLabels": {
+        "time-boxed-sprints": "Zeitbox-Sprints",
+        "milestone-based": "Meilensteinbasiert",
+        "dependency-driven": "Abhängigkeitsgesteuert",
+        "checklist": "Sequentielle Checkliste",
+        "direct-daily-blocks": "Direkte tägliche Aktionsblöcke",
+        "direct-multiday-blocks": "Direkte mehrtägige Aktionsblöcke"
+      },
+      "frequency": {
+        "oneTime": "Einmalig",
+        "daily": "Täglich",
+        "dailyEvery": "Täglich · alle {count} Tage",
+        "weekly": "Wöchentlich",
+        "everyWeeks": "Alle {count} Wochen",
+        "custom": "Benutzerdefiniert",
+        "customEvery": "Benutzerdefiniert · alle {count} Zyklen"
+      }
+    }
+  }
+}

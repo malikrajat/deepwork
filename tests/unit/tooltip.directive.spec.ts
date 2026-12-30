@@ -20,7 +20,11 @@ function getDir(fixture: ComponentFixture<TestHostComponent>): TooltipDirective 
 }
 
 function withText(dir: TooltipDirective, text: string): void {
-  Object.defineProperty(dir, 'appTooltip', { value: () => text, configurable: true, writable: true });
+  Object.defineProperty(dir, 'appTooltip', {
+    value: () => text,
+    configurable: true,
+    writable: true,
+  });
 }
 
 describe('TooltipDirective', () => {
@@ -31,17 +35,21 @@ describe('TooltipDirective', () => {
     fixture = TestBed.createComponent(TestHostComponent);
     document.body.appendChild(fixture.nativeElement);
     fixture.detectChanges();
-    document.querySelectorAll('.app-tooltip').forEach(el => el.remove());
+    document.querySelectorAll('.app-tooltip').forEach((el) => el.remove());
   });
 
   afterEach(() => {
-    document.querySelectorAll('.app-tooltip').forEach(el => el.remove());
+    document.querySelectorAll('.app-tooltip').forEach((el) => el.remove());
     fixture.nativeElement.parentNode?.removeChild(fixture.nativeElement);
     TestBed.resetTestingModule();
   });
 
-  it('renders the host element without errors', () => { expect(fixture.nativeElement.querySelector('button')).not.toBeNull(); });
-  it('no tooltip in DOM before any hover', () => { expect(document.querySelector('.app-tooltip')).toBeNull(); });
+  it('renders the host element without errors', () => {
+    expect(fixture.nativeElement.querySelector('button')).not.toBeNull();
+  });
+  it('no tooltip in DOM before any hover', () => {
+    expect(document.querySelector('.app-tooltip')).toBeNull();
+  });
 
   it('creates .app-tooltip on mouseenter', () => {
     const btn = fixture.nativeElement.querySelector('button')!;

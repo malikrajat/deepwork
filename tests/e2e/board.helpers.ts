@@ -26,14 +26,20 @@ export const cardIn = (page: Page, status: TaskStatus, title: string) =>
  * at where the card ended up can pass without the status ever being written.
  * Assert the change in the data (or after a reload) when the status matters.
  */
-export async function dragCardToColumn(page: Page, card: Locator, status: TaskStatus): Promise<void> {
+export async function dragCardToColumn(
+  page: Page,
+  card: Locator,
+  status: TaskStatus,
+): Promise<void> {
   const source = await card.boundingBox();
   const target = await column(page, status).boundingBox();
   if (!source || !target) throw new Error('Card or column is not visible');
 
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
   await page.mouse.down();
-  await page.mouse.move(source.x + source.width / 2 + 12, source.y + source.height / 2 + 12, { steps: 4 });
+  await page.mouse.move(source.x + source.width / 2 + 12, source.y + source.height / 2 + 12, {
+    steps: 4,
+  });
   await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
   await page.mouse.up();
 }

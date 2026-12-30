@@ -7,11 +7,10 @@ import { VisitorStatsDialogComponent } from '../../src/app/shared/components/vis
 import { VisitorStatsService } from '../../src/app/core/services/visitor-stats.service';
 import { VisitorCounterService } from '../../src/app/core/services/visitor-counter.service';
 import { GOATCOUNTER_TOKENS_URL } from '../../src/app/core/constants/visitor.constants';
+import { readComponent } from './component-source.helper';
 
-const SOURCE = resolve(
-  __dirname,
-  '../../src/app/shared/components/visitor-stats-dialog/visitor-stats-dialog.component.ts',
-);
+const SOURCE = () =>
+  readComponent('src/app/shared/components/visitor-stats-dialog/visitor-stats-dialog.component.ts');
 const CONSTANTS = resolve(__dirname, '../../src/app/core/constants/visitor.constants.ts');
 
 /** The parts of the component the template touches, for the tests to call. */
@@ -125,7 +124,7 @@ describe('VisitorStatsDialogComponent', () => {
   afterEach(() => TestBed.resetTestingModule());
 
   it('asks the stats service for everything, and holds no token of its own', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     // The dialog never builds an API request itself: the token and the requests
     // live in the service, so there is one place to audit and one place to clear.
     expect(src).not.toContain('fetch(');
@@ -191,7 +190,7 @@ describe('VisitorStatsDialogComponent', () => {
     services.stats.bundle.set({
       totals: { visitors: 0, events: 0, visitorsUtc: 0, series: [], peak: 0, partial: false },
       pages: [],
-      sections: {},
+      sections: { browsers: [] },
     });
 
     expect(internals.sparkBars()).toEqual([]);
@@ -270,7 +269,7 @@ describe('VisitorStatsDialogComponent', () => {
       services.stats.bundle.set({
         totals: { visitors: 0, events: 0, visitorsUtc: 0, series: [], peak: 0, partial: false },
         pages: [],
-        sections: {},
+        sections: { browsers: [] },
       });
       expect(internals.sparkStart()).toBe('Last 7 days');
       expect(internals.sparkEnd()).toBe('now');
@@ -284,13 +283,13 @@ describe('VisitorStatsDialogComponent', () => {
     // own text showing through it, and nothing in it could be read.
     // `--surface-float` is the token for something that floats above the app,
     // and it is opaque in both themes.
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('background: var(--surface-float');
     expect(src).not.toContain('background: var(--glass-bg');
   });
 
   it('is announced as a modal dialog and answers to Escape', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('role="dialog"');
     expect(src).toContain('aria-modal="true"');
     expect(src).toContain('aria-labelledby');
@@ -298,7 +297,7 @@ describe('VisitorStatsDialogComponent', () => {
   });
 
   it('asks for the token in a field, with the one permission it needs spelled out', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('Paste your GoatCounter API token');
     expect(src).toContain('Read statistics');
     // Hidden by default, with a way to look at what was pasted.
@@ -308,13 +307,13 @@ describe('VisitorStatsDialogComponent', () => {
   });
 
   it('says the token is kept in the browser and out of the exports', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('stays in this browser');
-    expect(src).toContain('not in the JSON it exports');
+    expect(src.replace(/\s+/g, ' ')).toContain('not in the JSON it exports');
   });
 
   it('offers a range and a way to ask again', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('stats.setRange(option.key)');
     expect(src).toContain('stats.refresh()');
     // DeepWork owns its GoatCounter site, so there is no scope to switch.
@@ -322,7 +321,7 @@ describe('VisitorStatsDialogComponent', () => {
   });
 
   it('shows every breakdown the constants describe, each with its own footnote', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('statSections');
     expect(src).toContain('section.label');
     // The footnote is what turns a list of names into an answer.
@@ -338,7 +337,7 @@ describe('VisitorStatsDialogComponent', () => {
   });
 
   it('draws the same cards for every filter, not a shorter report', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
 
     // Both kinds of card draw through the same helper, which is what makes an
     // empty range a card with a zero in it rather than a card that is not there.
@@ -357,14 +356,14 @@ describe('VisitorStatsDialogComponent', () => {
   it('annotates an empty counter instead of replacing the report', () => {
     // "Nobody yet" is a line above the tiles; the tiles themselves are still
     // there, at zero, which is the truth in that state.
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('stats.noData()');
     expect(src).toContain('class="is-note"');
     expect(src).toContain('kpi-grid');
   });
 
   it('has the four tiles the dashboard opens with', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('kpis');
     expect(src).toContain('kpiValue(kpi.key)');
     expect(src).toContain('kpiNote(kpi.key, kpi.note)');
@@ -377,12 +376,12 @@ describe('VisitorStatsDialogComponent', () => {
   });
 
   it('shows what this page knows about the visitor, without asking anyone', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('stats.factGroups()');
   });
 
   it('carries the counting switch, which used to sit in the settings row', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('Count my visits');
     expect(src).toContain('role="switch"');
     expect(src).toContain('[attr.aria-checked]="counter.countingEnabled()"');
@@ -392,14 +391,14 @@ describe('VisitorStatsDialogComponent', () => {
   it('says which token is in use, and only offers to forget the reader own', () => {
     // A token baked into the build is not the reader's to remove, and offering
     // "Forget" for one would look broken when it came straight back.
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('counter.tokenFromBuild()');
     expect(src).toContain('Using the token built into this app');
     expect(src).toContain('@if (!counter.tokenFromBuild())');
   });
 
   it('is a centred report card, not a full-screen sheet', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('align-items: center');
     expect(src).toContain('max-width: 1080px');
     expect(src).toContain('max-height: min(92vh, 940px)');
@@ -409,7 +408,7 @@ describe('VisitorStatsDialogComponent', () => {
     // `100vw` cannot say "everything to the right of the sidebar", and a report
     // that hides the way to every other page is worse than a slightly smaller
     // one — so the edge is measured.
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('[style.left.px]="panelLeft()"');
     expect(src).toContain("querySelector('.sidebar')");
   });
@@ -430,30 +429,30 @@ describe('VisitorStatsDialogComponent', () => {
   });
 
   it('lays the breakdowns out in columns rather than one long scroll', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('class="blocks"');
     expect(src).toContain('repeat(auto-fit, minmax(300px, 1fr))');
   });
 
   it('says what a visitor is, so the number cannot be read as pageviews', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('kpi-note');
     // Prettier wraps the caption, so the phrase is matched across a line break.
     expect(src).toMatch(/not a\s+pageview/);
   });
 
   it('says the desktop app is not counted', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('desktop app has no web address');
   });
 
   it('warns when the token cannot read statistics at all', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('stats.tokenCannotReadStats()');
   });
 
   it('links to the GoatCounter dashboard for the raw numbers', () => {
-    const src = readFileSync(SOURCE, 'utf8');
+    const src = SOURCE();
     expect(src).toContain('dashboardUrl');
     expect(src).toContain('Open the dashboard');
     expect(src).toContain('appExternalLink');

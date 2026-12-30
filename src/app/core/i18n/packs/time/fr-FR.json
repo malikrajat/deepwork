@@ -1,0 +1,181 @@
+{
+  "pages": {
+    "time": {
+      "eyebrow": "Tâche par tâche",
+      "title": "Temps par tâche",
+      "subtitle": "{period} — où est allée votre concentration, regroupée par le travail qu'elle a payé",
+      "header": {
+        "trackedAllTime": "{duration} enregistré au total",
+        "readAnalytics": "Lire les analyses",
+        "startSession": "Lancer une session"
+      },
+      "periods": {
+        "today": {
+          "label": "Aujourd'hui",
+          "short": "aujourd'hui",
+          "description": "aujourd'hui"
+        },
+        "week": {
+          "label": "Cette semaine",
+          "short": "cette semaine",
+          "description": "ces sept derniers jours"
+        },
+        "month": {
+          "label": "Ce mois-ci",
+          "short": "ce mois-ci",
+          "description": "ce mois-ci"
+        },
+        "year": {
+          "label": "Cette année",
+          "short": "cette année",
+          "description": "cette année"
+        },
+        "all": {
+          "label": "Tout l'historique",
+          "short": "tout l'historique",
+          "description": "sur tout l'historique, par {grain}"
+        },
+        "custom": {
+          "label": "Personnalisé",
+          "labelRange": "Période personnalisée",
+          "short": "période personnalisée",
+          "description": "sur la période sélectionnée"
+        }
+      },
+      "bucketHeader": {
+        "hour": "Moment de la journée",
+        "day": "Jour",
+        "week": "Semaine",
+        "month": "Mois",
+        "year": "Année"
+      },
+      "bucketHeaderLower": {
+        "hour": "moment de la journée",
+        "day": "jour",
+        "week": "semaine",
+        "month": "mois",
+        "year": "année"
+      },
+      "grain": {
+        "hour": "heure",
+        "day": "jour",
+        "week": "semaine",
+        "month": "mois",
+        "year": "année"
+      },
+      "weekShort": "S{index}",
+      "untaskedTitle": "Concentration sans tâche",
+      "cadence": {
+        "daily": "Se répète chaque jour",
+        "weekly": "Se répète chaque semaine",
+        "monthly": "Se répète chaque mois",
+        "occasional": "Se répète occasionnellement",
+        "multiday": "Plusieurs jours",
+        "oneoff": "Ponctuel",
+        "untasked": "Lié à aucune tâche"
+      },
+      "cadenceSentence": {
+        "daily": "se répète chaque jour",
+        "weekly": "se répète chaque semaine",
+        "monthly": "se répète chaque mois",
+        "occasional": "se répète occasionnellement"
+      },
+      "periodBar": {
+        "aria": "Période",
+        "rangeAria": "Plage de dates personnalisée",
+        "from": "Du",
+        "to": "Au",
+        "rangeNote": "Choisissez un jour pour une journée seule, ou deux pour une plage."
+      },
+      "empty": {
+        "noDataTitle": "Aucun temps de concentration enregistré",
+        "noDataBody": "Lancez une session de concentration depuis le tableau de bord et associez-la à une tâche. Le temps arrive ici, regroupé par le travail qu'il a payé — y compris celui qui revient chaque jour.",
+        "goDashboard": "Aller au tableau de bord",
+        "noTime": "Aucun temps de concentration {period}",
+        "widerWindow": "Vous avez {duration} enregistré au total sur {sessions, plural, one {# session} other {# sessions}}. Essayez une fenêtre plus large.",
+        "showAllTime": "Afficher tout l'historique",
+        "noMatchTitle": "Aucune tâche ne correspond à cette recherche",
+        "noMatchBody": "Essayez un autre mot ou effacez la recherche.",
+        "clearSearch": "Effacer la recherche"
+      },
+      "summary": {
+        "aria": "Totaux de temps",
+        "focusedTime": "Temps de concentration",
+        "sessions": "Sessions",
+        "activeDays": "Jours actifs",
+        "tasksWithTime": "Tâches avec du temps",
+        "focusBlocks": "{count, plural, one {un bloc de concentration} other {blocs de concentration}}",
+        "daysTouched": "{count, plural, one {jour travaillé} other {jours travaillés}}",
+        "groupedByTitle": "regroupé par titre",
+        "selectedRange": "période sélectionnée"
+      },
+      "allocation": {
+        "aria": "Où est allée la concentration de cette période",
+        "shareOfFocus": "Part de concentration",
+        "totalThisPeriod": "{duration} sur cette période",
+        "everythingElse": "Tout le reste · {percent}%",
+        "emptyAria": "Aucun temps de concentration sur cette période"
+      },
+      "insights": {
+        "aria": "Ce que dit cette période",
+        "eyebrow": "Ce que cela dit",
+        "title": "Lisez la forme, pas seulement le total.",
+        "noSessions": "Aucune session de concentration {period}. Au total, vous avez enregistré {duration} sur {sessions, plural, one {# session} other {# sessions}}.",
+        "topMost": "L'essentiel de cette période est allé à {title} : {duration} sur {sessions, plural, one {# session} other {# sessions}} en {days, plural, one {# jour} other {# jours}}.",
+        "topLargest": "Votre tâche la plus suivie sur cette période était {title} : {duration} sur {sessions, plural, one {# session} other {# sessions}} en {days, plural, one {# jour} other {# jours}}.",
+        "repeatNote": " Elle {cadence}, c'est donc le travail qui mérite un créneau protégé.",
+        "repeatShare": "{percent}% de cette période est allé à un travail récurrent — {duration} sur {sessions, plural, one {# session} other {# sessions}}.",
+        "noRepeatAll": "Le travail non récurrent a pris toute cette période — {duration} de temps ponctuel, multi-jours ou sans tâche.",
+        "noRepeatSplit": "Le travail non récurrent a pris {nonRepeating}% de cette période ; le travail récurrent les {repeating}% restants.",
+        "steady": "{title} apparaît {days, plural, one {# jour} other {# jours}} sur {span, plural, one {# jour} other {# jours}} depuis {since} — {percent}% de régularité.",
+        "longBlocks": "Le bloc de concentration moyen durait {minutes} minutes ; des blocs aussi longs méritent d'être fractionnés si le travail ne les exige pas.",
+        "shortBlocks": "Le bloc de concentration moyen durait {minutes} minutes — assez court pour qu'un bloc plus long protège le travail des interruptions."
+      },
+      "toolbar": {
+        "searchPlaceholder": "Rechercher le travail auquel vous consacrez du temps...",
+        "clearAria": "Effacer la recherche",
+        "count": "{shown} sur {total} avec du temps"
+      },
+      "legend": {
+        "aria": "Légende des couleurs",
+        "repeating": "Travail récurrent",
+        "oneOff": "Ponctuel",
+        "multiDay": "Plusieurs jours",
+        "untasked": "Sans tâche",
+        "current": "Anneau = {grain} en cours"
+      },
+      "list": {
+        "aria": "Liste des temps par tâche — faire défiler"
+      },
+      "row": {
+        "count": "{count, plural, one {# ligne de tâche} other {# lignes de tâche}}",
+        "linkTask": "associez une tâche la prochaine fois",
+        "totals": "{sessions, plural, one {# session} other {# sessions}} · {days, plural, one {# jour} other {# jours}}",
+        "first": "Début",
+        "last": "Fin",
+        "bucketCurrent": " · {grain} en cours",
+        "chartNote": "{period} · par {grain} · {duration} sur cette période · ouvrir pour le détail",
+        "chartLabel": "{title} : {duration} sur {period}"
+      },
+      "methodNote": "Le temps est compté à partir des sessions de travail — terminées ou arrêtées tôt — liées à une tâche. Le travail récurrent est regroupé par titre, chaque copie quotidienne s'ajoute donc à la même ligne ; une tâche supprimée garde le titre enregistré sur ses sessions. Seules les lignes visibles sont dans la page — faites défiler la liste pour le reste.",
+      "detail": {
+        "closeAria": "Fermer les détails de la tâche",
+        "summary": "{from} – {to} · {sessions, plural, one {# session} other {# sessions}} · {days, plural, one {# jour} other {# jours}}",
+        "thisPeriod": "Cette période",
+        "allTime": "Tout l'historique",
+        "average": "Moyenne",
+        "perSession": "par session",
+        "consistency": "Régularité",
+        "consistencyValue": "{days} sur {span} jours sur la période",
+        "breakdownBy": "Détail par {grain}",
+        "time": "Temps",
+        "sessions": "Sessions",
+        "days": "Jours",
+        "recentSessions": "Sessions récentes",
+        "inThisPeriod": "{count} sur cette période",
+        "stoppedEarly": "Arrêtée tôt",
+        "moreSessions": "{count, plural, one {+ # autre sur cette période} other {+ # autres sur cette période}}"
+      }
+    }
+  }
+}

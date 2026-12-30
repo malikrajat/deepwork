@@ -15,6 +15,7 @@ No account. No cloud. No subscription. Nothing about your work leaves the machin
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Web-lightgrey.svg)](#-quick-start)
 [![Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app/)
 [![Angular 22](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)](https://angular.dev/)
+[![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-db61a2?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/malikrajat)
 
 [**Quick Start**](#-quick-start) · [**Features**](#-features) · [**vs. Pomofocus / Forest / Todoist**](#-why-deepwork) · [**The App**](#-the-app-page-by-page) · [**Privacy**](#-privacy-pledge) · [**Contributing**](#-contributing)
 
@@ -24,7 +25,7 @@ No account. No cloud. No subscription. Nothing about your work leaves the machin
 
 <div align="center">
 
-### [⬇&nbsp; Download for Windows](https://github.com/malikrajat/deepwork/releases/download/v3.1.0/DeepWork%5F3.1.0_x64-setup.exe)
+### [Download the latest release](https://github.com/malikrajat/deepwork/releases/latest)
 
 [**macOS (Apple Silicon)**](https://github.com/malikrajat/deepwork/releases/download/v3.1.0/DeepWork%5F3.1.0_aarch64.dmg) &nbsp;·&nbsp; [**Linux (.deb)**](https://github.com/malikrajat/deepwork/releases/download/v3.1.0/DeepWork%5F3.1.0_amd64.deb) &nbsp;·&nbsp; [**Linux (.rpm)**](https://github.com/malikrajat/deepwork/releases/download/v3.1.0/DeepWork-3.1.0-1.x86_64.rpm) &nbsp;·&nbsp; [**Open the web app**](https://app.deepwork.rajatmalik.dev/)
 
@@ -124,15 +125,15 @@ This is a **personal project released for anyone who wants it**, not a product w
 
 - 🖥️ **Native desktop apps** for Windows 10+, macOS and Linux x64
 - 🌐 **The whole app in a browser** — [app.deepwork.rajatmalik.dev](https://app.deepwork.rajatmalik.dev/) can be installed as a PWA, with an install prompt, start-with-system support and a floating always-on-top timer where the browser allows it
-- 🎙️ **Voice typing in the browser build** — the task title, description, quick-add and journal each carry a microphone. It is deliberately web-only; the packaged desktop app never shows it
+- 🎙️ **Fully offline voice dictation & multi-language translation** - a local speech pipeline (DSP, ring buffer, Whisper.cpp runtime bridge, custom DeepWork vocabulary, encrypted audio cache), a floating waveform overlay with Ctrl/Cmd+Shift+V from any page, hands-free task/goal phrases, spoken punctuation and nine-language embedded dictionaries. Nothing leaves your machine; the desktop installer bundles the Whisper model (`ggml-small-q5_1.bin`) so dictation works offline out of the box (place a custom GGML model in the local `voice/models` folder to override it), and the browser build keeps browser voice typing
 - 🌗 **Light, dark or system theme** — follows the OS unless you choose otherwise
-- 💾 **Backup and restore** — one JSON file for sessions, tasks, habits, journal and water records
+- 💾 **Backup and restore** — one JSON file for sessions, tasks, habits, journal, water entries and standing reminders
 - 🩺 **Logs and diagnostics** — five log files, an open-log-folder button and a copy-diagnostics action that includes the last 300 lines and your environment
 
 ### 🔒 Data
 
 - 🗄️ **SQLite on your disk** (`deepwork.db`) — no backend, no account, no sync
-- 🧠 **No AI and no model** — the analysis is deterministic arithmetic and rules the app carries inside itself
+- 🧠 **No cloud AI and no remote model** - goal, breakdown and progress analysis are deterministic rules the app carries inside itself, and optional speech recognition runs only against the bundled local model (or a custom GGML model you place on your own machine), with zero cloud fallback
 - 📡 **No telemetry in the desktop app** — the web build counts visits with GoatCounter, and you can switch that off
 - 🔤 **Fonts that travel with the app** — Inter and JetBrains Mono ship inside the bundle, so it looks like itself offline
 
@@ -154,7 +155,7 @@ This is a **personal project released for anyone who wants it**, not a product w
 | **Linux (Fedora/RHEL)** | DeepWork 3.1.0 x86_64 (`.rpm`) | [⬇ Download](https://github.com/malikrajat/deepwork/releases/download/v3.1.0/DeepWork-3.1.0-1.x86_64.rpm) |
 | **Linux (portable)** | `.AppImage` when the release carries one | [See all releases](https://github.com/malikrajat/deepwork/releases) |
 
-The links above are pinned to the **v3.1.0** installers, the newest published release as this README was written. If a newer release exists, the [releases page](https://github.com/malikrajat/deepwork/releases) is the source of truth; the app's **About → Get it on another device** also resolves each row against the newest release it has already fetched.
+The table above is pinned to the **v3.1.0** installers, the newest published release (the source manifests are 5.1.0; refresh these URLs when v5.1.0 is tagged). The [releases page](https://github.com/malikrajat/deepwork/releases/latest) is the source of truth, and the app's **About ? Get it on another device** resolves each row against the newest release it has fetched.
 
 ### Because the installers are unsigned
 
@@ -163,6 +164,8 @@ This is the honest version of what happens on a fresh download:
 - **Windows** — SmartScreen may interrupt with "Windows protected your PC", and UAC says _Unknown publisher_. Choose **More info → Run anyway** only if you trust the source. The publisher, copyright and category are set correctly in [`tauri.conf.json`](src-tauri/tauri.conf.json), so Add/Remove Programs names the developer even though the Authenticode signature is absent.
 - **macOS** — Gatekeeper refuses the first launch with _"DeepWork" Not Opened — Apple could not verify "DeepWork" is free of malware_. That is the unsigned, un-notarized app, not a broken download. The Control-click → _Open_ trick no longer works on macOS 15 (Sequoia) or later, so open **System Settings → Privacy & Security → Security → Open Anyway** after trying once, or clear the flag from Terminal: `xattr -dr com.apple.quarantine /Applications/DeepWork.app`.
 - **Linux** — `chmod +x DeepWork_*.AppImage` before running a portable build.
+
+Every tagged release states plainly that the installers are unsigned and attaches `SHA256SUMS.txt` alongside them.
 
 The full picture — what a certificate or notarization ticket would change, how to configure a certificate store or cloud signer, and how to verify a build before publishing — is in [`docs/code-signing.md`](docs/code-signing.md).
 
@@ -187,7 +190,7 @@ Prerequisites and per-platform setup are in [Install, build and develop](#-insta
 
 ### Verify a download
 
-If a release publishes a SHA-256 checksum, compare it before installing:
+Each release attaches `SHA256SUMS.txt`; compare it against your download before installing:
 
 ```powershell
 Get-ChildItem .\DeepWork*.exe | Get-FileHash -Algorithm SHA256
@@ -235,19 +238,22 @@ Two things worth calling out because they are unusual:
 
 ## 🔒 Privacy pledge
 
-DeepWork makes the following network calls and **no others**:
+**The desktop app** makes only these network calls and **no others**:
 
 1. **The update check** — one unauthenticated `GET` to the GitHub releases API for this repository, on startup and when you press _Check for updates_, cached for six hours so it does not burn the 60-requests-per-hour allowance. It sends nothing about you and reports nothing back.
-2. **An installer download**, only when you press **Update**. The request is made by Rust with `curl` ([`updates.rs`](src-tauri/src/updates.rs)); only `https` links to `github.com` are accepted, and only a file the app itself wrote to its own temp folder can be started.
+2. **An installer download**, only when you press **Update**. The request is made by Rust with `curl`, falling back to `wget` if `curl` is absent ([`updates.rs`](src-tauri/src/updates.rs)); only `https` links to `github.com` are accepted, and only a file the app itself wrote to its own temp folder can be started. The exact byte size and GitHub's SHA-256 digest are both required and verified before the installer is started.
 3. **Links you click**, opened in your real browser ([`opener.rs`](src-tauri/src/opener.rs)) — `http`, `https` and `mailto` only, with control characters refused.
-4. **The web build's visitor counter**, and only in the browser. The desktop app is never counted.
 
-The visitor counter uses [GoatCounter](https://www.goatcounter.com/) on [app-deepwork.goatcounter.com](https://app-deepwork.goatcounter.com/) so "is anybody actually using this?" has an answer without DeepWork having a server of its own. It is bounded:
+The packaged desktop app runs **no analytics, no advertising, no crash reporting, no remote fonts and no third-party contact/captcha scripts**. Its Contact page does not load Web3Forms or hCaptcha; it links to the website contact form in your browser instead. The desktop Content Security Policy allows no third-party script origins.
 
-- **You can switch it off.** **Count my visits**, under `Settings → Visitor Counter → Details`, is on by default. With it off the script is never fetched at all, so nothing leaves the machine.
-- **It sends the page, not your work.** The path (`/tasks`), the page title, the referrer, and the browser's own screen width, language and time zone — never a task, a journal entry, a habit or any identifier. GoatCounter stores no IP address and sets no cookie of its own for this ([its GDPR note](https://www.goatcounter.com/gdpr) explains why that needs no consent banner).
+**The web build and static website** add the following, all in the browser rather than the desktop app:
 
-Beyond that there is no telemetry, no analytics service, no crash-reporting service and no font CDN.
+- **The visitor counter** uses [GoatCounter](https://www.goatcounter.com/) on [app-deepwork.goatcounter.com](https://app-deepwork.goatcounter.com/) so "is anybody actually using this?" has an answer without a server of its own. Under `Settings → Visitor Counter → Details`, **Count my visits** is on by default; with it off the script is never fetched at all. It sends the page path, page title, referrer and the browser's own screen width, language and time zone — never a task, a journal entry, a habit or any identifier. No GoatCounter token ships in the repository or bundle; a read-only statistics token you paste stays in that browser's `localStorage`, not in the database or exports.
+- **Google Analytics 4** is loaded directly by `src/analytics.ts` on the published web build only, with Consent Mode v2 storage defaults set to `denied` until the site's certified consent flow updates them; Google Signals and ad personalisation signals are disabled. There is no Google Tag Manager container. It is never loaded in the desktop app.
+- **The contact form** posts only when you press **Send** to Web3Forms with hCaptcha in the web build; no contact data is stored in the local database.
+- **Static guide pages** load Google AdSense, and the hosting provider may inject privacy-friendly Cloudflare Web Analytics. The app screens themselves do not load ad code.
+
+**Memory and resource collection.** Rust owns native memory, V8's tracing GC owns JavaScript objects, and a software-level collector (`SoftwareGcService`) bounds retained caches and deterministically disposes timers, listeners, media streams and workers. Browser voice audio is capped at 128 clips / 64 MB with a TTL, desktop backups keep the newest 20 copies, and logs rotate. See [docs/software-gc.md](docs/software-gc.md) for the boundaries.
 
 **Where things are kept:**
 
@@ -257,7 +263,7 @@ Beyond that there is no telemetry, no analytics service, no crash-reporting serv
 | Browser | `localStorage` for that origin — clearing site data erases it |
 | Logs (desktop) | `%LOCALAPPDATA%\com.deepwork.app\logs` · `~/Library/Logs/com.deepwork.app` · `~/.local/share/com.deepwork.app/logs`; Settings opens the folder for you |
 
-**Backup and restore:** `Settings → backup` writes a single `deepwork-export-YYYY-MM-DD.json` containing your sessions, tasks, habits, journal and water records. Importing one **overwrites your current data** after a confirmation prompt — it is a restore, not a merge, so export first if you are unsure.
+**Backup and restore:** `Settings → backup` writes a single `deepwork-export-YYYY-MM-DD.json` containing your sessions, tasks, habits, journal, water entries and standing reminders. Importing one **overwrites your current data** after a confirmation prompt — it is a restore, not a merge, so export first if you are unsure.
 
 ---
 
@@ -275,7 +281,9 @@ Beyond that there is no telemetry, no analytics service, no crash-reporting serv
 
 **Standing reminders do not give up.** A reminder is a stored record rather than a timer, so closing the laptop does not cancel it: the first pass after a launch compares its moment with the wall clock and says *"It was due at 09:00. We kept it for you."* It repeats on a ladder — three, five, ten, fifteen, twenty, then every thirty minutes for **Insistent**; longer for **Steady** and **Gentle** — measured from the last real ring. The only exits are **Done**, **Snooze 10 min** and **Stop reminding**.
 
-**Voice typing is a browser-only feature.** In a tab or the installed PWA, the task form, quick-add and journal carry a microphone. A refused permission does not disappear into silence: the app explains that the browser will not ask twice, names the site-settings route back, and leaves the button in place. Browsers without the Web Speech API hide the microphone instead of offering one that cannot work.
+**Voice is local - down to the last audio frame.** The **Voice & language** page (`/voice`) is the home of the offline voice stack: local DSP (noise suppression, echo cancellation, automatic gain control, hysteresis voice-activity detection), a 12-second in-memory ring buffer, an embedded Whisper.cpp engine compiled into the desktop app with the bundled Whisper Small Q5_1 GGML model inside the installer, custom DeepWork and project vocabulary, a nine-language offline dictionary translator with script detection, encrypted XChaCha20 temporary audio cache, transcript history and a command cheat sheet. Press <kbd>Ctrl/Cmd+Shift+V</kbd> from any page for the universal overlay, or use the microphone inside task, quick-add and journal fields. Hands-free phrases such as "new task review the quarterly report by tomorrow high priority #work" create real local tasks or goals, and "comma / period / new paragraph" apply punctuation and formatting. The packaged desktop app never falls back to a cloud recognizer and never downloads a model: it ships with `ggml-small-q5_1.bin` inside the installer and runs whisper.cpp in-process, so dictation works offline out of the box (an optional custom model placed in the local `voice/models` folder overrides the bundled one).
+
+In a browser tab or the installed PWA, the existing field microphones use the browser’s Web Speech API and explain a refused permission instead of failing silently; the pipeline tester, translation workbench, vocabulary, commands and encrypted-cache controls work offline in the browser too. Browsers without the Web Speech API hide the field microphone rather than offering one that cannot work.
 
 ---
 
@@ -288,6 +296,7 @@ Beyond that there is no telemetry, no analytics service, no crash-reporting serv
 | `Ctrl+N` | Add a task for today from any page (the browser takes this key for a new window; the desktop app does not) |
 | `Ctrl+1` … `Ctrl+0` | Jump to Dashboard, Today, Matrix, Calendar, Tasks, Analytics, Time by Task, Habits, Journal, Settings. About has no number — open it from the version badge |
 | `Ctrl+Shift+F` | Toggle focus mode |
+| `Ctrl+Shift+V` | Start or stop offline voice dictation from any page (overlay + hands-free commands) |
 | `Ctrl+Shift+Q` | Open the pause / mute / focus panel |
 | `Space` | Start or pause the timer (Dashboard, when you are not typing in a field) |
 | `S` / `R` | Skip the session / reset the cycle |
@@ -346,7 +355,7 @@ The analysis layer is pure TypeScript in [`insights.util.ts`](src/app/core/utils
 |---|---|---|
 | **Node.js** | `^22.22.3`, `^24.15.0` or `>=26` (see `engines` in `package.json`; `.nvmrc` pins 24.15.0) | `node --version` |
 | **npm** | 11.x (`packageManager` in `package.json`) | `npm --version` |
-| **Rust** | 1.77.2 or newer (Tauri builds only) | `rustc --version` |
+| **Rust** | 1.88.0 or newer (Tauri builds and embedded whisper.cpp) | `rustc --version` |
 | **Git** | any recent version | `git --version` |
 
 Windows also needs **VS Build Tools** with the C++ workload; Linux needs the webkit2gtk/AppIndicator development packages. [SETUP.md](SETUP.md) has the exact commands per platform.
@@ -358,6 +367,7 @@ git clone https://github.com/malikrajat/deepwork.git
 cd deepwork
 npm install
 
+npm run voice:model # fetch/verify the ~181 MB bundled speech model (needed for installer builds)
 npm run start       # browser build on http://localhost:4999
 npm run tauri:dev   # desktop window with hot reload
 ```
@@ -374,11 +384,13 @@ Tauri does **not** cross-compile: build each platform on that platform, or let C
 | macOS (ARM) | `npm run build:mac-arm` | `src-tauri/target/aarch64-apple-darwin/release/bundle/` |
 | Linux (64-bit) | `npm run build:linux` | `src-tauri/target/x86_64-unknown-linux-gnu/release/bundle/` — `.deb`, `.rpm` and `.AppImage` |
 
-There is no 32-bit macOS build (Apple removed 32-bit support in macOS 10.15), and no 32-bit Linux build: DeepWork's tray requires `libappindicator`, which Ubuntu does not publish for i386. CI publishes five installers: Windows x64 and x86, Linux x64, macOS arm64 and x64.
+There is no 32-bit macOS build (Apple removed 32-bit support in macOS 10.15), and no 32-bit Linux build: DeepWork's tray requires `libappindicator`, which Ubuntu does not publish for i386. CI publishes five installers: Windows x64 and x86, Linux x64, macOS arm64 and x64. See [`docs/platform-support.md`](docs/platform-support.md) for the exact requirements, the Ubuntu 24.04/glibc 2.39 baseline of the prebuilt Linux packages (older distributions need a build from source), and what has actually been validated per platform.
 
-The exact file names carry the current version — on a 3.6.0 checkout they read `DeepWork_3.6.0_x64-setup.exe`, `DeepWork_3.6.0_amd64.deb` and `DeepWork_3.6.0_aarch64.dmg` — and artefacts sit under `target/<triple>/release/bundle/`, not directly under `target/release/`.
+The exact file names carry the current version — on a 5.1.0 checkout they read `DeepWork_5.1.0_x64-setup.exe`, `DeepWork_5.1.0_amd64.deb` and `DeepWork_5.1.0_aarch64.dmg` — and artefacts sit under `target/<triple>/release/bundle/`, not directly under `target/release/`.
 
 On Linux, `npm run build:linux` wraps the Tauri command: it checks the Node version and the WebKitGTK/AppIndicator packages before compiling, builds all three formats in one pass, and prints each artefact's path and size. Extra arguments go to Tauri unchanged — `npm run build:linux -- --debug` is the unoptimised build.
+
+Every build fetches and verifies the bundled speech model (`ggml-small-q5_1.bin`, ~181 MB, pinned SHA-256) if it is not already present: the model is not committed to git because GitHub rejects files over 100 MB. `npm run voice:model` runs the same download/check directly and `npm run voice:model:check` verifies without network access. See [SETUP.md](SETUP.md#the-bundled-speech-model).
 
 Two things are true of every build: **the fonts ship inside it**, and **the packaged app has no web inspector** — the `devtools` cargo feature is deliberately absent from [`src-tauri/Cargo.toml`](src-tauri/Cargo.toml). Debug builds get one either way.
 
@@ -390,14 +402,19 @@ Two things are true of every build: **the fonts ship inside it**, and **the pack
 
 ```bash
 npm run lint             # ESLint
+npm run typecheck        # strict tsc for the app and every unit/E2E spec
 npm run css:audit        # fails on dead or test-only CSS
 npm run format:check     # Prettier, check only (npm run format writes)
 npm test                 # Vitest unit suite
 npm run test:coverage    # + coverage; fails if the gate is not met
 npm run coverage:summary # today's percentages and the distance to the 90% goal
-npm run e2e              # Playwright, starts its own dev server on 4202
+npm run voice:model      # fetch/verify the pinned bundled speech model
+npm run voice:model:check # verify the model without network access
+npm run check:actions    # fail if a workflow uses a mutable action tag instead of a commit SHA
+npm run sbom             # write a CycloneDX SBOM for npm + Cargo lockfiles to sbom.cdx.json
+npm run e2e              # Playwright, starts its own dev server on 4202 (includes per-route axe accessibility baseline)
 npm run build            # Angular production build
-npm run verify           # lint + CSS audit + tests + build in one go
+npm run verify           # format + lint + typecheck + CSS audit + versions + action pins + coverage + build + headers/SEO/links
 ```
 
 **The coverage gate** is two rules, both in [`vitest.config.ts`](vitest.config.ts), and either one fails the run:
@@ -407,20 +424,20 @@ npm run verify           # lint + CSS audit + tests + build in one go
 
 Coverage is measured over **every** file in `src/app`, whether or not a test imports it. What is left below 90% is the pages and the browser shell, which the Playwright suite is meant to cover instead.
 
-**CI** (`.github/workflows/`) runs for `main` only, plus any `v*` tag:
+**CI** (`.github/workflows/`) runs for pushes to `main`, pull requests targeting `main`, `v*` tags and manual dispatch:
 
 | Job | Runs |
 |---|---|
-| **Lint** | `npm run lint`, `npm run css:audit` and `npm run version:check` |
-| **Format** | `prettier --check` over the files the change touches |
+| **Lint** | `npm run lint`, `npm run typecheck`, `npm audit --audit-level=high`, `npm run css:audit`, `npm run version:check`, `npm run check:links`, `npm run check:actions` |
+| **Format** | `npm run format:check` over the whole repository |
 | **Unit tests** | `npm run test:coverage` and `npm run coverage:summary` |
-| **Build** | `npm run build` |
+| **Build** | `npm run build`, `npm run check:headers`, `npm run check:seo` |
 | **E2E** | `npm run e2e` against a dev server it starts itself |
-| **Installers** | `npm run tauri:build` per OS, independently, on every push to `main` and every `v*` tag |
-| **Desktop format** | `cargo fmt --check` |
-| **Release** | on a `v*` tag, publishes the installers the other jobs uploaded |
+| **Desktop checks** | `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --lib`, `cargo audit` |
+| **Installers** | fetches/verifies the pinned speech model, then `npm run tauri:build` per OS, independently, on pushes to `main` and `v*` tags |
+| **Release** | on a `v*` tag, waits for every check job and the installer matrix, then publishes the installers, `SHA256SUMS.txt` and a CycloneDX SBOM (`sbom.cdx.json`) |
 
-The jobs run independently: a red browser suite says the browser suite is red, and does not cancel the unit tests, the compile or the installers.
+The check jobs run independently of the installer matrix, so a red check is reported on its own job; a tagged **Release** is only published after all checks and installers pass.
 
 `deploy.yml` builds the web app with `npm run build:github` and publishes `dist/deepwork/browser` to GitHub Pages on every push to `main`. It writes the shell out a second time as `404.html`, because Pages has no rewrite rules and a refresh on `/tasks` would otherwise get GitHub's own 404. [`docs/deployment.md`](docs/deployment.md) has the settings this depends on.
 
@@ -438,7 +455,7 @@ src-tauri/           Rust side: tray, autostart, window/db/logging, downloads,
                      update fetch, opener
 public/              PWA manifest, service worker, favicons, font licences
 tests/unit/          Vitest specs      tests/e2e/   Playwright specs
-specs/               Feature specifications (Spec Kit), 001 → 017
+specs/               Feature specifications (Spec Kit), 001 ? 024
 docs/                Developer documentation — start at docs/INDEX.md
 scripts/             version bump + coverage summary
 ```
@@ -509,11 +526,12 @@ Identical log lines within two seconds are folded with a `(×N)` count, so one r
 
 **Security posture, stated rather than implied.** DeepWork's defence is that it has almost no attack surface: local assets, a local database, no backend and no remote content. What that means concretely, including the parts that are not reassuring:
 
-- **No Content Security Policy is set** (`"csp": null` in `tauri.conf.json`). The app cannot reach remote content by design, but a CSP would be the belt to that braces, and it is not there.
-- **Downloaded installers are not signature-verified** before being started — because they are unsigned, so there is nothing to verify. The download is restricted to `https` links to this project's own GitHub releases and to a file the app wrote itself.
+- **Desktop Content Security Policy is strict** (`src-tauri/tauri.conf.json`): local assets only, with the local IPC bridge and the GitHub release API as the only connection exceptions; no third-party script origins are allowed. The contact form, hCaptcha and Web3Forms load only in the browser build — on desktop the Contact page links out to the website form instead — and the web build's `public/_headers` adds its own security headers with a strict app CSP on `/*` and an AdSense-only CSP on `/guides/*`. DevTools are off in release builds.
+- **Downloads are verified before they can run**: the updater requires both the release's reported byte size and a well-formed SHA-256 digest and refuses to auto-install when either is missing; only `https` URLs under this repository's release path are accepted. The installers are still **unsigned** (no Authenticode or Developer ID certificate), so Windows SmartScreen and macOS Gatekeeper warnings remain until signing secrets are supplied — see [docs/code-signing.md](docs/code-signing.md).
 - **Only `http`, `https` and `mailto` links are opened**, with control characters refused, and they open in your real browser rather than inside the webview.
 - **Release builds have no web inspector**, and a second instance is refused so two copies cannot fight over the database.
 - **Every port and permission the desktop shell needs** is declared in `src-tauri/capabilities/`, rather than the frontend being given blanket access.
+- **CI supply chain and release inventory**: every GitHub Actions reference is pinned to a full commit SHA (`npm run check:actions` enforces it), and tagged releases attach a CycloneDX SBOM (`sbom.cdx.json`) covering production npm packages, all Cargo crates in the build closure and the bundled speech model's pinned checksum.
 
 Found a security problem? Open an issue at [github.com/malikrajat/deepwork/issues](https://github.com/malikrajat/deepwork/issues) with as much detail as you can share, or use the contact details on the About page if the report should not be public.
 
@@ -670,111 +688,163 @@ Special thanks to:
 
 ---
 
+
+## Sponsor
+
+DeepWork is free, open-source and MIT-licensed. If it helps you or your company, please consider sponsoring its development (and the Mac build machine fund): **[Sponsor @malikrajat on GitHub](https://github.com/sponsors/malikrajat)**.
+
+<p align="center">
+  <a href="https://github.com/sponsors/malikrajat">
+    <img src="https://img.shields.io/badge/Sponsor%20DeepWork-%E2%9D%A4-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor DeepWork on GitHub" />
+  </a>
+</p>
+
+## License
+
+MIT ? see [LICENSE](LICENSE). The MIT License covers DeepWork's own source code, documentation, interface copy and assets. Third-party product names and trademarks remain the property of their owners and are used only for identification and interoperability. Open-source dependencies and bundled assets remain under their own licenses ? see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Other Libraries
-
-### Monitoring & Diagnostics
-
-| Library | Description | Link |
-| --- | --- | --- |
-| **@codewithrajat/rm-logvault** | Offline-first browser error tracking, logging and one-file diagnostics export. Redacts PII before writing, stores in IndexedDB, uploads only to your own endpoint. **Zero dependencies, tree-shakeable, framework-agnostic** — React, Vue, Angular, axios and TanStack Query adapters included. | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-logvault.svg)](https://www.npmjs.com/package/@codewithrajat/rm-logvault) |
-| **@codewithrajat/tracepulse** | Zero-dependency API request monitoring, timing and performance observability. Instruments `fetch()` and XHR automatically, measures queue, time-to-response, response-body and UI-render phases, classifies warning/critical thresholds and prints colour-coded console reports or self-contained HTML/JSON exports — no backend, agent or account. **Zero dependencies, tree-shakeable, framework-agnostic** — React, Angular, Vue, Svelte, Node and edge-runtime recipes included. | [![npm](https://img.shields.io/badge/npm-1.0.0-blue?logo=npm)](https://www.npmjs.com/package/@codewithrajat/tracepulse) |
-
----
 
 ### UI Components
 
-| Library | Description | npm Link |
-| --- | --- | --- |
-| **rm-range-slider** | Lightweight two-thumb range slider with tooltips and colour customisation | [![npm](https://img.shields.io/npm/v/rm-range-slider.svg)](https://www.npmjs.com/package/rm-range-slider) |
-| **rm-ng-range-slider** | Angular-specific version of the dual range slider | [![npm](https://img.shields.io/npm/v/rm-ng-range-slider.svg)](https://www.npmjs.com/package/rm-ng-range-slider) |
-| **rm-carousel** | Simple, responsive carousel component | [![npm](https://img.shields.io/npm/v/rm-carousel.svg)](https://www.npmjs.com/package/rm-carousel) |
-| **rm-image-slider** | Minimal image slider with smooth transitions | [![npm](https://img.shields.io/npm/v/rm-image-slider.svg)](https://www.npmjs.com/package/rm-image-slider) |
-| **rm-ng-star-rating** | Configurable Angular star rating component with readonly mode | [![npm](https://img.shields.io/npm/v/rm-ng-star-rating.svg)](https://www.npmjs.com/package/rm-ng-star-rating) |
-| **@codewithrajat/rm-ng-typeahead** | Angular autocomplete/typeahead component with search suggestions and keyboard navigation | [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/rm-ng-typeahead) |
-| **@codewithrajat/rm-ng-editor** | Rich text editor component for Angular applications with customisable toolbar support | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-ng-editor.svg)](https://www.npmjs.com/package/@codewithrajat/rm-ng-editor) |
+| Library                            | Description                                                                                     | npm Link                                                                                                                          |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **@codewithrajat/rm-ng-drop**      | Angular 22 file drop, file preview and searchable dropdown with signals and zone-less rendering | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-ng-drop.svg)](https://www.npmjs.com/package/@codewithrajat/rm-ng-drop)     |
+| **rm-range-slider**                | Lightweight two-thumb range slider with tooltips and color customization                        | [![npm](https://img.shields.io/npm/v/rm-range-slider.svg)](https://www.npmjs.com/package/rm-range-slider)                         |
+| **rm-ng-range-slider**             | Angular-specific version of the dual range slider                                               | [![npm](https://img.shields.io/npm/v/rm-ng-range-slider.svg)](https://www.npmjs.com/package/rm-ng-range-slider)                   |
+| **rm-carousel**                    | Simple, responsive carousel component                                                           | [![npm](https://img.shields.io/npm/v/rm-carousel.svg)](https://www.npmjs.com/package/rm-carousel)                                 |
+| **rm-image-slider**                | Minimal image slider with smooth transitions                                                    | [![npm](https://img.shields.io/npm/v/rm-image-slider.svg)](https://www.npmjs.com/package/rm-image-slider)                         |
+| **rm-ng-star-rating**              | Configurable Angular star rating component with readonly mode                                   | [![npm](https://img.shields.io/npm/v/rm-ng-star-rating.svg)](https://www.npmjs.com/package/rm-ng-star-rating)                     |
+| **@codewithrajat/rm-ng-typeahead** | Angular autocomplete/typeahead component with search suggestions and keyboard navigation        | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-ng-typeahead.svg)](https://www.npmjs.com/package/@codewithrajat/rm-ng-typeahead) |
+| **@codewithrajat/rm-ng-editor**    | Rich text editor component for Angular applications with customizable toolbar support           | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-ng-editor.svg)](https://www.npmjs.com/package/@codewithrajat/rm-ng-editor) |
+| **@codewithrajat/universal-document-viewer**    | Rich text editor component for Angular applications with customizable toolbar support           | [![npm](https://img.shields.io/npm/v/@codewithrajat/universal-document-viewer.svg)](https://www.npmjs.com/package/@codewithrajat/universal-document-viewer) |
+| **@codewithrajat/universal-player** | Framework-agnostic universal media player for video, audio, images and embeds. One headless TypeScript core, one `<universal-player>` web component and adapters for React, Vue, Angular, Svelte 4 and Svelte 5. Automatic engine selection across native, HLS, DASH, YouTube, Vimeo, generic embed and chunked playback. **Zero runtime dependencies, tree-shakeable, ESM-only** — built-in captions, quality, chapters, playlists, surveys, theming, i18n, keyboard shortcuts and WCAG 2.2 AA-oriented markup. |  [![npm](https://img.shields.io/badge/npm-1.0.0-blue?logo=npm)](https://www.npmjs.com/package/@codewithrajat/universal-player) |
+
+---
+
+### Monitoring & Diagnostics
+
+| Library                        | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Link                                                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| **@codewithrajat/rm-logvault** | Offline-first browser error tracking, logging and one-file diagnostics export. Redacts PII before writing, stores in IndexedDB, uploads only to your own endpoint. **Zero dependencies, tree-shakeable, framework-agnostic** — React, Vue, Angular, axios and TanStack Query adapters included.| [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-logvault.svg)](https://www.npmjs.com/package/@codewithrajat/rm-logvault) |
+| **@codewithrajat/tracepulse**  | Zero-dependency API request monitoring, timing and performance observability. Instruments `fetch()` and XHR automatically, measures queue, time-to-response, response-body and UI-render phases, classifies warning/critical thresholds and prints colour-coded console reports or self-contained HTML/JSON exports — no backend, agent or account. **Zero dependencies, tree-shakeable, framework-agnostic** — React, Angular, Vue, Svelte, Node and edge-runtime recipes included. | [![npm](https://img.shields.io/badge/npm-1.0.0-blue?logo=npm)](https://www.npmjs.com/package/@codewithrajat/tracepulse)         |
+| **@codewithrajat/runtime-debug-panel** | Framework-independent runtime diagnostics overlay for browser JavaScript. A Lit/Web Components floating panel in Shadow DOM with an Overview tab (this tab's JavaScript heap, event-loop-derived CPU estimate, origin storage, fourteen-day local trends) and a TracePulse tab listing live request timings from the optional `@codewithrajat/tracepulse` peer. Powered by a headless runtime core: lifecycle controller, strictly serial sampling engine, collector registry, bounded frozen snapshot store and capability detection. **Explicit ESM subpath exports, tree-shakeable, no backend, agent or account.** | [![npm](https://img.shields.io/npm/v/@codewithrajat/runtime-debug-panel.svg)](https://www.npmjs.com/package/@codewithrajat/runtime-debug-panel) |
 
 ---
 
 ### PDF & Export Libraries
 
-| Library | Description | npm Link |
-| --- | --- | --- |
-| **rm-ng-export-to-csv** | Export JSON data to CSV with zero dependencies | [![npm](https://img.shields.io/npm/v/rm-ng-export-to-csv.svg)](https://www.npmjs.com/package/rm-ng-export-to-csv) |
-| **@codewithrajat/rm-ng-pdf-export** | Image-based PDF export tool for Angular applications | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-ng-pdf-export.svg)](https://www.npmjs.com/package/@codewithrajat/rm-ng-pdf-export) |
-| **@codewithrajat/rm-ng-structure-pdf** | Generate structured PDFs for reports, invoices or documents | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-ng-structure-pdf.svg)](https://www.npmjs.com/package/@codewithrajat/rm-ng-structure-pdf) |
-| **@codewithrajat/rm-ng-pdf-viewer** | Angular PDF viewer component with zoom, navigation and document rendering support | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-ng-pdf-viewer.svg)](https://www.npmjs.com/package/@codewithrajat/rm-ng-pdf-viewer) |
+| Library                                | Description                                                                        | npm Link                                                                                                                                        |
+| -------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **rm-ng-export-to-csv**                | Export JSON data to CSV with zero dependencies                                     | [![npm](https://img.shields.io/npm/v/rm-ng-export-to-csv.svg)](https://www.npmjs.com/package/rm-ng-export-to-csv)                               |
+| **@codewithrajat/rm-ng-pdf-export**    | Image-based PDF export tool for Angular applications                               | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-ng-pdf-export.svg)](https://www.npmjs.com/package/@codewithrajat/rm-ng-pdf-export)       |
+| **@codewithrajat/rm-ng-structure-pdf** | Generate structured PDFs for reports, invoices, or documents                       | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-ng-structure-pdf.svg)](https://www.npmjs.com/package/@codewithrajat/rm-ng-structure-pdf) |
+| **@codewithrajat/rm-ng-pdf-viewer**    | Angular PDF viewer component with zoom, navigation, and document rendering support | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-ng-pdf-viewer.svg)](https://www.npmjs.com/package/@codewithrajat/rm-ng-pdf-viewer)       |
 
 ---
 
 ### Chrome Extension
 
-| Library | Description | Link |
-| --- | --- | --- |
-| **quickocr** | Chrome extension that extracts text from images using OCR technology | [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/quickocr/releases) |
-| **readLoude** | Chrome extension that reads web pages aloud, e.g. articles | [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/readLoude/releases) |
-| **ai-assistant-reply** | AI Chrome extension to auto-generate replies on LinkedIn posts | [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/ai-assistant-reply/releases) |
+| Library                | Description                                                          | Link                                                                                                                                    |
+| ---------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **quickocr**           | Chrome extension that extracts text from images using OCR technology | [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/quickocr/releases)           |
+| **readLoude**          | Chrome extension that reads web pages aloud, e.g. articles           | [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/readLoude/releases)          |
+| **ai-assistant-reply** | AI Chrome extension to auto-generate replies on LinkedIn posts       | [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/ai-assistant-reply/releases) |
 
 ---
 
 ### VS Code Extension
 
+| Library                   | Description                                                                                         | Link                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **dead-css-cleaner**      | VS Code extension for identifying and cleaning unused CSS styles                                    | [![Install](https://img.shields.io/badge/Install-VS_Code-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=RajatMalik.dead-css-cleaner) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/dead-css-cleaner/releases)           |
+| **file-coverage-insight** | VS Code extension for automatically generated component file coverage on open                       | [![Install](https://img.shields.io/badge/Install-VS_Code-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=RajatMalik.file-coverage-insight) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/file-coverage-insight/releases) |
+| **npmDepScript**          | Run npm scripts and review outdated, deprecated and vulnerable dependencies without leaving VS Code | [![Install](https://img.shields.io/badge/Install-VS_Code-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=RajatMalik.npm-dep-script) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/npmDepScript)                          |
+| **CommitWriter** | Generate AI commit messages from your staged Git diff in VS Code — OpenAI, Claude, Gemini, DeepSeek, OpenRouter, Ollama, LM Studio, llama.cpp, vLLM or OpenCode. Keys stay in the OS keychain. Never commits. | [![Install](https://img.shields.io/badge/Install-VS_Code-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=RajatMalik.commitwriter) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/CommitWriter) |
+
+---
+
+### JetBrains Plugin
+
 | Library | Description | Link |
 | --- | --- | --- |
-| **dead-css-cleaner** | VS Code extension for identifying and cleaning unused CSS styles | [![Install](https://img.shields.io/badge/Install-VS_Code-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=RajatMalik.dead-css-cleaner) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/dead-css-cleaner/releases) |
-| **file-coverage-insight** | VS Code extension for automatically generated component file coverage on open | [![Install](https://img.shields.io/badge/Install-VS_Code-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=RajatMalik.file-coverage-insight) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/file-coverage-insight/releases) |
-| **npmDepScript** | Run npm scripts and review outdated, deprecated and vulnerable dependencies without leaving VS Code | [![Install](https://img.shields.io/badge/Install-VS_Code-007ACC?logo=visualstudiocode&logoColor=white)](https://marketplace.visualstudio.com/items?itemName=RajatMalik.npm-dep-script) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/npmDepScript) |
+| **Commit Generator** | AI commit messages from the files you check in the Commit panel. Works in all JetBrains IDEs with OpenAI, Claude, Gemini, DeepSeek, Ollama and more. Keys stay in the OS keychain. Never commits. | [![Install](https://img.shields.io/badge/Install-JetBrains-000000?logo=jetbrains&logoColor=white)](https://plugins.jetbrains.com/plugin/36380-commit-generator) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/commit-generator) |
 
 ---
 
 ### Desktop Applications - All Platforms
 
-| Library | Description | Link |
-| --- | --- | --- |
-| **deepwork** | Cross-platform focus timer, task manager and day planner for Windows, macOS, Linux and the browser — with its database and its analysis staying on your machine | [![Website](https://img.shields.io/badge/Website-deepwork.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://deepwork.rajatmalik.dev/) [![Web App](https://img.shields.io/badge/Web_App-app.deepwork.rajatmalik.dev-success?logo=googlechrome&logoColor=white)](https://app.deepwork.rajatmalik.dev/) [![Downloads](https://img.shields.io/badge/GitHub-Releases-blue?logo=github)](https://github.com/malikrajat/deepwork/releases) |
-| **JsSandbox** | Cross-platform JavaScript playground and code execution environment | [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/JsSandbox/releases) |
-
+| Library       | Description                                                                       | Link                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **deepwork**  | Cross-platform productivity application for focus sessions and deep work tracking | [![Website](https://img.shields.io/badge/Website-deepwork.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://deepwork.rajatmalik.dev/) [![Web App](https://img.shields.io/badge/Web_App-app.deepwork.rajatmalik.dev-success?logo=googlechrome&logoColor=white)](https://app.deepwork.rajatmalik.dev/) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/deepwork/releases) |
+| **JsSandbox** | Free, open-source desktop JavaScript playground that runs your code as you type. Node.js, sandboxed browser and hybrid runtimes, TypeScript/JSX, in-app npm and optional bring-your-own-key AI. No account, no telemetry. | [![Website](https://img.shields.io/badge/Website-jsandbox.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://jsandbox.rajatmalik.dev/) [![Download](https://img.shields.io/badge/Download-Windows-success?logo=windows&logoColor=white)](https://jsandbox.rajatmalik.dev/download.html) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/JsSandbox) |
+| **Snapleaf** | Local-first screenshot studio for Windows 10/11. Press PrtSc, capture a rectangle, circle or freehand lasso, annotate inline or in a full studio editor, then copy, save or share via a local QR link. No account, no telemetry, MIT licensed. | [![Website](https://img.shields.io/badge/Website-snapleaf.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://snapleaf.rajatmalik.dev/) [![Download](https://img.shields.io/badge/Download-Windows_x64-success?logo=windows&logoColor=white)](https://github.com/malikrajat/snapleaf/releases/latest) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/snapleaf) |
+| **AtlasGit** | Free, open-source, local-first visual Git workbench built with Rust, Tauri 2 and React 19. Multi-lane history map, three-pane Conflict Studio, interactive rebase, Gitflow and optional bring-your-own-key AI. No account needed. Windows and Linux, MIT licensed. | [![Website](https://img.shields.io/badge/Website-atlesgit.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://atlesgit.rajatmalik.dev/) [![Download](https://img.shields.io/badge/Download-Windows_%7C_Linux-success?logo=github&logoColor=white)](https://github.com/malikrajat/atlasgit/releases/latest) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/atlasgit) |
+| **Kestrel** | Swift, lightweight file manager for Windows 11 and Linux, pairing File Explorer’s file-management power with Finder-style browsing. Seven views, tabs, Quick Look, tags, Smart Folders and fast indexed search. | [![Website](https://img.shields.io/badge/Website-kestrel.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://kestrel.rajatmalik.dev/) [![Download](https://img.shields.io/badge/Download-Windows_%7C_Linux-success?logo=github&logoColor=white)](https://github.com/malikrajat/kestrel/releases/latest) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/kestrel) |
+| **HabitPilot** | Local-first health and habit tracking with consent-gated AI — Tauri v2 desktop app + React/PWA, on-device webcam chew counting, deterministic analytics, and a Fastify AI gateway | [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/HabitPilot-main/releases) |
 ---
 
 ### Device Detection
 
-| Library | Description | npm Link |
-| --- | --- | --- |
-| **rm-ng-device-detection** | Detect device type, OS and browser in Angular | [![npm](https://img.shields.io/npm/v/rm-ng-device-detection.svg)](https://www.npmjs.com/package/rm-ng-device-detection) |
+| Library                    | Description                                    | npm Link                                                                                                                |
+| -------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **rm-ng-device-detection** | Detect device type, OS, and browser in Angular | [![npm](https://img.shields.io/npm/v/rm-ng-device-detection.svg)](https://www.npmjs.com/package/rm-ng-device-detection) |
 
 ---
 
 ### Notifications
 
-| Library | Description | npm Link |
-| --- | --- | --- |
-| **rm-pushnotify** | Lightweight push-style toast notification utility | [![npm](https://img.shields.io/npm/v/rm-pushnotify.svg)](https://www.npmjs.com/package/rm-pushnotify) |
-| **@codewithrajat/rm-toast-notification** | Cross-platform toast and desktop notification library for web, Angular and desktop applications | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-toast-notification.svg)](https://www.npmjs.com/package/@codewithrajat/rm-toast-notification) |
+| Library                                  | Description                                                                                      | npm Link                                                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **rm-pushnotify**                        | Lightweight push-style toast notification utility                                                | [![npm](https://img.shields.io/npm/v/rm-pushnotify.svg)](https://www.npmjs.com/package/rm-pushnotify)                                               |
+| **@codewithrajat/rm-toast-notification** | Cross-platform toast and desktop notification library for web, Angular, and desktop applications | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-toast-notification.svg)](https://www.npmjs.com/package/@codewithrajat/rm-toast-notification) |
 
 ---
 
 ### Layout & Dynamic Rendering
 
-| Library | Description | Link |
-| --- | --- | --- |
-| **rm-ng-dynamic-layout** | Dynamic layout rendering engine for Angular applications using JSON-driven UI configuration | [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/rm-ng-dynamic-layout) |
+| Library                  | Description                                                                                 | Link                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **@codewithrajat/rm-ng-dynamic-layout** | Dynamic layout rendering engine for Angular applications using JSON-driven UI configuration | [![npm](https://img.shields.io/npm/v/@codewithrajat/rm-ng-dynamic-layout.svg)](https://www.npmjs.com/package/@codewithrajat/rm-ng-dynamic-layout) |
 
 ---
 
 ### Developer Tools & Extensions
 
-| Library | Description | npm Link |
-| --- | --- | --- |
-| **rm-colorful-console-logger** | Structured and colourised console logging utility for developers | [![npm](https://img.shields.io/npm/v/rm-colorful-console-logger.svg)](https://www.npmjs.com/package/rm-colorful-console-logger) |
+| Library                        | Description                                                     | npm Link                                                                                                                        |
+| ------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **rm-colorful-console-logger** | Structured and colorized console logging utility for developers | [![npm](https://img.shields.io/npm/v/rm-colorful-console-logger.svg)](https://www.npmjs.com/package/rm-colorful-console-logger) |
 
 ---
 
 ### Meta & Personal Branding
 
-| Library | Description | npm Link |
-| --- | --- | --- |
+| Library         | Description                                                      | npm Link                                                                                          |
+| --------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | **about-rajat** | Developer portfolio package for branding and quick personal info | [![npm](https://img.shields.io/npm/v/about-rajat.svg)](https://www.npmjs.com/package/about-rajat) |
 
+
 ---
+
+### Websites & Live Products
+
+| Website | Description | Link |
+| --- | --- | --- |
+| **rajatmalik.dev** | Personal portfolio and engineering site: role fit, skills, 15+ years of experience, 30+ open-source libraries and tools, talks, selected product work and 150+ technical articles. Hand-written HTML and CSS with **no framework and no build step**, published from GitHub Pages with structured data and plain-text profiles for search engines and AI assistants. | [![Website](https://img.shields.io/badge/Website-rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://rajatmalik.dev/) |
+| **dailymilk.rajatmalik.dev** | **DailyMilk** — free, installable dairy operations PWA for milk delivery businesses. Tracks milkmen, daily milk entries, milk rates and price lists, purchases and customer payments, then turns them into CSV and PDF reports, with full JSON database export/import and offline support. Built with an **Angular signals** dashboard and Firebase auth/storage; installable on Android, iOS, Windows, macOS and Linux. | [![Website](https://img.shields.io/badge/Website-dailymilk.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://dailymilk.rajatmalik.dev/) |
+| **rent.rajatmalik.dev** | **Rents Collections** — a calm, secure workspace for landlords and property managers to keep tenancies, rent schedules and payment reminders in one place instead of scattered across spreadsheets and notes. Responsive React interface with a dark, focused UI. | [![Website](https://img.shields.io/badge/Website-rent.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://rent.rajatmalik.dev/) |
+| **metapurge.rajatmalik.dev** | **Remove image metadata** — a calm, private workspace where you drop a photo, see every field it carries (GPS coordinates, camera serial, timestamps, software tags, XMP/IPTC blocks, embedded thumbnails) and strip the ones you choose. Everything runs in the browser: no upload, no account, no server, and JPEG, PNG, WebP, GIF, TIFF, SVG and ICO are rewritten without recompressing a single pixel. Dark, responsive, keyboard-friendly UI with per-field control and a verified result. | [![Website](https://img.shields.io/badge/Website-metapurge.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://metapurge.rajatmalik.dev/) |
+| **deepwork.rajatmalik.dev** | **Product site for DeepWork** — the page that explains a free, local-first focus timer, task board and habit tracker, and hands you the download. Angular 22, prerendered at build time into one static `index.html`, so every word reads with JavaScript off and for crawlers that never run it; no router, no lazy loading, no animation library, no component styles. Six written guides plus a hub page and six legal, policy and contact pages ship as plain static files, every screenshot is a production build of the real app, the visitor count is a first-party beacon, and a 500-assertion audit drives the built page at ten widths. | [![Website](https://img.shields.io/badge/Website-deepwork.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://deepwork.rajatmalik.dev/) |
+| **DeepWork** | **Free, open-source, 100% local focus timer, task board and habit tracker** — a Tauri 2 desktop app for Windows, macOS and Linux plus an installable Angular 22 PWA, with SQLite on disk through `tauri-plugin-sql` (localStorage in the browser), eighteen screens covering the Pomodoro timer, Eisenhower matrix, Jira-style task board, day planner, habits, journal, standing reminders and Time by Task, and analysis that is deterministic arithmetic and rules rather than AI; no account, no backend, no telemetry in the desktop build, MIT licensed. Ships five CI-built installers, 2,321 Vitest cases across 159 spec files, 169 Playwright flows in 26 files (including an axe-core WCAG A/AA accessibility baseline across all 18 routes in light and dark themes), a 90% coverage gate on the logic layer and 24 written feature specs. | [![Web App](https://img.shields.io/badge/Web%20App-app.deepwork.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://app.deepwork.rajatmalik.dev/) |
+| **canvas.rajatmalik.dev** | **Canvas Studio** — "Your words, art-directed." | [![Website](https://img.shields.io/badge/Website-canvas.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://canvas.rajatmalik.dev/) |
+| **checkrolefit.rajatmalik.dev** | **Role Fit Analyzer** — privacy-first, frontend-only web app that scores a resume against one job posting (0–100, with matched, partial and missing requirements) and builds a truthful, job-specific LaTeX PDF in the browser. No account, no upload server. | [![Website](https://img.shields.io/badge/Website-checkrolefit.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://checkrolefit.rajatmalik.dev/) |
+| **jsandbox.rajatmalik.dev** | **JsSandbox** — free, open-source desktop JavaScript playground that runs your code as you type, with a download page for the Windows installer. | [![Website](https://img.shields.io/badge/Website-jsandbox.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://jsandbox.rajatmalik.dev/) |
+| **snapleaf.rajatmalik.dev** | **Snapleaf** — free, local-first screenshot studio for Windows 10/11 with inline and studio annotation, auto-numbered steps, pixelate redaction and QR sharing. No account, no telemetry, MIT licensed. | [![Website](https://img.shields.io/badge/Website-snapleaf.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://snapleaf.rajatmalik.dev/) |
+| **atlesgit.rajatmalik.dev** | **AtlasGit** — official site with downloads and documentation for the local-first visual Git workbench, with an interactive Conflict Studio demo and real app screenshots. Static HTML, CSS and vanilla JavaScript. | [![Website](https://img.shields.io/badge/Website-atlesgit.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://atlesgit.rajatmalik.dev/) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/atlesgit-web) |
+| **kestrel.rajatmalik.dev** | **Kestrel** — product site for the private, offline file manager for Windows 11 and Linux, showing its seven views, Finder-style flow, power tools and performance figures. | [![Website](https://img.shields.io/badge/Website-kestrel.rajatmalik.dev-blue?logo=googlechrome&logoColor=white)](https://kestrel.rajatmalik.dev/) [![GitHub](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/malikrajat/kestrel-web) |
+
+---
+
 
 ### All Packages
 
@@ -790,14 +860,13 @@ Browse all my packages:
 
 **Rajat Malik**
 
-Senior Lead Software Engineer at Siemens and Frontend Architect with 15+ years building large-scale web, desktop and enterprise platforms — Angular, React, TypeScript, Tauri and the performance work that holds them together.
-Author of 30+ open-source libraries and tools and 150+ technical articles, driving innovation through developer-friendly tools, performance optimisation and AI-assisted delivery.
+Full-Stack Developer and Frontend Architect at Siemens with 14+ years building scalable enterprise platforms, specializing in micro-frontends, AI-native development, React, and Angular.
+Author of 10+ open-source libraries and 100+ technical articles, driving innovation through developer-friendly tools, performance optimization, and AI-assisted workflows.
 
 ### GET IN TOUCH
 
 - Portfolio:  [rajatmalik.dev](https://rajatmalik.dev)
-- Email:      [contact@rajatmalik.dev](mailto:contact@rajatmalik.dev)
-- Support:    [support@rajatmalik.dev](mailto:support@rajatmalik.dev)
+- Email:      [support@rajatmalik.dev](mailto:support@rajatmalik.dev)
 - LinkedIn:   [errajatmalik](https://linkedin.com/in/errajatmalik)
 - GitHub:     [@malikrajat](https://github.com/malikrajat)
 - npm:        [rajatmalik](https://www.npmjs.com/~rajatmalik)
@@ -806,27 +875,16 @@ Author of 30+ open-source libraries and tools and 150+ technical articles, drivi
 
 - Threads:    [rajatmalik](https://www.threads.net/@er.rajatmalik)
 - Twitter/X:  [rajatmalik](https://x.com/er_rajatmalik)
-- BlueSky:    [rajatmalik](https://bsky.app/profile/devrajat.bsky.social)
+- BlueSky:    [rajatmalik](http://devrajat.bsky.social)
 
 ### CONTENT & WRITING
 
-- Medium:     [rajatmalik](https://medium.com/@codewithrajat)
-- Dev.to:     [rajatmalik](https://dev.to/codewithrajat)
+- Medium:    [rajatmalik](https://medium.com/@codewithrajat)
+- Dev.to:    [rajatmalik](https://dev.to/codewithrajat)
 - Substack:   [rajatmalik](https://codewithrajat.substack.com)
 - Hashnode:   [rajatmalik](https://hashnode.com/@codeswithrajat)
 
 ---
-
-<p align="center">
-  Made with care and love by <a href="https://rajatmalik.dev">Rajat Malik</a> for everyone trying to do deeper work.
-</p>
-
-<p align="center">
-  <a href="https://github.com/malikrajat/deepwork/stargazers">Star on GitHub</a> •
-  <a href="https://app.deepwork.rajatmalik.dev/">Open the web app</a> •
-  <a href="https://github.com/malikrajat/deepwork/issues">Report Issue</a> •
-  <a href="https://github.com/malikrajat/deepwork/releases">Download</a>
-</p>
 
 <p align="center">
   Made with dedication by <a href="https://rajatmalik.dev">Rajat Malik</a>

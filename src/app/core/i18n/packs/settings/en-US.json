@@ -1,0 +1,182 @@
+{
+  "pages": {
+    "settings": {
+      "eyebrow": "Tune it",
+      "title": "Settings",
+      "subtitle": "Timer, reminders, wellbeing and everything stored on this device",
+      "searchPlaceholder": "Search settings…",
+      "searchAria": "Search settings",
+      "clearSearchAria": "Clear settings search",
+      "jumpAria": "Filter settings by group",
+      "noResultsTitle": "No setting matches “{query}”.",
+      "noResultsHint": "Try a shorter word — “timer”, “water”, “sound” or “data”.",
+      "clearSearch": "Clear search",
+      "groups": {
+        "all": "All",
+        "timer": "Timer",
+        "tasks": "Tasks",
+        "notifications": "Notifications",
+        "water": "Water Reminder",
+        "movement": "Stand & Walk",
+        "appearance": "Appearance",
+        "quiet": "Focus & Quiet",
+        "reminders": "Reminders",
+        "data": "Data",
+        "shortcuts": "Keyboard Shortcuts",
+        "appBehaviour": "App Behaviour"
+      },
+      "timer": {
+        "focusDuration": "Focus Duration",
+        "shortBreak": "Short Break",
+        "longBreak": "Long Break",
+        "sessionsUntilLongBreak": "Sessions Until Long Break",
+        "minutesValue": "{minutes} min"
+      },
+      "tasks": {
+        "carryForward": "Carry forward unfinished tasks",
+        "carryForwardNote": "On, To Do and In Progress tasks from earlier days keep appearing on today's list until you finish them. Off, today shows only today's tasks. Either way every task stays on its own day with its status unchanged, so history is never rewritten"
+      },
+      "notifications": {
+        "sound": "Sound",
+        "soundOptions": {
+          "bell": "Bell",
+          "chime": "Chime",
+          "ding": "Ding",
+          "none": "None"
+        },
+        "preview": "Preview",
+        "repeatEvery": "Repeat Reminder Every",
+        "secondsValue": "{seconds} sec",
+        "alertShake": "Alert shake",
+        "alertShakeNote": "How long the mini widget shakes on every repeat of a finished session — long enough to outlast the tone"
+      },
+      "water": {
+        "remindToDrink": "Remind me to drink",
+        "remindNote": "A quote and a question during your working hours, with your notification sound — only Yes or Not now closes it",
+        "test": "Test",
+        "hoursFrom": "Working hours from",
+        "hoursTo": "Working hours to",
+        "every": "Remind me every",
+        "everyNote": "Every quarter hour to every three hours — nothing to type",
+        "minutesOption": "{minutes} min",
+        "drinkCountsAs": "One drink counts as",
+        "drinkNote": "A sip at 30 ml up to a full bottle at 1 L",
+        "dailyTarget": "Daily target",
+        "whileMinimised": "While minimised",
+        "whileMinimisedNote": "Ask from the notification and leave the mini widget where it is. Where a notification cannot carry the two answers, the drink is counted for you instead.",
+        "setupOffers": "Setup offers",
+        "showAgain": "Show again"
+      },
+      "movement": {
+        "remindToMove": "Remind me to move",
+        "remindNote": "A quote and a two-minute walk during your working hours, with your notification sound — only I'm up or Snooze closes it, and the bell repeats until one does",
+        "test": "Test",
+        "hoursFrom": "Working hours from",
+        "hoursTo": "Working hours to",
+        "every": "Remind me every",
+        "everyNote": "Every twenty minutes to every two hours — nothing to type",
+        "whyTitle": "Why it helps",
+        "setupOffers": "Setup offers",
+        "showAgain": "Show again",
+        "why0": "Sitting for an hour stiffens your back and narrows your attention. Two minutes of walking resets both.",
+        "why1": "The desk is not the problem. Staying still at it is. A short walk interrupts the stillness.",
+        "why2": "A walk is not a break from the work. It is what makes the next block possible.",
+        "why3": "Stand up, roll your shoulders, walk to the window. The next hour is easier from there.",
+        "why4": "Movement is the cheapest fix for a sore back, tired eyes and a flat afternoon.",
+        "why5": "Two minutes away from the screen buys back an hour of focus.",
+        "why6": "Your body was built to move between tasks, not to hold one position until lunch.",
+        "why7": "Walk first, then sit down to work. The order matters more than the distance.",
+        "minutesOption": "{minutes} min"
+      },
+      "appearance": {
+        "theme": "Theme",
+        "system": "System (Auto)",
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "reminders": {
+        "startupLabel": "Remind me to start with my computer",
+        "startupBody": "A few short reminders a day while DeepWork is not set to open at sign-in. Stops by itself once it is on.",
+        "pinLabel": "Remind me to pin DeepWork to the taskbar",
+        "pinBody": "Three short reminders a day while DeepWork is not pinned. Choose Yes and Windows asks you to confirm the pin — or opens the app list where Windows keeps that decision.",
+        "pinUnsupported": "This desktop does not report a pinned app, so there is nothing to check.",
+        "pinWindowsManual": "Windows does not let an app pin itself here; Yes opens the app list so you can right-click DeepWork and choose Pin to taskbar.",
+        "pinPinned": "DeepWork is pinned now, so this reminder is already off.",
+        "firstSetup": "First-time setup",
+        "firstSetupNote": "The introduction — start with your computer, pin to the taskbar, the tray and the mini widget — is shown once. This puts it back, exactly as a new install sees it.",
+        "showSetup": "Show setup",
+        "soundMuted": "Reminder sound is muted",
+        "soundMutedNote": "Until {until}. The cards still appear; only the sound is off.",
+        "turnSoundOn": "Turn sound on"
+      },
+      "data": {
+        "exportAll": "Export all data",
+        "exportJson": "Export JSON",
+        "importData": "Import data",
+        "import": "Import",
+        "safetyBackup": "A safety copy of your previous data was saved at {path}."
+      },
+      "shortcuts": {
+        "startPause": "Start/Pause Timer",
+        "toggleFocus": "Toggle Focus Mode",
+        "quietPanel": "Pause / mute / focus panel",
+        "quickAdd": "Quick Add Task",
+        "navigatePages": "Navigate Pages",
+        "exitFocus": "Exit Focus / Close",
+        "shortcutChip": "Shortcuts"
+      },
+      "setupOffer": {
+        "notSent": "Not sent while this reminder is on.",
+        "optedOut": "You chose Stop asking. Turn offers back on whenever you like.",
+        "waiting": "Waiting for the next working window.",
+        "next": "Next offer: {when}"
+      },
+      "validation": {
+        "minWork": "Minimum 5 minutes",
+        "maxWork": "Maximum 90 minutes",
+        "minShortBreak": "Minimum 1 minute",
+        "maxShortBreak": "Maximum 30 minutes",
+        "minLongBreak": "Minimum 5 minutes",
+        "maxLongBreak": "Maximum 60 minutes",
+        "minSessions": "Minimum 2 sessions",
+        "maxSessions": "Maximum 8 sessions",
+        "minRepeat": "Minimum 30 seconds",
+        "maxRepeat": "Maximum 5 minutes"
+      },
+      "import": {
+        "invalidJson": "That file is not valid JSON.",
+        "invalidFile": "Invalid DeepWork export file.",
+        "replaceTitle": "Replace your data?",
+        "replaceConfirm": "Replace data",
+        "replaceCancel": "Keep current data",
+        "successTitle": "Import complete",
+        "successBody": "All data has been restored from the backup.",
+        "failedTitle": "Import failed",
+        "failedFallback": "The backup could not be imported. Your existing data was kept.",
+        "backup": {
+          "errors": {
+            "notObject": "The file is not a DeepWork backup object.",
+            "noVersion": "The backup has no valid schema version.",
+            "newerVersion": "This backup uses schema version {version}, newer than this build supports ({supported}). Update DeepWork before importing it.",
+            "missingCollections": "The backup does not contain a tasks or sessions list.",
+            "listField": "\"{key}\" must be a list.",
+            "objectField": "\"{key}\" must be an object."
+          },
+          "summary": {
+            "tasks": "{count, plural, =1 {1 task} other {# tasks}}",
+            "sessions": "{count, plural, =1 {1 session} other {# sessions}}",
+            "habits": "{count, plural, =1 {1 habit} other {# habits}}",
+            "journal": "{count, plural, =1 {1 journal entry} other {# journal entries}}",
+            "goals": "{count, plural, =1 {1 goal} other {# goals}}",
+            "waterIntake": "{count, plural, =1 {1 water entry} other {# water entries}}",
+            "standingReminders": "{count, plural, =1 {1 standing reminder} other {# standing reminders}}",
+            "settings": "app settings",
+            "body": "This backup contains {items}. Importing replaces all current DeepWork data on this device. A safety backup of your current data is saved first."
+          }
+        }
+      },
+      "soundBackOnTitle": "Sound is back on",
+      "soundBackOnBody": "Reminders will ring again when they arrive."
+    }
+  }
+}

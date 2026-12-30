@@ -1,0 +1,379 @@
+<app-page-header
+  [eyebrow]="i18n.t('pages.reminders.eyebrow')"
+  [title]="i18n.t('pages.reminders.title')"
+  [subtitle]="i18n.t('pages.reminders.subtitle')"
+>
+  <div class="header-stats">
+    <div class="stat-pill" [title]="i18n.t('pages.reminders.stats.standingTitle')">
+      <span class="stat-value">{{ reminders.standing().length }}</span>
+      <span class="stat-label">{{ 'pages.reminders.stats.standingLabel' | t }}</span>
+    </div>
+    <div class="stat-pill" [title]="i18n.t('pages.reminders.stats.nextTitle')">
+      <span class="stat-value">{{ nextLabel() }}</span>
+      <span class="stat-label">{{ 'pages.reminders.stats.nextLabel' | t }}</span>
+    </div>
+    <div class="stat-pill" [title]="i18n.t('pages.reminders.stats.keptTitle')">
+      <span class="stat-value">{{ doneCount() }}</span>
+      <span class="stat-label">{{ 'pages.reminders.stats.keptLabel' | t }}</span>
+    </div>
+  </div>
+</app-page-header>
+
+<p class="reading animate-fade-in-delay-1">{{ reading() }}</p>
+
+<div class="top-grid animate-fade-in-delay-1">
+  <!-- Write one down -->
+  <section class="panel compose" aria-labelledby="compose-title">
+    <div class="panel-head">
+      <h2 class="panel-title" id="compose-title">{{ 'pages.reminders.compose.title' | t }}</h2>
+      <span class="panel-note">{{ 'pages.reminders.compose.note' | t }}</span>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="reminder-title">{{
+        'pages.reminders.compose.titleLabel' | t
+      }}</label>
+      <input
+        id="reminder-title"
+        class="field-input"
+        type="text"
+        maxlength="80"
+        [placeholder]="i18n.t('pages.reminders.compose.titlePlaceholder')"
+        [value]="title()"
+        (input)="onTitle($event)"
+        (keydown.enter)="create()"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="reminder-note">
+        {{ 'pages.reminders.compose.contextLabel' | t }}
+        <span class="optional">{{ 'pages.reminders.compose.optional' | t }}</span>
+      </label>
+      <input
+        id="reminder-note"
+        class="field-input"
+        type="text"
+        maxlength="160"
+        [placeholder]="i18n.t('pages.reminders.compose.notePlaceholder')"
+        [value]="note()"
+        (input)="onNote($event)"
+        (keydown.enter)="create()"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="when-row">
+      <div class="field">
+        <label class="field-label" for="reminder-date">{{
+          'pages.reminders.compose.dateLabel' | t
+        }}</label>
+        <input
+          id="reminder-date"
+          class="field-input mono"
+          type="date"
+          [min]="today"
+          [value]="date()"
+          (input)="onDate($event)"
+        />
+      </div>
+      <div class="field">
+        <label class="field-label" for="reminder-time">{{
+          'pages.reminders.compose.timeLabel' | t
+        }}</label>
+        <input
+          id="reminder-time"
+          class="field-input mono"
+          type="time"
+          [value]="time()"
+          (input)="onTime($event)"
+        />
+      </div>
+    </div>
+
+    <!-- The common answers, one tap each. Most reminders are "in a little
+         while" or "tonight", and typing a date and a time to say that is
+         three controls for one decision. -->
+    <div
+      class="quick-when"
+      role="group"
+      [attr.aria-label]="i18n.t('pages.reminders.compose.quickAria')"
+    >
+      <button type="button" class="quick-chip" (click)="quickSchedule(15)">
+        {{ 'pages.reminders.compose.quick15' | t }}
+      </button>
+      <button type="button" class="quick-chip" (click)="quickSchedule(30)">
+        {{ 'pages.reminders.compose.quick30' | t }}
+      </button>
+      <button type="button" class="quick-chip" (click)="quickSchedule(60)">
+        {{ 'pages.reminders.compose.quick60' | t }}
+      </button>
+      <button type="button" class="quick-chip" (click)="quickSchedule('tonight')">
+        {{ 'pages.reminders.compose.quickTonight' | t }}
+      </button>
+      <button type="button" class="quick-chip" (click)="quickSchedule('tomorrow')">
+        {{ 'pages.reminders.compose.quickTomorrow' | t }}
+      </button>
+    </div>
+
+    <fieldset class="rhythm-set">
+      <legend class="field-label">{{ 'pages.reminders.compose.rhythmLegend' | t }}</legend>
+      <div class="rhythm-row">
+        @for (rhythm of rhythms(); track rhythm.id) {
+          <button
+            type="button"
+            class="rhythm-btn"
+            [class.selected]="selectedRhythm() === rhythm.id"
+            [attr.aria-pressed]="selectedRhythm() === rhythm.id"
+            (click)="selectedRhythm.set(rhythm.id)"
+          >
+            {{ rhythm.label }}
+          </button>
+        }
+      </div>
+      <p class="rhythm-hint">{{ rhythmHintText() }}</p>
+    </fieldset>
+
+    <p class="preview" [class.past]="previewPast()">{{ preview() }}</p>
+
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="compose-actions">
+      <button type="button" class="btn btn-primary" (click)="create()">
+        {{ 'pages.reminders.compose.start' | t }}
+      </button>
+      <button type="button" class="btn" (click)="fillExample()">
+        {{ 'pages.reminders.compose.example' | t }}
+      </button>
+    </div>
+
+    <div
+      class="examples"
+      role="group"
+      [attr.aria-label]="i18n.t('pages.reminders.compose.examplesAria')"
+    >
+      @for (example of examples(); track example.title) {
+        <button type="button" class="example-chip" (click)="applyExample(example)">
+          {{ example.title }}
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- Why it behaves this way -->
+  <aside class="panel promise" aria-labelledby="promise-title">
+    <div class="promise-mark" aria-hidden="true">
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <path d="M9 12l2 2 4-4" />
+      </svg>
+    </div>
+    <h2 class="panel-title" id="promise-title">{{ 'pages.reminders.promise.title' | t }}</h2>
+    <p class="promise-lead">
+      {{ 'pages.reminders.promise.lead' | t }}
+    </p>
+    <ul class="promise-list">
+      <li>
+        <span class="promise-dot"></span>
+        <span>
+          <strong>{{ 'pages.reminders.promise.repeatTitle' | t }}</strong>
+          {{ 'pages.reminders.promise.repeatBody' | t }}
+        </span>
+      </li>
+      <li>
+        <span class="promise-dot"></span>
+        <span>
+          <strong>{{ 'pages.reminders.promise.surviveTitle' | t }}</strong>
+          {{ 'pages.reminders.promise.surviveBody' | t }}
+        </span>
+      </li>
+      <li>
+        <span class="promise-dot"></span>
+        <span>
+          <strong>{{ 'pages.reminders.promise.stageTitle' | t }}</strong>
+          {{ 'pages.reminders.promise.stageBody' | t }}
+        </span>
+      </li>
+      <li>
+        <span class="promise-dot"></span>
+        <span>
+          <strong>{{ 'pages.reminders.promise.endTitle' | t }}</strong>&nbsp;<em>{{
+            'pages.reminders.promise.endDone' | t
+          }}</em>
+          {{ 'pages.reminders.promise.endBody' | t }}
+          <em>{{ 'pages.reminders.promise.endStop' | t }}</em>
+          {{ 'pages.reminders.promise.endTail' | t }}
+        </span>
+      </li>
+    </ul>
+    <p class="promise-foot">
+      {{ 'pages.reminders.promise.foot' | t }}
+    </p>
+  </aside>
+</div>
+
+@if (reminders.reminders().length === 0) {
+  <section class="empty animate-fade-in-delay-1">
+    <span class="empty-icon" aria-hidden="true">◷</span>
+    <h2>{{ 'pages.reminders.empty.title' | t }}</h2>
+    <p>
+      {{ 'pages.reminders.empty.body' | t }}
+    </p>
+  </section>
+} @else {
+  @if (reminders.standing().length > 0) {
+    <section class="list-block animate-fade-in-delay-1" aria-labelledby="standing-title">
+      <div class="list-head">
+        <h2 class="list-title" id="standing-title">
+          {{ 'pages.reminders.sections.standing' | t }}
+          <span class="count">{{ reminders.standing().length }}</span>
+        </h2>
+        <span class="list-note">{{ 'pages.reminders.sections.standingNote' | t }}</span>
+      </div>
+      <div class="rows">
+        @for (reminder of reminders.standing(); track reminder.id; let first = $first) {
+          <article class="row standing" [class.queued]="!first">
+            <span class="row-dot" [class.live]="first" aria-hidden="true"></span>
+            <div class="row-main">
+              <h3 class="row-title">{{ reminder.title }}</h3>
+              @if (reminder.note) {
+                <p class="row-note">{{ reminder.note }}</p>
+              }
+              <p class="row-meta">
+                {{ dueLabelOf(reminder) }} · {{ rhythmOf(reminder) }} · {{ askLine(reminder) }}
+              </p>
+            </div>
+            @if (first) {
+              <div class="row-actions">
+                <button type="button" class="mini-btn primary" (click)="answer('done')">
+                  {{ 'pages.reminders.actions.done' | t }}
+                </button>
+                <button type="button" class="mini-btn" (click)="answer('snooze')">
+                  {{ 'pages.reminders.actions.snooze' | t }}
+                </button>
+                <button type="button" class="mini-btn muted" (click)="answer('stop')">
+                  {{ 'pages.reminders.actions.stop' | t }}
+                </button>
+              </div>
+            } @else {
+              <span class="waiting-pill">{{ 'pages.reminders.row.waiting' | t }}</span>
+            }
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  @if (reminders.scheduled().length > 0) {
+    <section class="list-block animate-fade-in-delay-1" aria-labelledby="coming-title">
+      <div class="list-head">
+        <h2 class="list-title" id="coming-title">
+          {{ 'pages.reminders.sections.coming' | t }}
+          <span class="count">{{ reminders.scheduled().length }}</span>
+        </h2>
+      </div>
+      <div class="rows">
+        @for (reminder of reminders.scheduled(); track reminder.id) {
+          <article class="row">
+            <span class="row-clock" aria-hidden="true">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12,6 12,12 16,14" />
+              </svg>
+            </span>
+            <div class="row-main">
+              <h3 class="row-title">{{ reminder.title }}</h3>
+              @if (reminder.note) {
+                <p class="row-note">{{ reminder.note }}</p>
+              }
+              <p class="row-meta">
+                {{ dueLabelOf(reminder) }} · {{ countdownOf(reminder) }} ·
+                {{ rhythmOf(reminder) }}
+              </p>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="mini-btn" (click)="complete(reminder)">
+                {{ 'pages.reminders.actions.done' | t }}
+              </button>
+              <button
+                type="button"
+                class="mini-btn muted"
+                [attr.aria-label]="
+                  i18n.t('pages.reminders.actions.removeAria', { title: reminder.title })
+                "
+                (click)="remove(reminder)"
+              >
+                {{ 'pages.reminders.actions.remove' | t }}
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  @if (reminders.finished().length > 0) {
+    <section class="list-block animate-fade-in-delay-1" aria-labelledby="finished-title">
+      <div class="list-head">
+        <h2 class="list-title" id="finished-title">
+          {{ 'pages.reminders.sections.finished' | t }}
+          <span class="count">{{ reminders.finished().length }}</span>
+        </h2>
+        <button type="button" class="link-btn" (click)="clearFinished()">
+          {{ 'pages.reminders.sections.clearFinished' | t }}
+        </button>
+      </div>
+      <div class="rows">
+        @for (reminder of reminders.finished(); track reminder.id) {
+          <article class="row finished" [class.stopped]="reminder.status === 'stopped'">
+            <span class="row-check" aria-hidden="true">
+              {{ reminder.status === 'done' ? '✓' : '—' }}
+            </span>
+            <div class="row-main">
+              <h3 class="row-title">{{ reminder.title }}</h3>
+              <p class="row-meta">
+                {{
+                  (reminder.status === 'done'
+                    ? 'pages.reminders.row.kept'
+                    : 'pages.reminders.row.stopped'
+                  ) | t
+                }}
+                · {{ finishedLabel(reminder) }} · {{ askCount(reminder) }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="mini-btn muted"
+              [attr.aria-label]="
+                i18n.t('pages.reminders.actions.removeAria', { title: reminder.title })
+              "
+              (click)="remove(reminder)"
+            >
+              {{ 'pages.reminders.actions.remove' | t }}
+            </button>
+          </article>
+        }
+      </div>
+    </section>
+  }
+}

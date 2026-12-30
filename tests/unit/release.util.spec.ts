@@ -9,8 +9,12 @@ import {
 } from '../../src/app/core/utils/release.util';
 import type { ReleaseAsset } from '../../src/app/core/models/update.model';
 
-function asset(name: string, size = 1024): ReleaseAsset {
-  return { name, size, downloadUrl: `https://example.com/${name}` };
+function asset(
+  name: string,
+  size = 1024,
+  digest: string | null = `sha256:${'a'.repeat(64)}`,
+): ReleaseAsset {
+  return { name, size, downloadUrl: `https://example.com/${name}`, digest };
 }
 
 describe('detectPlatform', () => {
@@ -131,6 +135,19 @@ describe('pickInstallAssetFor', () => {
     expect(pickInstallAssetFor(windowsOnly, 'linux')).toBeNull();
     expect(pickInstallAssetFor(windowsOnly, 'unknown')).toBeNull();
     expect(pickInstallAssetFor([], 'macos')).toBeNull();
+  });
+
+  it('refuses an installer without a positive size and SHA-256 digest for in-app update', () => {
+    const name = 'DeepWork_2.1.0_x64-setup.exe';
+    const noDigest = [asset(name, 1024, null)];
+    const badDigest = [asset(name, 1024, 'sha256:not-hex')];
+    const zeroSize = [asset(name, 0)];
+
+    expect(pickInstallAssetFor(noDigest, 'windows')).toBeNull();
+    expect(pickInstallAssetFor(badDigest, 'windows')).toBeNull();
+    expect(pickInstallAssetFor(zeroSize, 'windows')).toBeNull();
+    // It is still a real file for a manual download from the release page.
+    expect(pickAssetFor(noDigest, 'windows')?.name).toBe(name);
   });
 });
 

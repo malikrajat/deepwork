@@ -1,0 +1,228 @@
+{
+  "privacy": {
+    "title": "Politique de confidentialité",
+    "subtitle": "Votre travail reste sur votre appareil. Le site explique exactement ce qu’il collecte.",
+    "updated": "17 novembre 2026",
+    "sections": [
+      {
+        "heading": "La version courte",
+        "paragraphs": [
+          "L’application DeepWork ne collecte aucune donnée sur vous. Il n’y a ni compte, ni inscription, ni télémétrie sur votre travail, ni paiement. Tout ce que vous créez — tâches, sessions de concentration, habitudes, entrées de journal et réglages — est stocké uniquement sur l’appareil sur lequel vous exécutez l’application.",
+          "Ce site est différent de l’application. Il utilise des outils d’analyse pour compter les visites et, uniquement sur les pages d’articles, Google AdSense pour afficher de la publicité. Les sections ci-dessous décrivent les deux, y compris les cookies concernés et comment les refuser."
+        ]
+      },
+      {
+        "heading": "Qui est responsable",
+        "paragraphs": [
+          "Le responsable du traitement est Rajat Malik, développeur indépendant établi en Inde. Les questions, demandes et réclamations peuvent être adressées à contact@rajatmalik.dev."
+        ]
+      },
+      {
+        "heading": "Ce que l’application stocke",
+        "paragraphs": [
+          "DeepWork conserve les éléments suivants dans une base de données locale sur votre appareil :"
+        ],
+        "bullets": [
+          "Les tâches, y compris les échéances, les priorités et les règles de récurrence.",
+          "Les sessions de concentration, l’historique du minuteur et les relevés de temps par tâche.",
+          "Les habitudes et leur historique de validation.",
+          "Les entrées de journal et toute mise en forme qu’elles contiennent.",
+          "Les préférences telles que la durée des minuteurs, le thème, les plannings de rappel et les réglages de notification.",
+          "Les statistiques du compteur de visiteurs facultatif.",
+          "Une trace locale de la dernière recherche de mise à jour de l’application."
+        ]
+      },
+      {
+        "heading": "Où se trouvent les données",
+        "paragraphs": [
+          "Dans l’application de bureau, la base de données est un fichier SQLite sur votre machine, dans le répertoire de données d’application de votre système d’exploitation. Dans la version navigateur, elle est conservée dans le stockage local de ce navigateur pour l’adresse depuis laquelle vous l’avez ouverte. La copie du navigateur n’est pas un cookie et n’est pas envoyée à ce site.",
+          "Vous pouvez exporter ou supprimer des enregistrements depuis l’application. La désinstallation de l’application, l’effacement des données de site du navigateur ou la suppression du fichier de base de données supprime ces enregistrements. DeepWork n’en conserve aucune copie ailleurs."
+        ]
+      },
+      {
+        "heading": "Ce qui quitte votre appareil",
+        "paragraphs": [
+          "Il n’existe ni compte DeepWork ni backend DeepWork. Vos tâches, sessions, habitudes et votre journal ne sont jamais téléversés.",
+          "L’application effectue les requêtes réseau suivantes, et uniquement lorsque c’est nécessaire :"
+        ],
+        "bullets": [
+          "Recherches de mise à jour : l’application de bureau demande à l’API publique des versions de GitHub si une version plus récente existe. La requête ne contient aucune donnée personnelle de DeepWork ; comme pour toute requête web, GitHub peut voir l’adresse IP d’origine et le moment de la requête.",
+          "Téléchargements et liens : les programmes d’installation et les notes de version s’ouvrent sur GitHub, et la version navigateur est servie par GitHub Pages via Cloudflare. Suivre un lien vers un autre site vous conduit vers un service doté de sa propre politique de confidentialité.",
+          "Analyse : la page de l’application charge directement Google Analytics 4 (sans conteneur Google Tag Manager) pour compter les pages vues et les événements de mesure standard. Google Signals et les signaux de personnalisation publicitaire sont désactivés, et Google Analytics 4 ne stocke pas d’adresses IP complètes.",
+          "Compteur de visites : la version web utilise aussi un compteur GoatCounter interne, sans cookies et qui ne stocke pas d’adresses IP. Il peut être désactivé dans les réglages, et il respecte Do Not Track et Global Privacy Control.",
+          "Cloudflare Web Analytics est injecté par l’hébergeur. Il est sans cookies et rapporte des pages vues et des performances agrégées, pas des visiteurs individuels."
+        ]
+      },
+      {
+        "heading": "Cookies",
+        "paragraphs": [
+          "Les données propres à l’application sont conservées dans le stockage du navigateur, pas dans des cookies. Les cookies proviennent des services tiers décrits ici.",
+          "Google Analytics 4 dépose les cookies _ga et _ga_* (jusqu’à deux ans) et _gid (24 heures) pour distinguer les visiteurs et les sessions. Google AdSense et ses partenaires déposent des cookies tels que IDE, test_cookie, __gads, __gpi et __eoi pour limiter la fréquence, prévenir la fraude, mesurer les performances publicitaires et, lorsque vous y consentez, personnaliser la publicité. Les noms et durées de vie sont contrôlés par Google et peuvent changer.",
+          "GoatCounter et Cloudflare Web Analytics ne déposent aucun cookie."
+        ]
+      },
+      {
+        "heading": "Publicité sur les articles",
+        "paragraphs": [
+          "Les six articles de guides sur ce domaine chargent Google AdSense. L’interface de l’application, l’index des guides et les pages de politique ne chargent aucun code publicitaire, et aucune tâche, session de concentration, habitude ou entrée de journal n’est jamais envoyée à un annonceur. Les règles de placement figurent dans la politique publicitaire à /advertising-policy/.",
+          "Des fournisseurs tiers, y compris Google, utilisent des cookies pour diffuser des annonces en fonction des visites antérieures de l’utilisateur sur ce site ou d’autres sites. L’utilisation par Google de cookies publicitaires permet à Google et à ses partenaires de diffuser des annonces en fonction des visites de ce site et/ou d’autres sites sur Internet. La diffusion publicitaire de Google peut utiliser des cookies, des balises web, des adresses IP et d’autres identifiants.",
+          "Les utilisateurs peuvent désactiver la publicité personnalisée en se rendant dans les paramètres des annonces Google à l’adresse adssettings.google.com. Ils peuvent également désactiver l’utilisation de cookies par un fournisseur tiers à des fins de publicité personnalisée à l’adresse aboutads.info/choices. Google peut utiliser des fournisseurs tiers et des réseaux publicitaires ; ceux-ci sont décrits dans la documentation de Google sur les sites partenaires à l’adresse policies.google.com/technologies/partner-sites, et leurs propres sites proposent des désinscriptions lorsqu’elles sont disponibles.",
+          "Si vous résidez dans l’Espace économique européen, au Royaume-Uni, en Suisse ou au Brésil, un message de consentement certifié par Google demande l’autorisation avant que des cookies publicitaires personnalisés ne soient utilisés ; vous pouvez refuser et voir tout de même des annonces non personnalisées. Les annonces non personnalisées peuvent toujours utiliser des cookies pour la limitation de fréquence, les rapports agrégés et la prévention de la fraude.",
+          "Nous ne transmettons pas d’informations personnelles aux systèmes publicitaires de Google, nous ne téléversons pas de listes de clients et nous ne cherchons pas à identifier les utilisateurs ni à fusionner des identités. Google explique comment il utilise les données des sites partenaires à l’adresse google.com/policies/privacy/partners."
+        ]
+      },
+      {
+        "heading": "Notifications et rappels",
+        "paragraphs": [
+          "Les rappels de concentration, d’eau, de mouvement et de station debout sont planifiés localement par l’application et remis par le système de notification de votre système d’exploitation. Aucun serveur push n’intervient et aucun contenu de rappel n’est envoyé où que ce soit."
+        ]
+      },
+      {
+        "heading": "Si vous contactez le développeur",
+        "paragraphs": [
+          "Si vous envoyez un e-mail, l’adresse d’expédition et tout ce que vous incluez ne sont utilisés que pour lire et répondre à votre message. Ils ne sont pas ajoutés à une liste de diffusion, vendus ou partagés, sauf lorsque la loi l’exige. Vous pouvez demander la suppression de la correspondance à tout moment.",
+          "Les messages envoyés via le formulaire de contact sont remis par Web3Forms, un relais e-mail qui transmet le nom, l’adresse et le message à la boîte de réception de ce développeur. Le formulaire utilise également hCaptcha pour réduire le spam. Les deux ne traitent ces informations que pour assurer cette remise et protéger le formulaire, selon leurs propres politiques de confidentialité."
+        ]
+      },
+      {
+        "heading": "L’analyse sur la page Analyses",
+        "paragraphs": [
+          "Les chiffres et les lectures en langage clair de la page Analyses sont calculés sur votre machine à partir de vos propres enregistrements. Aucun compte, clé API ou modèle distant n’intervient, et l’analyse n’est ni téléversée, ni regroupée avec d’autres personnes, ni utilisée pour entraîner quoi que ce soit."
+        ]
+      },
+      {
+        "heading": "Vos droits",
+        "paragraphs": [
+          "Selon votre lieu de résidence, vous pouvez avoir le droit d’accéder à vos données personnelles, de les rectifier, de les effacer ou de limiter leur traitement, de vous opposer au traitement, de demander leur portabilité et de retirer votre consentement. Vous avez également le droit de déposer une réclamation auprès de votre autorité locale de protection des données. Écrivez à contact@rajatmalik.dev pour exercer l’un de ces droits.",
+          "Les résidents de Californie ont le droit de savoir quelles informations personnelles sont collectées, de les supprimer, de les corriger et de s’opposer à leur vente ou à leur partage. Nous ne vendons pas d’informations personnelles ; pour vous opposer aux cookies publicitaires, utilisez les contrôles de la section publicité ci-dessus.",
+          "Si vous êtes au Brésil, la LGPD vous donne le droit de confirmer le traitement, d’accéder aux données, de les corriger, de les anonymiser, de les bloquer ou de les effacer, d’obtenir leur portabilité, d’être informé des partages et de retirer votre consentement. Écrivez à contact@rajatmalik.dev ou contactez l’Autorité nationale brésilienne de protection des données (ANPD).",
+          "Comme l’application stocke ses données sur votre appareil, le développeur ne peut pas accéder à vos tâches, sessions ou entrées de journal, les exporter ou les supprimer. Vous pouvez le faire depuis l’application."
+        ]
+      },
+      {
+        "heading": "Conservation des données et transferts internationaux",
+        "paragraphs": [
+          "Les rapports d’analyse sont conservés selon les paramètres de la propriété Google Analytics et du compte GoatCounter, généralement pendant une durée limitée. Les données publicitaires sont conservées par Google selon ses propres politiques. Les messages de contact sont conservés uniquement le temps nécessaire pour y répondre.",
+          "GitHub, Cloudflare, Google, Web3Forms et hCaptcha opèrent depuis les États-Unis et d’autres pays. Leur traitement peut impliquer des transferts de données en dehors de votre pays, selon les garanties décrites dans leurs propres politiques de confidentialité."
+        ]
+      },
+      {
+        "heading": "Enfants et contenus générés par les utilisateurs",
+        "paragraphs": [
+          "DeepWork est un outil de productivité à usage général et ne s’adresse pas aux enfants de moins de 13 ans. Il n’est pas signalé comme destiné aux enfants pour le traitement publicitaire, et nous n’utilisons pas de publicité fondée sur les centres d’intérêt ni de remarketing basé sur l’activité d’utilisateurs connus pour avoir moins de 13 ans. L’application ne collecte pas sciemment d’informations personnelles auprès de qui que ce soit, y compris des enfants.",
+          "Le site ne comporte ni commentaires publics, ni forums, ni profils, ni avis visibles par d’autres visiteurs. Les messages du formulaire de contact sont une correspondance privée. Les tâches, habitudes et entrées de journal de l’application restent sur l’appareil de l’utilisateur et ne sont jamais visibles par un autre utilisateur."
+        ]
+      },
+      {
+        "heading": "Modifications de cette politique",
+        "paragraphs": [
+          "Si la façon dont DeepWork traite les données change, cette page sera mise à jour et la date en haut modifiée. Les modifications importantes — par exemple l’ajout d’un nouveau partenaire publicitaire — seront décrites plutôt qu’appliquées discrètement."
+        ]
+      },
+      {
+        "heading": "Contact",
+        "paragraphs": [
+          "Les questions concernant cette politique peuvent être envoyées à contact@rajatmalik.dev."
+        ]
+      }
+    ]
+  },
+  "terms": {
+    "title": "Conditions d'utilisation",
+    "subtitle": "Logiciel gratuit, fourni en l’état, utilisé entièrement à vos propres risques.",
+    "updated": "17 novembre 2026",
+    "sections": [
+      {
+        "heading": "Acceptation",
+        "paragraphs": [
+          "En installant, en ouvrant ou en utilisant DeepWork, ou en lisant ce site, vous acceptez les présentes conditions. Si vous n’êtes pas d’accord, n’utilisez pas l’application ni le site.",
+          "Si vous utilisez DeepWork, vous le faites entièrement à vos propres risques. Tout ce que vous faites avec l’application et tout ce qui en résulte relève de votre seule responsabilité."
+        ]
+      },
+      {
+        "heading": "Aucun frais",
+        "paragraphs": [
+          "DeepWork est gratuit. Il n’y a ni abonnement, ni prix d’achat, ni paiement intégré, ni frais d’aucune sorte, et le développeur ne vous facture rien et ne prend pas d’argent de votre part.",
+          "L’application ne collecte aucune donnée sur vous. Il n’y a ni compte, ni télémétrie sur votre travail, ni paiement. Tout ce que vous faites dans DeepWork reste sur votre appareil."
+        ]
+      },
+      {
+        "heading": "Ce qu’est DeepWork",
+        "paragraphs": [
+          "DeepWork est une application de minuteur de concentration, de gestion de tâches et de tenue de registres personnels. C’est un outil de productivité, et non un dispositif médical, juridique, financier ou de sécurité.",
+          "Les rappels, minuteurs et notifications dépendent de votre appareil, de son état d’alimentation, de son système d’exploitation et des autorisations que vous accordez. Ils peuvent être retardés ou ne pas apparaître du tout. Ne comptez pas sur DeepWork pour quoi que ce soit où une alerte manquée pourrait causer un préjudice."
+        ]
+      },
+      {
+        "heading": "Licence",
+        "paragraphs": [
+          "DeepWork est un logiciel open source publié sous licence MIT. La licence figurant dans le dépôt du projet régit la manière dont vous pouvez utiliser, copier, modifier et distribuer le code source.",
+          "Cette page ne remplace pas cette licence. En cas de divergence entre les présentes conditions et la licence concernant le code, la licence prévaut."
+        ]
+      },
+      {
+        "heading": "Publicité et liens vers des tiers",
+        "paragraphs": [
+          "Les six articles de guides de ce site comportent de la publicité diffusée par Google AdSense. L’interface de l’application, l’index des guides et les pages de politique ne chargent aucun code publicitaire. Les annonceurs ne peuvent pas payer pour une mention, un avis ou un classement, et la publicité ne détermine pas ce qui est publié. Les règles complètes de placement figurent à /advertising-policy/.",
+          "Le site ne demande à personne de cliquer sur une annonce ou de la consulter, n’offre ni compensation ni récompense pour le faire, et n’achète pas de trafic et n’utilise ni paid-to-click, ni autosurf, ni échange de clics, ni trafic automatisé. Les clics sur les annonces doivent provenir d’un intérêt réel.",
+          "Cliquer sur une annonce ou un lien sortant vous conduit vers un service doté de ses propres conditions et politique de confidentialité. Le développeur ne contrôle pas ces services et n’est pas responsable de leur contenu, de leurs produits, de leur disponibilité ou du traitement de vos données."
+        ]
+      },
+      {
+        "heading": "Vos données et sauvegardes",
+        "paragraphs": [
+          "Vos enregistrements vous appartiennent et restent sur votre appareil. Il vous appartient de conserver des sauvegardes de tout ce que vous ne pouvez pas vous permettre de perdre.",
+          "La désinstallation de l’application, l’effacement des données du navigateur, la suppression du fichier de base de données ou la réinitialisation des données de l’application peut supprimer définitivement vos enregistrements. DeepWork ne peut pas les restaurer car il n’en a jamais conservé de copie.",
+          "Le développeur n’a pas accès à vos données et ne peut ni les récupérer, ni les corriger, ni les supprimer pour vous."
+        ]
+      },
+      {
+        "heading": "Utilisation acceptable",
+        "paragraphs": [
+          "Utilisez DeepWork de manière licite. Ne l’utilisez pas pour enfreindre la loi, pour interférer avec l’appareil ou les données d’une autre personne, ni pour présenter l’application comme votre propre produit lorsque la licence ne le permet pas."
+        ]
+      },
+      {
+        "heading": "Mises à jour, améliorations et services tiers",
+        "paragraphs": [
+          "L’application peut rechercher et proposer des mises à jour depuis GitHub. Les mises à jour, téléchargements, l’hébergement et les liens vers d’autres sites sont fournis par des tiers et sont soumis à leurs propres conditions et disponibilité.",
+          "Toute mise à jour, amélioration, nouvelle fonctionnalité ou modification est fournie sur la même base que l’application elle-même : en l’état, sans garantie qu’elle arrivera, fonctionnera comme prévu ou restera disponible. Le développeur n’a aucune obligation de fournir des mises à jour, un support ou des correctifs.",
+          "Une mise à jour peut modifier ou supprimer des fonctionnalités. Rien dans les présentes conditions ne garantit qu’une version ou une fonctionnalité particulière restera disponible."
+        ]
+      },
+      {
+        "heading": "Absence de garantie",
+        "paragraphs": [
+          "DeepWork est fourni « en l’état » et « selon disponibilité », sans garantie d’aucune sorte, expresse ou implicite, y compris l’adéquation à un usage particulier, la qualité marchande, l’exactitude ou l’absence de contrefaçon.",
+          "Le développeur ne garantit pas que l’application ou le site sera ininterrompu, exempt d’erreurs ou de composants nuisibles, ni qu’un rappel sera délivré. Aucune promesse n’est faite quant à la qualité, l’adéquation ou le résultat de l’application ou de toute amélioration ou fonctionnalité qui lui est ajoutée."
+        ]
+      },
+      {
+        "heading": "Absence de responsabilité et d’exigences",
+        "paragraphs": [
+          "Vous utilisez DeepWork entièrement à vos propres risques. Tout ce que vous faites avec l’application et tout ce qui en résulte relève de votre seule responsabilité. Le développeur n’est responsable de rien de ce qui arrive à vous, votre appareil, vos données, votre travail ou toute autre personne ou propriété du fait de l’utilisation de DeepWork ou de l’impossibilité de l’utiliser.",
+          "Dans toute la mesure permise par la loi, le développeur décline toute responsabilité et n’honorera aucune réclamation d’aucune sorte — y compris une réclamation pour perte, dommage, rappels manqués, échéances manquées, données perdues, temps perdu, manque à gagner ou interruption d’activité — découlant de DeepWork ou de son utilisation, que la réclamation soit contractuelle, délictuelle ou autre.",
+          "Rien dans les présentes conditions n’exclut une responsabilité qui ne peut être exclue par la loi."
+        ]
+      },
+      {
+        "heading": "Modifications des présentes conditions",
+        "paragraphs": [
+          "Ces conditions peuvent être mises à jour à mesure que l’application évolue. La date en haut indique la version actuelle. Continuer à utiliser DeepWork après une modification signifie que vous acceptez les conditions mises à jour."
+        ]
+      },
+      {
+        "heading": "Droit applicable",
+        "paragraphs": [
+          "Les présentes conditions sont régies par le droit de l’Inde, sans tenir compte des règles de conflit de lois. Les tribunaux de l’Inde sont compétents pour les litiges qui en découlent."
+        ]
+      },
+      {
+        "heading": "Contact",
+        "paragraphs": [
+          "Les questions concernant ces conditions peuvent être envoyées à contact@rajatmalik.dev."
+        ]
+      }
+    ]
+  }
+}

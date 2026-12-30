@@ -6,10 +6,18 @@ import { UpdateService } from '../../src/app/core/services/update.service';
 import { UpdatePromptService } from '../../src/app/core/services/update-prompt.service';
 import {
   APP_RELEASES_URL,
+  APP_TAGLINE,
   APP_VERSION,
   APP_WEB_APP_URL,
 } from '../../src/app/core/constants/app-info.constants';
-import { CONTACT_EMAIL, DEVELOPER } from '../../src/app/core/constants/about.constants';
+import {
+  AVAILABILITY,
+  CONTACT_EMAIL,
+  CONTACT_LINKS,
+  DEVELOPER,
+  OFFLINE_AI,
+} from '../../src/app/core/constants/about.constants';
+import { translate } from '../../src/app/core/i18n/catalogs';
 import type { ReleaseAsset, ReleaseInfo } from '../../src/app/core/models/update.model';
 
 /**
@@ -128,6 +136,40 @@ describe('AboutComponent', () => {
     expect(element.textContent).toContain('How I can help');
   });
 
+  it('keeps the baseline About catalogue copy in step with the shared constants', () => {
+    expect(translate('en-US', 'pages.about.developer.role')).toBe(DEVELOPER.role);
+    expect(translate('en-US', 'pages.about.developer.location')).toBe(DEVELOPER.location);
+    expect(translate('en-US', 'pages.about.developer.status')).toBe(DEVELOPER.status);
+    expect(translate('en-US', 'pages.about.developer.replyNote')).toBe(DEVELOPER.replyNote);
+    expect(translate('en-US', 'pages.about.developer.summary.intro')).toBe(DEVELOPER.summary[0]);
+    expect(translate('en-US', 'pages.about.developer.summary.scope')).toBe(DEVELOPER.summary[1]);
+    expect(translate('en-US', 'pages.about.developer.summary.contact')).toBe(DEVELOPER.summary[2]);
+    const optionKeys = ['fullTime', 'contract', 'partTime', 'hourly', 'speaking', 'delivery'];
+    AVAILABILITY.forEach((option, index) => {
+      expect(translate('en-US', `pages.about.help.options.${optionKeys[index]}.title`)).toBe(
+        option.title,
+      );
+      expect(translate('en-US', `pages.about.help.options.${optionKeys[index]}.description`)).toBe(
+        option.description,
+      );
+    });
+    CONTACT_LINKS.forEach((link) => {
+      expect(translate('en-US', `pages.about.contact.links.${link.kind}`)).toBe(link.label);
+    });
+    expect(translate('en-US', 'pages.about.app.offlineAi.headline')).toBe(OFFLINE_AI.headline);
+    expect(translate('en-US', 'pages.about.app.offlineAi.summary')).toBe(OFFLINE_AI.summary);
+    const noteKeys = ['offline', 'leaves', 'checkable'];
+    OFFLINE_AI.notes.forEach((note, index) => {
+      expect(translate('en-US', `pages.about.app.offlineAi.notes.${noteKeys[index]}.title`)).toBe(
+        note.title,
+      );
+      expect(translate('en-US', `pages.about.app.offlineAi.notes.${noteKeys[index]}.detail`)).toBe(
+        note.detail,
+      );
+    });
+    expect(translate('en-US', 'pages.about.app.tagline')).toBe(APP_TAGLINE);
+  });
+
   it('offers a way to be contacted and hired', () => {
     const fixture = mount(fakeUpdates());
     const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).map(
@@ -203,6 +245,22 @@ describe('AboutComponent', () => {
     ).map((a) => a.getAttribute('href'));
 
     expect(links).toEqual(['https://github.com/malikrajat/deepwork/issues/new']);
+  });
+
+  it('offers the GitHub sponsor button on both tabs', () => {
+    const fixture = mount(fakeUpdates());
+    const element = fixture.nativeElement as HTMLElement;
+    const sponsorUrl = 'https://github.com/sponsors/malikrajat';
+
+    const developerSponsor = element.querySelector<HTMLAnchorElement>('.cta-row a.btn.sponsor');
+    expect(developerSponsor?.getAttribute('href')).toBe(sponsorUrl);
+    expect(developerSponsor?.textContent).toContain('Sponsor on GitHub');
+
+    fixture.componentInstance.show('app');
+    fixture.detectChanges();
+    const appSponsor = element.querySelector<HTMLAnchorElement>('.sponsor-callout a.btn.sponsor');
+    expect(appSponsor?.getAttribute('href')).toBe(sponsorUrl);
+    expect(appSponsor?.textContent).toContain('Sponsor @malikrajat');
   });
 
   it('offers the browser build and the other desktop platforms by name', () => {

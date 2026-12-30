@@ -1,0 +1,64 @@
+<div class="timeline-container" #timelineScroll tabindex="0">
+  <div class="timeline-canvas" [style.height.px]="canvasHeight">
+    <!-- Hour gridlines -->
+    @for (hour of hours; track hour) {
+      <div
+        class="hour-marker"
+        [style.top.px]="hour * hourHeight"
+        [class.is-current]="hour === currentHour()"
+        [class.is-past]="hour < currentHour()"
+      >
+        <span class="hour-text">{{ formatHourLabel(hour) }}</span>
+        <div class="hour-line"></div>
+      </div>
+    }
+
+    <!-- Session blocks (completed) -->
+    @for (block of sessionBlocks(); track block.id) {
+      <div
+        class="session-block"
+        [class.type-work]="block.type === 'work'"
+        [class.type-short-break]="block.type === 'short-break'"
+        [class.type-long-break]="block.type === 'long-break'"
+        [style.top.px]="block.topPx"
+        [style.height.px]="block.heightPx"
+        [appTooltip]="block.tooltip"
+      >
+        @if (block.heightPx >= minLabelHeightPx) {
+          <span class="block-label">{{ block.taskName }}</span>
+          <span class="block-time">{{ block.timeLabel }}</span>
+        }
+      </div>
+    }
+
+    <!-- Active session block (live) -->
+    @if (activeBlock(); as ab) {
+      <!-- The booked span, behind the elapsed bar -->
+      @if (ab.plannedHeightPx; as plannedHeight) {
+        <div
+          class="session-block planned-span"
+          [attr.data-type]="ab.type"
+          [style.top.px]="ab.topPx"
+          [style.height.px]="plannedHeight"
+        ></div>
+      }
+      <div
+        class="session-block is-active"
+        [class.type-work]="ab.type === 'work'"
+        [class.type-short-break]="ab.type === 'short-break'"
+        [class.type-long-break]="ab.type === 'long-break'"
+        [style.top.px]="ab.topPx"
+        [style.height.px]="ab.heightPx"
+        [appTooltip]="ab.tooltip"
+      >
+        @if (ab.heightPx >= minLabelHeightPx) {
+          <span class="block-label">{{ ab.taskName }}</span>
+          <span class="block-time">{{ ab.timeLabel }}</span>
+        }
+      </div>
+    }
+
+    <!-- Current time indicator -->
+    <div class="now-marker" [style.top.px]="nowOffsetPx()"></div>
+  </div>
+</div>

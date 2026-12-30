@@ -6,12 +6,15 @@ import { SettingsService } from '../../src/app/core/services/settings.service';
 import { Task } from '../../src/app/core/models/task.model';
 import { DEFAULT_SETTINGS } from '../../src/app/core/models/settings.model';
 
-const today = (() => {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-    now.getDate(),
+const dayKey = (offsetDays: number): string => {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate(),
   ).padStart(2, '0')}`;
-})();
+};
+
+const today = dayKey(0);
 
 const makeTask = (overrides: Partial<Task> = {}): Task => ({
   id: crypto.randomUUID(),
@@ -42,6 +45,22 @@ const makeMockDb = () => ({
 describe('TaskService', () => {
   let svc: TaskService;
   let mockDb: ReturnType<typeof makeMockDb>;
+
+  /** Yesterday's timestamp, for a task written yesterday. */
+  const yesterdayIso = (): string => {
+    const date = new Date();
+    date.setDate(date.getDate() - 1);
+    return date.toISOString();
+  };
+  const yesterdayDay = (): string => dayKey(-1);
+
+  /** Set the carry-forward choice the way the Settings page does. */
+  const setCarryForward = (enabled: boolean): void => {
+    TestBed.inject(SettingsService).settings.set({
+      ...DEFAULT_SETTINGS,
+      carryForwardTasks: enabled,
+    });
+  };
 
   beforeEach(() => {
     mockDb = makeMockDb();
@@ -215,9 +234,7 @@ describe('TaskService', () => {
   it('todayTasks() leaves a task dated for another day out, even when it was written today', async () => {
     // The import case: a sheet dated for tomorrow is tomorrow's work. Landing in
     // the app today is not the same as being today's task.
-    const future = new Date();
-    future.setDate(future.getDate() + 1);
-    const t = makeTask({ deadline: future.toISOString().slice(0, 10), status: 'todo' });
+    const t = makeTask({ deadline: dayKey(1), status: 'todo' });
     mockDb.getTasks.mockResolvedValueOnce([t]);
     await svc.loadTasks();
     expect(svc.todayBoardTasks().find((x) => x.id === t.id)).toBeUndefined();
@@ -230,31 +247,101 @@ describe('TaskService', () => {
     expect(svc.todayTasks().find((x) => x.id === t.id)).toBeDefined();
   });
 
-  it("todayTasks() leaves yesterday's task off today, however overdue it is", async () => {
-    // What the code does today, pinned so the carry-forward setting's two sides
-    // stay honest: a task written yesterday is *not* moved onto today's board.
-    // It stays open, and the Tasks page files it under its own day — the case
-    // above only stays on today because the task was written today.
-    //
-    // Note the discrepancy this documents: `datedToday`'s own comment and
-    // `specs/012-task-dates-and-today` AC-4 both say an overdue task *stays* on
-    // today, which is true only of one written today. Whether "Carry forward
-    // unfinished tasks" should also pull earlier work onto today's board is an
-    // open question — see `specs/013-carry-forward-and-offline-ai`.
-    const yesterday = new Date();
-    yesterday.setDate(yesterday.getDate() - 1);
+  it("todayTasks() carries yesterday's unfinished work forward when the setting is on", async () => {
+    setCarryForward(true);
     const t = makeTask({
-      deadline: yesterday.toISOString().slice(0, 10),
-      createdAt: yesterday.toISOString(),
-      status: 'todo',
+      deadline: dayKey(-1),
+      createdAt: yesterdayIso(),
+      status: 'in-progress',
+    });
+    mockDb.getTasks.mockResolvedValueOnce([t]);
+    await svc.loadTasks();
+
+    const carried = svc.todayTasks().find((x) => x.id === t.id);
+    expect(carried).toBeDefined();
+    expect(carried?.status).toBe('in-progress');
+    expect(svc.todayBoardTasks().find((x) => x.id === t.id)?.status).toBe('in-progress');
+    // Carrying forward is a view, not a rewrite: own day and status stay put.
+    expect(svc.tasks()[0].deadline).toBe(dayKey(-1));
+    expect(svc.tasks()[0].status).toBe('in-progress');
+    expect(mockDb.updateTask).not.toHaveBeenCalled();
+  });
+
+  it("todayTasks() leaves yesterday's task off today when carry-forward is off, without closing it", async () => {
+    setCarryForward(false);
+    const t = makeTask({
+      deadline: dayKey(-1),
+      createdAt: yesterdayIso(),
+      status: 'in-progress',
     });
     mockDb.getTasks.mockResolvedValueOnce([t]);
     await svc.loadTasks();
 
     expect(svc.todayTasks().find((x) => x.id === t.id)).toBeUndefined();
     expect(svc.todayBoardTasks().find((x) => x.id === t.id)).toBeUndefined();
-    // Still on the user's plate, just not on today's list.
-    expect(svc.tasks()[0].status).toBe('todo');
+    // History keeps the task exactly as it was left: own date, own status.
+    expect(svc.tasks()[0].deadline).toBe(dayKey(-1));
+    expect(svc.tasks()[0].status).toBe('in-progress');
+    expect(mockDb.updateTask).not.toHaveBeenCalled();
+  });
+
+  it('defaults carry-forward off, so yesterday stays off today until the user opts in', async () => {
+    const t = makeTask({
+      deadline: dayKey(-1),
+      createdAt: yesterdayIso(),
+      status: 'in-progress',
+    });
+    mockDb.getTasks.mockResolvedValueOnce([t]);
+    await svc.loadTasks();
+
+    expect(svc.todayTasks()).toHaveLength(0);
+    expect(svc.todayBoardTasks()).toHaveLength(0);
+    expect(svc.tasks()[0].status).toBe('in-progress');
+  });
+
+  it('todayBoardTasks() keeps a carried task finished today in Done, but drops one finished earlier', async () => {
+    setCarryForward(true);
+    const finishedToday = makeTask({
+      title: 'finished today',
+      deadline: dayKey(-1),
+      createdAt: yesterdayIso(),
+      status: 'done',
+      completedAt: new Date().toISOString(),
+    });
+    const finishedEarlier = makeTask({
+      title: 'finished earlier',
+      deadline: dayKey(-2),
+      createdAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      status: 'done',
+      completedAt: yesterdayIso(),
+    });
+    mockDb.getTasks.mockResolvedValueOnce([finishedToday, finishedEarlier]);
+    await svc.loadTasks();
+
+    expect(svc.todayBoardTasks().map((task) => task.title)).toEqual(['finished today']);
+    expect(svc.todayTasks()).toHaveLength(0);
+  });
+
+  it('carry-forward does not pull future-dated or finished-earlier work onto today', async () => {
+    setCarryForward(true);
+    const future = makeTask({
+      title: 'future',
+      deadline: dayKey(3),
+      createdAt: yesterdayIso(),
+      status: 'todo',
+    });
+    const doneEarlier = makeTask({
+      title: 'done earlier',
+      deadline: dayKey(-1),
+      createdAt: yesterdayIso(),
+      status: 'done',
+      completedAt: yesterdayIso(),
+    });
+    mockDb.getTasks.mockResolvedValueOnce([future, doneEarlier]);
+    await svc.loadTasks();
+
+    expect(svc.todayTasks()).toHaveLength(0);
+    expect(svc.todayBoardTasks()).toHaveLength(0);
   });
 
   it('todayTasks() honours "Add to Today" over the date, because the user said so', async () => {
@@ -486,93 +573,6 @@ describe('TaskService', () => {
     expect(result).toHaveLength(1);
   });
 
-  // ── closeExpiredTasks (what "do not carry forward" means) ─────────────
-
-  /** Yesterday's date, and a task written yesterday, for the carry-forward cases. */
-  const yesterdayIso = (): string => {
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    return d.toISOString();
-  };
-  const yesterdayDay = (): string => yesterdayIso().slice(0, 10);
-
-  /** Turn carry-forward off the way the Settings page does. */
-  const stopCarryingForward = (): void => {
-    TestBed.inject(SettingsService).settings.set({
-      ...DEFAULT_SETTINGS,
-      carryForwardTasks: false,
-    });
-  };
-
-  it('closeExpiredTasks() does nothing while carry-forward is on, which is the default', async () => {
-    const stale = makeTask({ deadline: '2001-02-03' });
-    mockDb.getTasks.mockResolvedValueOnce([stale]);
-    await svc.loadTasks();
-
-    expect(await svc.closeExpiredTasks()).toBe(0);
-    expect(mockDb.updateTask).not.toHaveBeenCalled();
-    expect(svc.tasks()[0].status).toBe('todo');
-  });
-
-  it('closeExpiredTasks() closes a task the day after its deadline', async () => {
-    stopCarryingForward();
-    const stale = makeTask({ deadline: yesterdayDay() });
-    mockDb.getTasks.mockResolvedValueOnce([stale]);
-    await svc.loadTasks();
-
-    expect(await svc.closeExpiredTasks()).toBe(1);
-    const closed = svc.tasks()[0];
-    expect(closed.status).toBe('done');
-    expect(closed.completedAt).not.toBeNull();
-    // The task's own day is untouched — it is still filed under its own date,
-    // it is only no longer open.
-    expect(closed.deadline).toBe(yesterdayDay());
-    expect(mockDb.updateTask).toHaveBeenCalledTimes(1);
-  });
-
-  it('closeExpiredTasks() closes a task with no deadline the day after it was written', async () => {
-    stopCarryingForward();
-    const stale = makeTask({ deadline: null, createdAt: yesterdayIso() });
-    mockDb.getTasks.mockResolvedValueOnce([stale]);
-    await svc.loadTasks();
-
-    expect(await svc.closeExpiredTasks()).toBe(1);
-    expect(svc.tasks()[0].status).toBe('done');
-  });
-
-  it('closeExpiredTasks() leaves today, tomorrow and finished work alone', async () => {
-    stopCarryingForward();
-    const future = new Date();
-    future.setDate(future.getDate() + 3);
-
-    const dueToday = makeTask({ title: 'today', deadline: today });
-    const writtenToday = makeTask({ title: 'no deadline today' });
-    const upcoming = makeTask({ title: 'later', deadline: future.toISOString().slice(0, 10) });
-    const alreadyDone = makeTask({ title: 'done', deadline: '2001-02-03', status: 'done' });
-
-    mockDb.getTasks.mockResolvedValueOnce([dueToday, writtenToday, upcoming, alreadyDone]);
-    await svc.loadTasks();
-
-    expect(await svc.closeExpiredTasks()).toBe(0);
-    expect(mockDb.updateTask).not.toHaveBeenCalled();
-    expect(svc.tasks().map((task) => task.status)).toEqual(['todo', 'todo', 'todo', 'done']);
-  });
-
-  it('closeExpiredTasks() counts and closes every expired task in one pass', async () => {
-    stopCarryingForward();
-    const stale = [
-      makeTask({ title: 'a', deadline: yesterdayDay() }),
-      makeTask({ title: 'b', createdAt: yesterdayIso() }),
-      makeTask({ title: 'c', deadline: '2001-02-03' }),
-    ];
-    mockDb.getTasks.mockResolvedValueOnce(stale);
-    await svc.loadTasks();
-
-    expect(await svc.closeExpiredTasks()).toBe(3);
-    expect(svc.tasks().every((task) => task.status === 'done')).toBe(true);
-    expect(mockDb.updateTask).toHaveBeenCalledTimes(3);
-  });
-
   // ── expireTodayPins (a star is for one day) ───────────────────────────
 
   it("expireTodayPins() clears yesterday's stars and legacy stars in one quiet write", async () => {
@@ -622,20 +622,411 @@ describe('TaskService', () => {
     expect(svc.tasks()[0].todayOrder).toBeNull();
   });
 
-  it('runDailyUpkeep() closes expired work before re-asking the day', async () => {
-    stopCarryingForward();
-    const stale = makeTask({ title: 'stale', deadline: '2001-02-03', quadrant: 'urgent' });
-    mockDb.getTasks.mockResolvedValueOnce([stale]);
+  it('runDailyUpkeep() leaves earlier days exactly as they were left — status, quadrant and date', async () => {
+    setCarryForward(false);
+    const history = [
+      makeTask({
+        title: 'open',
+        deadline: yesterdayDay(),
+        createdAt: yesterdayIso(),
+        status: 'todo',
+        quadrant: 'urgent',
+      }),
+      makeTask({
+        title: 'doing',
+        deadline: yesterdayDay(),
+        createdAt: yesterdayIso(),
+        status: 'in-progress',
+        quadrant: 'important',
+      }),
+      makeTask({
+        title: 'done',
+        deadline: yesterdayDay(),
+        createdAt: yesterdayIso(),
+        status: 'done',
+        completedAt: yesterdayIso(),
+        quadrant: 'urgent-important',
+      }),
+      makeTask({
+        title: 'no deadline',
+        deadline: null,
+        createdAt: yesterdayIso(),
+        status: 'in-progress',
+        quadrant: 'neither',
+      }),
+    ];
+    mockDb.getTasks.mockResolvedValueOnce(history);
     await svc.loadTasks();
 
     await svc.runDailyUpkeep();
 
-    const settled = svc.tasks()[0];
-    // Closed by the calendar, so the quadrant reset below has nothing to clear:
-    // one write, not two.
-    expect(settled.status).toBe('done');
-    expect(settled.quadrant).toBe('urgent');
-    expect(mockDb.updateTask).toHaveBeenCalledTimes(1);
+    expect(mockDb.updateTask).not.toHaveBeenCalled();
+    expect(mockDb.createTask).not.toHaveBeenCalled();
+    expect(
+      svc.tasks().map((task) => [task.title, task.status, task.quadrant, task.deadline]),
+    ).toEqual([
+      ['open', 'todo', 'urgent', yesterdayDay()],
+      ['doing', 'in-progress', 'important', yesterdayDay()],
+      ['done', 'done', 'urgent-important', yesterdayDay()],
+      ['no deadline', 'in-progress', 'neither', null],
+    ]);
+  });
+
+  it('runDailyUpkeep() keeps carried work visible on today in the same state it was left in', async () => {
+    setCarryForward(true);
+    const open = makeTask({
+      title: 'open',
+      deadline: yesterdayDay(),
+      createdAt: yesterdayIso(),
+      status: 'todo',
+    });
+    const doing = makeTask({
+      title: 'doing',
+      deadline: yesterdayDay(),
+      createdAt: yesterdayIso(),
+      status: 'in-progress',
+    });
+    const done = makeTask({
+      title: 'done',
+      deadline: yesterdayDay(),
+      createdAt: yesterdayIso(),
+      status: 'done',
+      completedAt: yesterdayIso(),
+    });
+    mockDb.getTasks.mockResolvedValueOnce([open, doing, done]);
+    await svc.loadTasks();
+
+    await svc.runDailyUpkeep();
+
+    expect(mockDb.updateTask).not.toHaveBeenCalled();
+    expect(svc.todayTasks().map((task) => [task.title, task.status])).toEqual([
+      ['open', 'todo'],
+      ['doing', 'in-progress'],
+    ]);
+    // All three still live on yesterday's date, in their original states.
+    expect(svc.tasks().map((task) => [task.title, task.status, task.deadline])).toEqual([
+      ['open', 'todo', yesterdayDay()],
+      ['doing', 'in-progress', yesterdayDay()],
+      ['done', 'done', yesterdayDay()],
+    ]);
+  });
+
+  // ── recurring tasks (today's instance, and no duplicates) ─────────────
+
+  describe('recurring tasks', () => {
+    /** Saturday 26 December 2026, local time. */
+    const NOW = new Date(2026, 11, 26, 9, 0, 0);
+    const RECUR_TODAY = '2026-12-26';
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(NOW);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const localIso = (year: number, month: number, day: number): string =>
+      new Date(year, month - 1, day, 9, 0, 0).toISOString();
+
+    it('generates today’s instance from a daily template, even when the template is marked done', async () => {
+      const template = makeTask({
+        title: 'Stand-up',
+        description: 'Daily sync',
+        priority: 1,
+        quadrant: 'urgent-important',
+        deadline: '2026-12-25',
+        createdAt: localIso(2026, 12, 25),
+        status: 'done',
+        completedAt: localIso(2026, 12, 25),
+        tags: ['work'],
+        recurrence: { frequency: 'daily', interval: 1 },
+      });
+      mockDb.getTasks.mockResolvedValueOnce([template]);
+      await svc.loadTasks();
+
+      await svc.generateRecurringInstances();
+
+      const instances = svc.tasks().filter((task) => task.id !== template.id);
+      expect(instances).toHaveLength(1);
+      expect(instances[0]).toMatchObject({
+        title: 'Stand-up',
+        description: 'Daily sync',
+        priority: 1,
+        quadrant: 'urgent-important',
+        status: 'todo',
+        deadline: RECUR_TODAY,
+        recurrence: { frequency: 'daily', interval: 1 },
+      });
+      expect(instances[0].tags).toEqual(['work', 'recurring']);
+      expect(mockDb.createTask).toHaveBeenCalledTimes(1);
+      // The template itself is untouched on yesterday's date in Done.
+      expect(template.status).toBe('done');
+      expect(template.deadline).toBe('2026-12-25');
+    });
+
+    it('keeps the repeat rule on a generated occurrence without treating it as another template', async () => {
+      const template = makeTask({
+        title: 'Stand-up',
+        deadline: '2026-12-25',
+        createdAt: localIso(2026, 12, 25),
+        recurrence: { frequency: 'daily', interval: 1 },
+        tags: ['work'],
+      });
+      mockDb.getTasks.mockResolvedValueOnce([template]);
+      await svc.loadTasks();
+
+      await svc.generateRecurringInstances();
+      await svc.generateRecurringInstances();
+
+      const occurrences = svc.tasks().filter((task) => task.id !== template.id);
+      expect(occurrences).toHaveLength(1);
+      expect(occurrences[0]).toMatchObject({
+        title: 'Stand-up',
+        recurrence: { frequency: 'daily', interval: 1 },
+      });
+      expect(occurrences[0].tags).toContain('recurring');
+      // The occurrence carries the rule for display, but only the original
+      // template is allowed to create the next day's card.
+      expect(mockDb.createTask).toHaveBeenCalledTimes(1);
+    });
+
+    it('repairs older occurrences that were stored without a repeat rule', async () => {
+      const template = makeTask({
+        title: 'Stand-up',
+        deadline: '2026-12-25',
+        createdAt: localIso(2026, 12, 25),
+        recurrence: { frequency: 'daily', interval: 1 },
+      });
+      const olderOccurrence = makeTask({
+        title: 'Stand-up',
+        deadline: '2026-12-24',
+        createdAt: localIso(2026, 12, 24),
+        recurrence: null,
+        tags: ['recurring'],
+      });
+      mockDb.getTasks.mockResolvedValueOnce([template, olderOccurrence]);
+      await svc.loadTasks();
+
+      await svc.runDailyUpkeep();
+
+      expect(svc.tasks().find((task) => task.id === olderOccurrence.id)?.recurrence).toEqual({
+        frequency: 'daily',
+        interval: 1,
+      });
+      // The repaired card still does not act as a second template.
+      expect(
+        svc.tasks().filter((task) => task.title === 'Stand-up' && task.deadline === RECUR_TODAY),
+      ).toHaveLength(1);
+    });
+
+    it('editing No repeat on an occurrence stops the whole series', async () => {
+      const template = makeTask({
+        title: 'Stand-up',
+        deadline: '2026-12-25',
+        createdAt: localIso(2026, 12, 25),
+        recurrence: { frequency: 'daily', interval: 1 },
+      });
+      const occurrence = makeTask({
+        title: 'Stand-up',
+        deadline: RECUR_TODAY,
+        createdAt: NOW.toISOString(),
+        recurrence: { frequency: 'daily', interval: 1 },
+        tags: ['recurring'],
+      });
+      mockDb.getTasks.mockResolvedValueOnce([template, occurrence]);
+      await svc.loadTasks();
+
+      await svc.updateTask({ ...occurrence, recurrence: null });
+
+      expect(svc.tasks().find((task) => task.id === occurrence.id)?.recurrence).toBeNull();
+      expect(svc.tasks().find((task) => task.id === template.id)?.recurrence).toBeNull();
+    });
+
+    it('editing No repeat on the template clears the occurrence’s repeat badge too', async () => {
+      const template = makeTask({
+        title: 'Stand-up',
+        deadline: '2026-12-25',
+        createdAt: localIso(2026, 12, 25),
+        recurrence: { frequency: 'daily', interval: 1 },
+      });
+      const occurrence = makeTask({
+        title: 'Stand-up',
+        deadline: RECUR_TODAY,
+        createdAt: NOW.toISOString(),
+        recurrence: { frequency: 'daily', interval: 1 },
+        tags: ['recurring'],
+      });
+      mockDb.getTasks.mockResolvedValueOnce([template, occurrence]);
+      await svc.loadTasks();
+
+      await svc.updateTask({ ...template, recurrence: null });
+
+      expect(svc.tasks().find((task) => task.id === occurrence.id)?.recurrence).toBeNull();
+    });
+
+    it('does not duplicate today’s instance when upkeep runs again', async () => {
+      const template = makeTask({
+        title: 'Stand-up',
+        deadline: '2026-12-25',
+        createdAt: localIso(2026, 12, 25),
+        recurrence: { frequency: 'daily', interval: 1 },
+      });
+      mockDb.getTasks.mockResolvedValueOnce([template]);
+      await svc.loadTasks();
+
+      await svc.generateRecurringInstances();
+      await svc.generateRecurringInstances();
+
+      expect(svc.tasks().filter((task) => task.title === 'Stand-up')).toHaveLength(2);
+      expect(mockDb.createTask).toHaveBeenCalledTimes(1);
+    });
+
+    it('treats a recurring task dated today as today’s occurrence instead of adding a copy', async () => {
+      const template = makeTask({
+        title: 'Stand-up',
+        deadline: RECUR_TODAY,
+        createdAt: NOW.toISOString(),
+        recurrence: { frequency: 'daily', interval: 1 },
+      });
+      mockDb.getTasks.mockResolvedValueOnce([template]);
+      await svc.loadTasks();
+
+      await svc.generateRecurringInstances();
+
+      expect(mockDb.createTask).not.toHaveBeenCalled();
+    });
+
+    it('does not start a future-dated recurring task before its own day', async () => {
+      const futureTemplate = makeTask({
+        title: 'New year review',
+        deadline: '2027-01-01',
+        createdAt: NOW.toISOString(),
+        recurrence: { frequency: 'daily', interval: 1 },
+      });
+      mockDb.getTasks.mockResolvedValueOnce([futureTemplate]);
+      await svc.loadTasks();
+
+      await svc.generateRecurringInstances();
+
+      expect(mockDb.createTask).not.toHaveBeenCalled();
+    });
+
+    it('does not generate a recurring instance past its end date', async () => {
+      const ended = makeTask({
+        title: 'Old habit',
+        deadline: '2026-12-20',
+        createdAt: localIso(2026, 12, 20),
+        recurrence: { frequency: 'daily', interval: 1, endDate: '2026-12-25' },
+      });
+      mockDb.getTasks.mockResolvedValueOnce([ended]);
+      await svc.loadTasks();
+
+      await svc.generateRecurringInstances();
+
+      expect(mockDb.createTask).not.toHaveBeenCalled();
+    });
+
+    it('weekly without chosen days repeats on the start day’s weekday', async () => {
+      const dueToday = makeTask({
+        title: 'Weekend review',
+        deadline: '2026-12-19', // Saturday, a week before today
+        createdAt: localIso(2026, 12, 19),
+        recurrence: { frequency: 'weekly', interval: 1 },
+      });
+      const wrongWeekday = makeTask({
+        title: 'Monday review',
+        deadline: '2026-12-21', // Monday
+        createdAt: localIso(2026, 12, 21),
+        recurrence: { frequency: 'weekly', interval: 1 },
+      });
+      mockDb.getTasks.mockResolvedValueOnce([dueToday, wrongWeekday]);
+      await svc.loadTasks();
+
+      await svc.generateRecurringInstances();
+
+      expect(
+        svc
+          .tasks()
+          .filter((task) => task.id !== dueToday.id && task.id !== wrongWeekday.id)
+          .map((task) => task.title),
+      ).toEqual(['Weekend review']);
+      expect(mockDb.createTask).toHaveBeenCalledTimes(1);
+    });
+
+    it('weekly with chosen days repeats only on those days', async () => {
+      const saturday = makeTask({
+        title: 'Saturday chore',
+        deadline: '2026-12-20',
+        createdAt: localIso(2026, 12, 20),
+        recurrence: { frequency: 'weekly', interval: 1, days: [6] },
+      });
+      const friday = makeTask({
+        title: 'Friday chore',
+        deadline: '2026-12-20',
+        createdAt: localIso(2026, 12, 20),
+        recurrence: { frequency: 'weekly', interval: 1, days: [5] },
+      });
+      mockDb.getTasks.mockResolvedValueOnce([saturday, friday]);
+      await svc.loadTasks();
+
+      await svc.generateRecurringInstances();
+
+      expect(
+        svc
+          .tasks()
+          .filter((task) => task.id !== saturday.id && task.id !== friday.id)
+          .map((task) => task.title),
+      ).toEqual(['Saturday chore']);
+      expect(mockDb.createTask).toHaveBeenCalledTimes(1);
+    });
+
+    it('monthly repeats on the start day’s day of the month', async () => {
+      const dueToday = makeTask({
+        title: 'Monthly report',
+        deadline: '2026-11-26',
+        createdAt: localIso(2026, 11, 26),
+        recurrence: { frequency: 'monthly', interval: 1 },
+      });
+      const wrongDay = makeTask({
+        title: 'Monthly invoice',
+        deadline: '2026-11-25',
+        createdAt: localIso(2026, 11, 25),
+        recurrence: { frequency: 'monthly', interval: 1 },
+      });
+      mockDb.getTasks.mockResolvedValueOnce([dueToday, wrongDay]);
+      await svc.loadTasks();
+
+      await svc.generateRecurringInstances();
+
+      expect(
+        svc
+          .tasks()
+          .filter((task) => task.id !== dueToday.id && task.id !== wrongDay.id)
+          .map((task) => task.title),
+      ).toEqual(['Monthly report']);
+      expect(mockDb.createTask).toHaveBeenCalledTimes(1);
+    });
+
+    it('upkeep generates today’s recurring instance without touching earlier occurrences', async () => {
+      const template = makeTask({
+        title: 'Stand-up',
+        deadline: '2026-12-25',
+        createdAt: localIso(2026, 12, 25),
+        status: 'in-progress',
+        recurrence: { frequency: 'daily', interval: 1 },
+      });
+      mockDb.getTasks.mockResolvedValueOnce([template]);
+      await svc.loadTasks();
+
+      await svc.runDailyUpkeep();
+
+      expect(template.status).toBe('in-progress');
+      expect(template.deadline).toBe('2026-12-25');
+      expect(mockDb.updateTask).not.toHaveBeenCalled();
+      expect(svc.tasks().filter((task) => task.title === 'Stand-up')).toHaveLength(2);
+    });
   });
 
   // ── focusQuadrant (which quadrant the start-focus button follows) ─────────

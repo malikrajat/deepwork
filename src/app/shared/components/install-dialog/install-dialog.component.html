@@ -1,0 +1,158 @@
+@if (install.dialogOpen()) {
+  <div class="install-backdrop" role="presentation" (click)="onBackdropClick($event)">
+    <div
+      class="install-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="install-dialog-title"
+    >
+      <button type="button" class="install-close" aria-label="Close" (click)="close()">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+        >
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+
+      <div class="install-icon" aria-hidden="true">
+        @if (isInstallView()) {
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+            <polyline points="7,10 12,15 17,10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+        } @else {
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <path d="M20 6L9 17l-5-5" />
+          </svg>
+        }
+      </div>
+
+      @if (isInstallView()) {
+        <h2 id="install-dialog-title" class="install-title gradient-text">Install DeepWork</h2>
+        <p class="install-subtitle">{{ installIntro() }}</p>
+
+        <ul class="install-benefits">
+          @for (benefit of benefits(); track benefit) {
+            <li>
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                aria-hidden="true"
+              >
+                <polyline points="20,6 9,17 4,12" />
+              </svg>
+              <span>{{ benefit }}</span>
+            </li>
+          }
+        </ul>
+
+        @if (install.canInstall()) {
+          <button type="button" class="install-primary" (click)="install.install()">
+            Install DeepWork
+          </button>
+          <p class="install-hint">
+            Your browser will ask once. After that DeepWork opens from its own icon.
+          </p>
+        } @else {
+          <div class="install-steps">
+            <span class="install-steps-label">How to install in this browser</span>
+            <p>{{ install.hint }}</p>
+            @if (install.isMobile()) {
+              <p class="install-mobile-note">
+                On a phone, DeepWork installs to your home screen: it then opens full screen,
+                without the address bar, and works offline.
+              </p>
+            }
+          </div>
+        }
+
+        <p class="install-footnote">
+          Nothing leaves this device. Installing only adds a window and an icon; your tasks and
+          sessions stay where they are.
+        </p>
+      } @else {
+        <h2 id="install-dialog-title" class="install-title gradient-text">DeepWork is installed</h2>
+        <p class="install-subtitle">
+          It opens from its own icon. Two things make it easier to keep to hand — and the app can
+          only point at them, because a web app is not allowed to change them itself.
+        </p>
+
+        @if (showsStartupSteps()) {
+          <section class="install-section">
+            <h3>Start it with your computer</h3>
+            <ol class="install-steps-list">
+              @for (step of startupSteps(); track step) {
+                <li>{{ step }}</li>
+              }
+            </ol>
+            <p class="install-note">
+              On {{ install.osName }}, that is where the setting lives. The desktop app can do it
+              with one switch instead; this copy cannot write a login item on its own.
+            </p>
+          </section>
+        } @else {
+          <section class="install-section">
+            <h3>On your phone</h3>
+            <p class="install-note">
+              Phones do not start apps when you unlock them. DeepWork opens from your home screen,
+              full screen, and your timer keeps its place while you use other apps.
+            </p>
+          </section>
+        }
+
+        <section class="install-section">
+          <h3>Keep the timer above other windows</h3>
+          @if (install.canFloatOnTop) {
+            <p class="install-note">
+              A browser tab cannot stay above other applications, but Chromium can float a small
+              DeepWork timer window over them.
+            </p>
+            <button type="button" class="install-secondary" (click)="toggleFloat()">
+              {{ floating.label() }}
+            </button>
+          } @else {
+            <p class="install-note">
+              This browser cannot float a window above other applications. The DeepWork desktop app
+              can — its <strong>Always on top</strong> switch keeps the whole window in front. In a
+              browser, the mini widget stays on top of this tab.
+            </p>
+          }
+        </section>
+
+        <div class="install-actions">
+          <button type="button" class="install-secondary" (click)="close()">Done</button>
+          @if (!install.startupAcknowledged()) {
+            <button type="button" class="install-primary" (click)="acknowledge()">
+              Got it, don't ask again
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

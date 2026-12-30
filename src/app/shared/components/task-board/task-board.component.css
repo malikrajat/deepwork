@@ -1,0 +1,546 @@
+:host {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(240px, 1fr));
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+}
+/* Narrow windows scroll the way a Jira board does: columns stay full width
+ and the board moves sideways instead of squashing three into one. */
+@media (max-width: 960px) {
+  .board {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(240px, 1fr);
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+}
+/* A phone has no room to scroll a board sideways and drag a card at the
+ same time: the sideways scroll the 960px rule above asks for is what
+ makes a column unreachable while a card is in the air, and a 240px
+ column is wider than the page it would be read on. So the board becomes
+ one column per row — the Jira board turned on its side — which keeps all
+ three statuses on screen and every one of them a drop target.
+ 'grid-auto-flow: row' has to be stated here: the 960px rule set it to
+ 'column', and auto-placement is what decides whether the stack flows
+ downward or sideways once there is only one grid track. */
+@media (max-width: 640px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
+    grid-auto-columns: minmax(0, 1fr);
+    overflow-x: auto;
+    overflow-y: auto;
+    gap: 10px;
+    /* A flick that reaches the end of the board must not carry on into
+       the page behind it. */
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* A grid track sized '1fr' will not shrink below the smallest its item
+ can be, and its item will not shrink below its own content's minimum —
+ so the loop above asks for 'minmax(0, 1fr)' and the column says the same
+ thing in its own terms here. Without both, one long title or one wide
+ badge pushes the column, and with it the page, sideways. */
+.board-column {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+}
+.column-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--glass-border);
+}
+.column-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.column-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.column-count {
+  margin-left: auto;
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.column-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+}
+.column-body::-webkit-scrollbar {
+  width: 4px;
+}
+.column-body::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.2);
+  border-radius: 4px;
+}
+.column-empty {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 18px 8px;
+  border: 1px dashed rgba(139, 92, 246, 0.16);
+  border-radius: 10px;
+}
+
+/* Layout only — no background or border here on purpose. Those live in the
+ shared status classes in styles.css, which is what makes a card's colour
+ identical on Tasks, on Today and in the drag preview (an encapsulated
+ copy of the same declaration would win and drift out of sync). */
+.task-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px 7px 14px;
+  border-radius: 12px;
+  cursor: grab;
+  outline: none;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+.task-card:active {
+  cursor: grabbing;
+}
+.task-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+/* A focus ring you can actually find, on a card whose background already
+   carries the status tint. */
+.task-card:focus-visible {
+  box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.75);
+}
+.card-accent {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--card-accent, var(--color-accent-primary));
+}
+.drag-grip {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  opacity: 0.35;
+}
+.task-card:hover .drag-grip {
+  opacity: 0.85;
+}
+.order-num {
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.card-title {
+  display: block;
+  /* The title carries the tooltip, so it must be only as wide as its
+     text: stretched across the row, a short title popped the tooltip
+     over the empty space beside it. A long title still clamps and
+     ellipsises against the card's full width. */
+  align-self: flex-start;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-meta {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+}
+.meta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  padding: 0 5px;
+  border-radius: 6px;
+  white-space: nowrap;
+  line-height: 1.55;
+  flex-shrink: 0;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--color-text-muted);
+}
+.meta-badge.updated {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.meta-badge.deadline.overdue {
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.3);
+}
+.meta-badge.quadrant {
+  color: var(--color-text-secondary);
+}
+.meta-badge.recurring {
+  color: rgb(167, 139, 250);
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.priority-badge {
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+.priority-badge.p1 {
+  background: var(--priority-p1-bg);
+  color: var(--priority-p1-color);
+}
+.priority-badge.p2 {
+  background: var(--priority-p2-bg);
+  color: var(--priority-p2-color);
+}
+.priority-badge.p3 {
+  background: var(--priority-p3-bg);
+  color: var(--priority-p3-color);
+}
+.priority-badge.p4 {
+  background: var(--priority-p4-bg);
+  color: var(--priority-p4-color);
+}
+
+.icon-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.icon-btn:hover {
+  background: rgba(139, 92, 246, 0.1);
+  color: var(--timer-work-color);
+}
+.icon-btn.on {
+  color: var(--priority-p2-color);
+}
+.icon-btn.danger:hover {
+  background: rgba(239, 68, 68, 0.1);
+  color: #f87171;
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.3;
+}
+.cdk-drag-animating {
+  transition: transform 200ms ease;
+}
+.column-body.cdk-drop-list-dragging .task-card:not(.cdk-drag-placeholder) {
+  transition: transform 200ms ease;
+}
+
+/* Touch sizes for the things a finger has to hit. Nothing here is smaller
+   than it is on the desktop: the 24px icons, the 10px grip and the 30px
+   card all keep their look, they simply answer a tap over a larger area —
+   which is the only way the today / edit / delete controls, and the card
+   itself, are reachable at all. */
+@media (max-width: 640px) {
+  .task-card {
+    min-height: 44px;
+    /* A card at 320px carries three 44px-tall buttons, a 10px title and up
+       to four meta badges inside about 230px. Fitting them on one line is
+       not possible without either cutting the badges off or letting the
+       row push the card wider than the phone, so the card is allowed to
+       take a second line instead. */
+    flex-wrap: wrap;
+  }
+  .drag-grip {
+    justify-content: center;
+    width: 24px;
+    min-height: 44px;
+  }
+  .icon-btn {
+    width: 32px;
+    height: 44px;
+  }
+  /* Tall enough that an empty column is still a comfortable thing to drop
+     a card onto, since here the whole column is the target. */
+  .board-column {
+    min-height: 120px;
+  }
+  /* The column scrolls its own cards instead of stretching without limit:
+     one column holding a hundred tasks would otherwise push the next
+     status several screens down, and a status you cannot see is one you
+     cannot drag a card onto. 'dvh' after 'vh' for the same reason the
+     board's own section heights use it: the cap has to match the window
+     the phone is actually showing, not the one it would show with its URL
+     bar hidden. */
+  .column-body {
+    max-height: 60vh;
+    max-height: 60dvh;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* ===== Large screens =====
+
+   The board above divides whatever width it is given into three equal
+   columns, which is right for a window and wrong for a wall: on a 3840px
+   screen each column reached about 680px, so a card held its title against
+   one edge and its four controls against the other with half a metre of
+   empty surface between them — a letterbox, read by moving the eye across
+   it twice.
+
+   The fix is the board's width rather than its columns'. Capping the board
+   and centring it keeps the three tracks equal and the columns at about
+   520px, which is the width a card was drawn for: a title, up to four meta
+   badges and the priority chip plus three buttons all inside one glance.
+   Nothing about the grid changes — the same three columns in the same
+   order, still one drop target each — only how much room they are asked to
+   share. */
+@media (min-width: 1920px) {
+  .board {
+    max-width: 1600px;
+    margin-inline: auto;
+  }
+}
+
+/* ===== Very large screens =====
+
+   Past 2560px the board is read from across a room, which is the distance
+   the type ladder in styles.css climbs for. The card title is what this
+   page is read for, so it takes the ladder's 16px step and the badges
+   around it take the 12px one; the column heading follows at 14px. Sizes
+   are the published tokens rather than new numbers, so the board grows
+   with every other page instead of on its own. */
+@media (min-width: 2560px) {
+  .column-header {
+    padding: 13px 16px;
+  }
+  .column-title {
+    font-size: var(--text-sm);
+  }
+  .column-count,
+  .meta-badge,
+  .priority-badge,
+  .order-num {
+    font-size: var(--text-2xs);
+  }
+  .column-empty {
+    font-size: var(--text-sm);
+  }
+  .card-title {
+    font-size: var(--text-md);
+  }
+  /* Bigger type needs a bigger row around it, or a 16px title sits in the
+     same 7px of padding it had at 13px and the card reads as cramped.
+     The controls grow with it for the same reason. */
+  .task-card {
+    padding: 9px 11px 9px 16px;
+  }
+  .column-body {
+    gap: 10px;
+    padding: 12px;
+  }
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+  /* The order number is two digits in a fixed 14px box, which a 10px
+     monospace figure fits and a 12px one does not. */
+  .order-num {
+    width: 18px;
+  }
+}
+
+/* Right-click menu: the same choices the Matrix offers, on a board card.
+   It is fixed to the pointer so it can open over a column's own scroll
+   area, and it shares the Matrix's panel look so the app has one menu. */
+.board-menu {
+  position: fixed;
+  z-index: 1200;
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--surface-float);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(139, 92, 246, 0.28);
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  animation: board-menu-in 0.12s ease-out;
+}
+@keyframes board-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.menu-header {
+  padding: 6px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--glass-border);
+}
+.menu-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.menu-subtitle {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.menu-section {
+  padding: 2px 0;
+}
+.menu-section + .menu-section {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--glass-border);
+}
+.menu-section-title {
+  display: block;
+  padding: 2px 10px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+}
+.menu-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.menu-option:hover,
+.menu-option:focus-visible {
+  background: rgba(139, 92, 246, 0.13);
+  color: var(--color-text-primary);
+  outline: none;
+}
+.menu-option.is-current {
+  background: rgba(139, 92, 246, 0.08);
+}
+.menu-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.menu-dot.unassigned {
+  background: var(--color-text-muted);
+}
+.menu-dot.edit {
+  background: var(--color-accent-primary);
+}
+.menu-dot.focus {
+  background: #34d399;
+}
+.menu-dot.today {
+  background: var(--priority-p2-color);
+}
+.menu-option-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+.menu-option-desc {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu-check {
+  flex-shrink: 0;
+  color: var(--color-accent-primary);
+}

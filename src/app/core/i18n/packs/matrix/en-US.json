@@ -1,0 +1,107 @@
+{
+  "pages": {
+    "matrix": {
+      "eyebrow": "Decide what matters",
+      "title": "Eisenhower Matrix",
+      "subtitle": "Sort today's tasks by urgency and importance to know what to do first",
+      "progress": {
+        "tooltip": "Tasks you've sorted into a quadrant vs. still unassigned",
+        "prioritized": "prioritized"
+      },
+      "focusFirst": {
+        "tooltip": "Start focus on the first task in the Do First quadrant",
+        "label": "Focus first"
+      },
+      "addTask": {
+        "tooltip": "Add a task already sorted as Do First",
+        "label": "Add task"
+      },
+      "guide": {
+        "show": "How does this work?",
+        "hide": "Hide guide",
+        "doFirstTail": "— urgent & important. Handle these yourself, right away.",
+        "scheduleTail": "— important but not urgent. Block focus time for these before they become urgent.",
+        "delegateTail": "— urgent but not important. Hand these off if you can, or batch them quickly.",
+        "eliminateTail": "— neither urgent nor important. Question whether these need doing at all.",
+        "hint": "Drag a card between columns — or focus a card and press <strong>1</strong> (Do First), <strong>2</strong> (Schedule), <strong>3</strong> (Delegate), <strong>4</strong> (Eliminate) or <strong>0</strong> (Unassigned). Change a task's status with the <strong>To Do / Doing / Done</strong> switch on its card — one click updates it. Right-click any card for the full menu: move it to another quadrant and set its status in one place. The order of the cards is the order the <strong>Calendar</strong> schedules them in — put a task at the top of a quadrant and it runs first, with pomodoro breaks reserved between blocks. Drag the <strong>divider</strong> beside the task list to widen it (double-click resets, arrow keys work too), drag the dividers <em>between</em> the quadrants to rebalance them (double-click evens them out), use the <strong>chevrons</strong> to fold a quadrant or the task list away, and the <strong>expand arrows</strong> beside a quadrant's title to give it the whole board — clicking them again puts the layout back. A folded quadrant becomes a strip at the bottom, and the quadrants still open take the space it gave up. Fold all four and the board turns into an overview of every quadrant: open one from there, or open all four at once."
+      },
+      "calendar": {
+        "tooltip": "See these tasks mapped onto a pomodoro timeline",
+        "open": "Open calendar"
+      },
+      "empty": {
+        "title": "No tasks for today yet",
+        "body": "Add a task to start sorting it into a quadrant.",
+        "cta": "Go to Tasks"
+      },
+      "folded": {
+        "kicker": "Board overview",
+        "title": "All four quadrants are folded",
+        "openAllAria": "Open all quadrants",
+        "openAll": "Open all",
+        "noTasks": "No tasks here yet",
+        "more": "+{count} more",
+        "hint": "Folded quadrants keep their tasks. Open one to see its cards, or <strong>open all four</strong> to bring the whole board back."
+      },
+      "quadrants": {
+        "expand": "Expand {label}",
+        "addTask": "Add a task to {label}",
+        "restore": "Restore the layout",
+        "maximize": "Maximize {label}",
+        "restoreTooltip": "Restore the layout you had",
+        "maximizeTooltip": "Give {label} the whole board",
+        "collapse": "Collapse {label}"
+      },
+      "card": {
+        "statusFor": "Status for {title}",
+        "due": "Due {deadline}",
+        "priority": "Priority {priority}",
+        "focusAria": "Start focus on {title}",
+        "focusTooltip": "Start focus on this task",
+        "editAria": "Edit {title}",
+        "editTooltip": "Edit task",
+        "emptyDrop": "Drop tasks here"
+      },
+      "splitters": {
+        "resizeQuadrantsAria": "Resize the quadrants",
+        "resizeQuadrantsTooltip": "Drag to resize · double-click to even them out",
+        "resizeRowsAria": "Resize the quadrant rows",
+        "resizeListAria": "Resize the task list",
+        "resizeListTooltip": "Drag to resize · double-click to reset"
+      },
+      "unassigned": {
+        "title": "Unassigned",
+        "addAria": "Add a task without a quadrant",
+        "addTooltip": "Add a task without a quadrant",
+        "expandList": "Expand the task list",
+        "collapseList": "Collapse the task list",
+        "dropHere": "Drop here",
+        "allAssigned": "All tasks assigned!"
+      },
+      "menu": {
+        "actionsFor": "Actions for {title}",
+        "editTask": "Edit task",
+        "editTaskDesc": "Title, date, priority, repeat",
+        "startFocus": "Start focus",
+        "startFocusDesc": "Start timer on dashboard",
+        "moveToQuadrant": "Move to quadrant",
+        "unassigned": "Unassigned",
+        "backToTaskList": "Back to task list",
+        "status": "Status"
+      },
+      "ts": {
+        "foldedSummaryEmpty": "Nothing is sorted into a quadrant yet. Open one to start sorting today’s work.",
+        "foldedSummary": "{count, plural, one {# task is} other {# tasks are}} sorted and waiting inside. Open a quadrant to see its cards.",
+        "foldedTileLabel": "Open {label} — {count, plural, one {# task} other {# tasks}}",
+        "markAs": "Mark as {status}",
+        "cardLabel": "{title} — {context}. Use the status buttons to change status, press 1-4 or 0 to move it, or right-click for all options.",
+        "cardTooltip": "{title}\n\n{context} · click a status button · drag or press 1–4 / 0 · right-click for all options",
+        "deadline": {
+          "today": "today",
+          "tomorrow": "tomorrow",
+          "yesterday": "yesterday"
+        }
+      }
+    }
+  }
+}

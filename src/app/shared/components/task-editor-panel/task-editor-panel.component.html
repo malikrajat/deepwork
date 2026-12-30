@@ -1,0 +1,151 @@
+@if (editor.isOpen()) {
+  <div class="panel-backdrop" role="presentation" (click)="close()"></div>
+  <div class="slide-panel" role="dialog" aria-modal="true" aria-labelledby="task-editor-heading">
+    <div class="panel-header">
+      <h2 id="task-editor-heading">{{ editor.editingTask() ? 'Edit Task' : 'New Task' }}</h2>
+      <button class="icon-btn" type="button" (click)="close()" aria-label="Close">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+    <form class="panel-form" (submit)="submitForm($event)">
+      <app-form-field label="Title" [fieldState]="taskForm.title()" [hint]="titleHint()">
+        <div class="dictation-field" [class.with-dictation]="speech.available">
+          <input
+            #taskTitleInput
+            type="text"
+            [formField]="taskForm.title"
+            placeholder="What needs to be done?"
+          />
+          <app-mic-button owner="task-title" (dictation)="insertIntoTitle($event)" />
+        </div>
+      </app-form-field>
+
+      <!-- A title is enough: state plainly what the hidden fields will be -->
+      <p class="defaults-note">
+        Only a title is needed. It is saved with <strong>{{ advancedSummary() }}</strong>.
+        <span
+          >Title up to {{ titleMax }} characters · description up to
+          {{ descriptionMax }} characters.</span
+        >
+      </p>
+
+      <button
+        class="advanced-toggle"
+        type="button"
+        [attr.aria-expanded]="advancedOpen()"
+        (click)="advancedOpen.set(!advancedOpen())"
+      >
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          [class.open]="advancedOpen()"
+        >
+          <polyline points="9,6 15,12 9,18" />
+        </svg>
+        {{ advancedOpen() ? 'Hide advanced options' : 'Advanced options' }}
+      </button>
+
+      @if (advancedOpen()) {
+        <div class="advanced-fields">
+          <app-form-field
+            label="Description"
+            [fieldState]="taskForm.description()"
+            [hint]="descriptionHint()"
+          >
+            <div class="dictation-field is-textarea" [class.with-dictation]="speech.available">
+              <textarea
+                #taskDescriptionInput
+                [formField]="taskForm.description"
+                rows="3"
+                placeholder="Optional details..."
+              ></textarea>
+              <app-mic-button
+                owner="task-description"
+                (dictation)="insertIntoDescription($event)"
+              />
+            </div>
+          </app-form-field>
+          <div class="form-row">
+            <app-form-field label="Priority" [fieldState]="taskForm.priority()">
+              <select [formField]="taskForm.priority">
+                <option value="1">P1 — Critical</option>
+                <option value="2">P2 — High</option>
+                <option value="3">P3 — Medium</option>
+                <option value="4">P4 — Low</option>
+              </select>
+            </app-form-field>
+            <app-form-field label="Quadrant" [fieldState]="taskForm.quadrant()">
+              <select [formField]="taskForm.quadrant">
+                <option value="">Unassigned</option>
+                <option value="urgent-important">Urgent + Important</option>
+                <option value="important">Important</option>
+                <option value="urgent">Urgent</option>
+                <option value="neither">Neither</option>
+              </select>
+            </app-form-field>
+          </div>
+          <app-form-field
+            label="Deadline"
+            [fieldState]="taskForm.deadline()"
+            hint="Starts on today — move it to any later day, or clear it for no deadline"
+          >
+            <input type="date" [formField]="taskForm.deadline" />
+          </app-form-field>
+          <!-- Recurrence config -->
+          <app-form-field label="Repeat" [fieldState]="taskForm.recurFrequency()">
+            <select [formField]="taskForm.recurFrequency">
+              <option value="">No repeat</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </app-form-field>
+          @if (taskFormModel().recurFrequency) {
+            <div class="recurrence-options">
+              @if (taskFormModel().recurFrequency === 'weekly') {
+                <div class="form-group">
+                  <span class="field-label" id="task-editor-recur-days">Days</span>
+                  <div class="day-picker" role="group" aria-labelledby="task-editor-recur-days">
+                    @for (d of weekDays; track d.value) {
+                      <button
+                        type="button"
+                        class="day-btn"
+                        [class.active]="formRecurDays.includes(d.value)"
+                        (click)="toggleDay(d.value)"
+                      >
+                        {{ d.label }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+              <app-form-field label="End date (optional)" [fieldState]="taskForm.recurEndDate()">
+                <input type="date" [formField]="taskForm.recurEndDate" />
+              </app-form-field>
+            </div>
+          }
+        </div>
+      }
+      <div class="form-actions">
+        <button type="button" class="btn btn-ghost" (click)="close()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="taskForm().invalid()">
+          {{ editor.editingTask() ? 'Save Changes' : 'Create Task' }}
+        </button>
+      </div>
+    </form>
+  </div>
+}

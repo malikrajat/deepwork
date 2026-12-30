@@ -5,7 +5,301 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [3.6.0] – 2026-11-26
+## [5.1.0] - 2026-12-29
+
+### Changed
+- **Reminders no longer take over the desktop.** Minimizing DeepWork now keeps
+  it minimized, and water or movement reminders never unminimize, expand, focus
+  or force the window always-on-top. OS notifications remain the non-blocking
+  surface; the mini widget is entered only from the app's own control.
+- **Settings filters replace scroll jumps.** The Settings page chips now show
+  only the selected card, include **All**, and toggle back to the full wall when
+  the active chip is pressed again.
+- **Goals and Breakdown were simplified into one clear flow.** Goals now collect
+  optional smaller steps directly, starter placeholder milestones are no longer
+  injected, raw `null` and ID fields were removed, and Breakdown uses the
+  user-entered steps. A visible Goals → Breakdown → Schedule workflow and
+  two-way deep links connect a specific goal, its plan and its editor.
+- **The Voice & language page is focused on user tasks.** Dictation, translation
+  and custom vocabulary stay visible; runtime diagnostics, engine catalogues,
+  pipeline tester, dictionary statistics and cheat-sheet grids were removed, with
+  user preferences and privacy folded into disclosures.
+
+### Added
+- **Voice typing across the app.** Every free-text input, search box, command
+  palette and textarea now receives the same microphone control, while existing
+  field microphones are not duplicated.
+
+### Fixed
+- Scrollbars are hidden everywhere without disabling scrolling.
+- Matrix and Goals header rows and icons are vertically centered.
+- Generated recurring occurrences retain their repeat rule, older occurrences
+  are repaired, and turning repeat off on a visible task stops the whole series.
+- Search fields retain accessible target sizes after gaining the microphone.
+
+## [5.0.0] - 2026-12-26
+
+### Added
+- **Complete offline UI localization across every page and shared surface.**
+  All 18 pages — Dashboard, Today, Tasks, Calendar, Matrix, Analytics, Time by
+  Task, Settings, Voice, Goals, Breakdown, Progress, Reminders, Habits, Journal,
+  About, Contact and Legal — plus the desktop-preference, Quiet, Logs & Visitor,
+  voice-overlay and microphone panels are translated in `en-US`, `de-DE` and
+  `fr-FR`. Page and shared copy lives in lazy-registered locale packs (with
+  separate lazy legal catalogues and translated privacy/terms prose), keeping
+  full key and placeholder parity, ICU plurals, locale-aware `Intl` dates,
+  durations and numbers, and live re-rendering when the language changes.
+  Generated copy — goals, plans, breakdowns, insights/KPI labels, progress and
+  reschedule notices, backup validation/summary text, quiet and speech messages
+  and voice defaults — now renders in the active locale instead of hardcoded
+  English. The initial bundle warning/error budget moved to 1.2 MB / 1.5 MB
+  (1.05 MB raw / 257.65 kB transfer, with 57 lazy/shared JS chunks).
+- **Water intake and standing reminders are included in backups.** JSON export,
+  import and Clear all data now include `waterIntake` (including older browser
+  days) and `standingReminders`; Water and Reminder live state refresh after
+  restore. Older backups without those fields still import.
+- **Previewed, safer backup import.** New validation checks the schema version
+  (rejecting newer backups), collection and object shapes, and shows a count
+  preview and in-app confirmation before replacing data. A pre-import safety
+  backup is saved (desktop `db_backup` with note `pre-import`; browser snapshot
+  in `localStorage`), the previous state is restored if writing fails, and
+  blocking `alert()` calls are replaced with toasts.
+- **Row-level task import review.** The Excel/CSV preview now gives every
+  importable row its own include checkbox (ticked by default; unticking excludes
+  that row from the import count and database writes, with a select-all header
+  checkbox). Priority, Quadrant and Repeat are editable dropdowns in each row,
+  pre-selected from the parsed file value, and changes apply to the imported
+  task immediately; Repeat can be switched between No repeat, Daily, Weekly and
+  Monthly without losing existing repeat days or end date.
+- **Truthful voice runtime and bundled model catalog.** The bundled
+  `ggml-small-q5_1.bin` model is listed as `local:ggml-small-q5_1.bin` with its
+  real metadata, and the UI reports the actual Whisper.cpp CPU runtime and
+  installed model instead of synthetic estimates. Planned Vosk and native
+  neural-accelerator engines/models are marked unavailable and disabled, stale
+  saved choices reset to `auto`, and quantization/accelerator controls are
+  read-only facts.
+- **Streaming dictation, partial previews and vocabulary biasing.** Captured
+  16 kHz frames are batched into 4096-sample chunks and sent to the Rust
+  DSP/ring-buffer path; throttled partial previews (every 700 ms) and final
+  transcriptions use the native `voice_transcribe` path, with dead event
+  branches removed. Custom vocabulary entries become a capped 400-character
+  Whisper initial prompt (sanitised and NUL-free in Rust) for weighted language
+  biasing.
+- **Memory and setup diagnostics in Settings.** Logs & Diagnostics now reports
+  Software GC maintenance state (last pass/reason/time, released items and
+  bytes, registered tasks/scopes and optional JS heap reading). Water and
+  Stand & Walk settings show “Setup offers” state with a new `Resume offers`
+  action that undoes “Stop asking”.
+- **Sponsor support.** Added GitHub Sponsors links in README and About, a
+  `FUNDING.yml`, `APP_SPONSOR_URL`, and localized sponsor buttons and callout.
+- **Project documentation and notices.** Added root `THIRD_PARTY_NOTICES.md`,
+  product boundaries (`docs/product-boundaries.md`), the pending-work audit
+  (`docs/pending-work-checklist.md`), spec 024 for task history/carry-forward,
+  and a Markdown link/anchor checker (`npm run check:links`).
+
+### Changed
+- **Carry-forward is now an explicit opt-in.** `carryForwardTasks` defaults to
+  off, migration `019_carry_forward_opt_in.sql` clears the old on-by-default
+  stored value once, and browser localStorage stores are migrated once too. With
+  it off, yesterday's unfinished tasks stay only on their own day; turning it on
+  in Settings is what carries them onto Today. Matrix, Calendar and the shared
+  schedule queue now read the same today rule (using local calendar days) as the
+  Today board and dashboard, and Journal uses local day keys for today/navigation.
+- **Web analytics loads GA4 directly.** Replaced the Google Tag Manager
+  container with `gtag.js` for `G-L6WB5FHKPQ`, keeping Consent Mode v2 defaults
+  denied, disabling Google Signals and ad-personalization signals, and removing
+  GTM’s optional automatic form-value scanner from the contact form. Privacy,
+  security and SEO docs updated.
+- **Unused localised-output cache removed.** Migration
+  `018_remove_unused_localized_outputs.sql` drops `localized_outputs`; the
+  unused `DbService` API/export field and `LocalizedPayloadEnvelope` type are
+  gone, while legacy backups carrying `localizedOutputs` are accepted and
+  ignored.
+- **Stricter quality gates and cleaner codebase.** Typed `DbService` rows and
+  backups and removed application-source `any`; ESLint now treats
+  `no-explicit-any` and template accessibility rules as errors (test mocks keep
+  the `any` exemption). Ran Prettier across the repository, fixed accessibility
+  warnings (dialog backdrops, form labels, calendar keyboard controls, palette
+  Enter handling, journal preview links), raised unit coverage thresholds to
+  74/69/70/76, added a per-page coverage table to `coverage:summary`, and added
+  behavior tests for Dashboard, Tasks, Today, Analytics, Time, Reminders, Habits
+  and Journal.
+- **Release and CI automation.** Tagged releases now prepend an explicit
+  “Installers are unsigned” notice to generated notes and publish
+  `SHA256SUMS.txt` beside the installers; code-signing and security docs explain
+  verification. CI and `verify` run the link checker, and the GitLab mirror is
+  opt-in through the `GITLAB_SYNC_ENABLED=true` repository variable.
+- **Documentation reconciled with the app.** README now documents the strict
+  desktop CSP, update digest/size verification, unsigned-installer caveat,
+  bundled Whisper model, Rust 1.88 prerequisite, current spec/test counts and
+  download links, and correct licence wording; SETUP no longer claims devtools
+  are enabled; spec 006 CI behavior, spec 001 superseded status, `docs/INDEX.md`
+  (specs 018–024), memory-footprint figures and stale security-audit labels were
+  corrected.
+
+### Fixed
+- **Task history keeps the state each day was left in.** Daily upkeep no longer
+  auto-closes unfinished tasks from earlier days or clears their quadrants, so
+  going back to Yesterday, last week or last month in the Tasks page's date
+  sections shows To Do, In Progress and Done cards exactly where the user left
+  them. Nothing jumps to a new date.
+- **Carry forward unfinished tasks now carries work forward.** With the setting
+  on, To Do and In Progress tasks from earlier days appear on today's list (and
+  stay until completed) without changing their own date or status; with it off,
+  today shows only today's tasks and history is untouched. Toggling the switch
+  only saves the choice.
+- **Recurring tasks keep repeating.** Completing an occurrence no longer stops
+  the series, a future-dated recurring task no longer spawns an instance today,
+  a recurring task dated today no longer duplicates itself, weekly repeats
+  without selected days follow the start weekday, monthly repeats follow the
+  start day of the month, and generated instances copy the template's priority,
+  description, quadrant and tags.
+- **Accessibility and test reliability fixes.** Modal backdrops and dialog
+  controls, calendar focus blocks, command-palette options, journal links,
+  form captions and group labels were made keyboard- and screen-reader-friendly;
+  one brittle source-text CSS assertion was made formatting-insensitive.
+
+### Removed
+- Removed the stale duplicate `README - Copy.md`, the
+  `timeline-bar.component.spec.ts.new` placeholder, the three obsolete speech
+  specs and the Vitest exclusions that referenced them, the `README - Copy.md`
+  entry in the version bump script, and the unused `localized_outputs` table and
+  API.
+
+### Security
+- Web analytics no longer ships a GTM container capable of scanning form
+  fields; direct GA4 loading keeps consent defaults denied and ad/personalisation
+  signals off.
+- Release artifacts are published with `SHA256SUMS.txt` and an explicit unsigned
+  notice until signing certificates/secrets are supplied.
+- Offline voice-cache documentation corrected to the implemented XChaCha20
+  encryption plus encrypt-then-MAC HMAC-SHA256 authentication (`DWVA2` magic).
+
+## [4.0.0] - 2026-12-20
+
+
+### Fixed
+- **Dictation accuracy and audio capture stability.** The bundle now ships the
+  multilingual Whisper Small q5_1 model (`ggml-small-q5_1.bin`) and always
+  prefers that exact file over any older model left in the install folder by a
+  previous upgrade. Desktop capture automatically prefers the laptop's built-in
+  microphone array over communication headsets/virtual devices, enables browser
+  automatic gain control for quiet arm's-length speech, and exposes a manual
+  Microphone selector on the Voice & language page. Native interim previews no
+  longer run Whisper while the microphone is recording, so inference can no
+  longer steal CPU from the WebView audio callback and garble the captured
+  utterance; each phrase is transcribed once when speech ends or Stop is
+  pressed.
+- **Dictation overlay stays open.** The floating transcription/translation pill
+  now closes itself shortly after a dictation completes instead of waiting for a
+  manual Dismiss click.
+
+- **Software-level garbage collection (`SoftwareGcService`).** A cooperative
+  memory-lifecycle layer now sits beside Rust ownership and V8's tracing GC
+  without calling either collector or freeing live JavaScript objects. It
+  registers bounded cache-maintenance tasks, owns idempotent `DisposalScope`s
+  for timers, listeners, workers, media streams, audio contexts and Tauri event
+  subscriptions, and runs maintenance when the window is hidden, every five
+  minutes, or under Chromium heap pressure. Browser voice audio is capped at
+  128 clips / 64 MB with the configured TTL instead of growing in an unbounded
+  `Map`; diagnostics are exposed through `SoftwareGcService.stats()`.
+- **Bounded resource helpers and tests.** Added `BoundedCache` (LRU, weight and
+  TTL limits), `DisposalScope`, and unit coverage for eviction, expiry,
+  idempotent/LIFO teardown, task isolation and heap-pressure triggers.
+- **Offline dictation accuracy, far-microphone pickup and latency.** The bundled
+  speech model is now multilingual Whisper Base (`ggml-base-q5_1.bin`), for
+  markedly better recognition of natural laptop-microphone speech and accents.
+  Microphone capture requests a 16 kHz audio graph so Chromium performs the
+  anti-aliased resample, keeps raw frames for recognition instead of the
+  gated/AGC-processed display audio, lowers the voice-activity threshold so
+  quiet speech away from the laptop lid is detected, and normalises quiet
+  utterances to full scale before sending them to Whisper. Silence, steady
+  noise/hum and non-speech captions such as "[Music]" are rejected or stripped
+  so an idle microphone never transcribes phantom text. Final dictation aborts
+  any in-flight streaming preview, model loading happens in the background when
+  the microphone starts, and the whisper encoder window is sized to the trimmed
+  clip, cutting result latency to a fraction of a second.
+- **Voice page text encoding.** Double-encoded punctuation in the Voice page,
+  shared stylesheets and a few supporting files was repaired so quotes, dashes
+  and middle dots render correctly instead of `â€œ`/`Â·`.
+
+
+- **Multi-language & internationalization support (en-US, de-DE, fr-FR).**
+  Pre-bundled ICU JSON locale catalogues power a reactive Angular `I18nService`
+  (signals, zero online translation APIs), key-based templates, `Intl`-based
+  date/time/number/percentage/calendar-week formatting, runtime language
+  switching from Settings and an OS-locale-aware startup with manual override.
+  The local macro-AI pipeline translates goals, milestones, daily Pomodoro
+  breakdowns, progress roll-ups, adaptive rescheduling notices and productivity
+  tips offline through a standardised DeepWork glossary while preserving IDs,
+  ISO-8601 timestamps and schema keys; mixed-language notes/dictation normalise
+  into the active locale with confidence reporting. A language dropdown prompt
+  routes missing-language requests to the Contact Us form with a two-day
+  guarantee. Migration `017_add_localization.sql` stores `settings.locale` and
+  localised AI payloads, the Rust `locale.rs` module localises window/tray/native
+  strings and broadcasts `deepwork:locale`, and the NSIS installer ships
+  English/German/French language files matched to the OS language.
+- **Offline voice recognition & multi-language dictation.** A fully local voice
+  stack now spans Angular and Tauri with zero cloud dependency: real-time
+  microphone capture (`getUserMedia` → local 16 kHz PCM), `VoiceDspProcessor` /
+  Rust DSP (adaptive noise suppression, echo gating, automatic gain control,
+  hysteresis voice-activity detection), a fixed in-memory ring buffer, an
+  INT8/FP16/FP32 local engine/model resolver with CoreML/NNAPI/Vulkan/CPU
+  latency budgets under 150 ms, and a Tauri bridge (`voice_status`,
+  `voice_start`, `voice_stop`, `voice_audio_chunk`, `voice_transcribe`,
+  `voice_cache_audio`, `voice_cache_read_audio`, `voice_cache_clear`,
+  `voice_cache_stats`). The desktop runtime executes whisper.cpp **inside the app process** through
+  `whisper-rs` against the bundled `ggml-small-q5_1.bin` GGML model (Tauri
+  resource `voice/models/ggml-small-q5_1.bin`), so dictation works offline out of
+  the box with no sidecar executable and no model download; an optional model
+  placed in the app-data `voice/models` folder overrides the bundled one.
+  Recording keeps raw microphone frames for the engine (the noise gate and AGC
+  are display-only), trims silence, rejects steady background noise and tones,
+  suppresses non-speech captions, sizes the whisper encoder window to the clip
+  and lets a final transcription abort any streaming preview so results arrive
+  promptly. Mis-encoded punctuation in the Voice page and shared stylesheets was
+  repaired so quotes, dashes and middle dots render correctly.
+  Temporary audio cache files are encrypted with XChaCha20 plus a SHA-256 keyed
+  tag and pruned by TTL.
+- **Voice & language studio (`/voice`) and global overlay.** The page covers
+  runtime status and local folder setup, a dictation pad, an offline pipeline
+  tester, a nine-language embedded dictionary translator (English, Hindi,
+  Spanish, French, German, Portuguese, Japanese, Chinese, Arabic) with script
+  detection and RTL/CJK handling, SQLite dictionary cache plus a `DWF1` binary
+  cache codec, custom DeepWork vocabulary with weights and mis-recognition
+  variants, engine/quantization/accelerator/DSP controls, latency budget,
+  privacy guarantees, encrypted-cache controls, transcript history, haptics,
+  accessibility settings and a command cheat sheet. A universal floating
+  waveform overlay (`app-voice-overlay`) shows Listening / Processing /
+  Completed / Error states, interim and translated previews, latency and an
+  “On-device only” badge; `Ctrl/Cmd+Shift+V` toggles hands-free dictation from
+  any page and `Esc` dismisses it.
+- **Voice commands and hands-free work creation.** Spoken punctuation and
+  formatting commands in all nine languages (“comma”, “question mark”, “new
+  paragraph”, “delete that”, “capitalize next”…), plus multilingual triggers
+  for tasks, goals, focus sessions, language switching and translation.
+  “new task finish the report by tomorrow high priority #work” creates a real
+  task with priority, quadrant, deadline, tags and title cleanup; “new goal …”
+  creates a structured goal.
+- **Local persistence and backup.** Migration `016_add_voice_tables.sql` adds
+  `voice_vocabulary` and `voice_dictionary_cache`; `voice_state` stores
+  sanitised preferences, vocabulary and text-only history in backup/restore and
+  is cleared by Clear all data. Audio payloads and the cache key are never
+  exported. A macOS microphone usage description ships in `src-tauri/Info.plist`.
+- **Desktop field dictation.** The microphones in task titles/descriptions,
+  quick-add, journal and calendar now also appear in the packaged desktop app
+  and run through the local offline engine, with a clear setup message when no
+  local model pack is installed.
+- **Tests and docs.** Spec `022-offline-voice-dictation` documents the full
+  blueprint; unit tests cover every new utility/service and the Rust voice
+  module, and `tests/e2e/voice.spec.ts` drives the studio end to end. Removed a
+  handful of dead CSS rules surfaced by the stylesheet audit.
+
+
+
+---
+
+## [3.6.0] — 2026-11-26
 
 ### Changed
 

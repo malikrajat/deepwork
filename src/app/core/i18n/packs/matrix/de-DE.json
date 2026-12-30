@@ -1,0 +1,107 @@
+{
+  "pages": {
+    "matrix": {
+      "eyebrow": "Entscheiden, was zählt",
+      "title": "Eisenhower-Matrix",
+      "subtitle": "Sortieren Sie die heutigen Aufgaben nach Dringlichkeit und Wichtigkeit, um zu wissen, was zuerst dran ist",
+      "progress": {
+        "tooltip": "Aufgaben, die Sie einem Quadranten zugeordnet haben, gegenüber noch nicht zugeordneten",
+        "prioritized": "priorisiert"
+      },
+      "focusFirst": {
+        "tooltip": "Fokus auf die erste Aufgabe im Quadranten Sofort erledigen starten",
+        "label": "Zuerst fokussieren"
+      },
+      "addTask": {
+        "tooltip": "Eine Aufgabe hinzufügen, die bereits als Sofort erledigen sortiert ist",
+        "label": "Aufgabe hinzufügen"
+      },
+      "guide": {
+        "show": "Wie funktioniert das?",
+        "hide": "Anleitung ausblenden",
+        "doFirstTail": "— dringend & wichtig. Erledigen Sie diese selbst, sofort.",
+        "scheduleTail": "— wichtig, aber nicht dringend. Planen Sie Fokuszeit dafür ein, bevor sie dringend werden.",
+        "delegateTail": "— dringend, aber nicht wichtig. Geben Sie sie ab, wenn Sie können, oder erledigen Sie sie schnell im Paket.",
+        "eliminateTail": "— weder dringend noch wichtig. Fragen Sie sich, ob sie überhaupt erledigt werden müssen.",
+        "hint": "Ziehen Sie eine Karte zwischen den Spalten — oder fokussieren Sie eine Karte und drücken Sie <strong>1</strong> (Sofort erledigen), <strong>2</strong> (Planen), <strong>3</strong> (Delegieren), <strong>4</strong> (Streichen) oder <strong>0</strong> (Nicht zugeordnet). Ändern Sie den Status einer Aufgabe mit dem Schalter <strong>Offen / In Arbeit / Erledigt</strong> auf ihrer Karte — ein Klick aktualisiert ihn. Rechtsklick auf eine Karte öffnet das ganze Menü: Verschieben in einen anderen Quadranten und Status setzen an einem Ort. Die Reihenfolge der Karten ist die Reihenfolge, in der der <strong>Kalender</strong> sie plant — legen Sie eine Aufgabe an den Anfang eines Quadranten, läuft sie zuerst, mit reservierten Pomodoro-Pausen zwischen den Blöcken. Ziehen Sie den <strong>Trenner</strong> neben der Aufgabenliste, um sie zu verbreitern (Doppelklick setzt zurück, Pfeiltasten gehen auch), ziehen Sie die Trenner <em>zwischen</em> den Quadranten, um sie neu auszubalancieren (Doppelklick gleicht sie aus), nutzen Sie die <strong>Pfeile</strong>, um einen Quadranten oder die Aufgabenliste einzuklappen, und die <strong>Erweitern-Pfeile</strong> neben dem Titel eines Quadranten, um ihm das ganze Board zu geben — ein erneuter Klick stellt das Layout zurück. Ein eingeklappter Quadrant wird zu einem Streifen am unteren Rand, und die noch offenen Quadranten nehmen den frei gewordenen Platz ein. Klappen Sie alle vier ein, wird das Board zur Übersicht aller Quadranten: Öffnen Sie einen von dort oder alle vier auf einmal."
+      },
+      "calendar": {
+        "tooltip": "Diese Aufgaben auf einer Pomodoro-Zeitleiste sehen",
+        "open": "Kalender öffnen"
+      },
+      "empty": {
+        "title": "Noch keine Aufgaben für heute",
+        "body": "Fügen Sie eine Aufgabe hinzu, um sie in einen Quadranten einzusortieren.",
+        "cta": "Zu den Aufgaben"
+      },
+      "folded": {
+        "kicker": "Board-Übersicht",
+        "title": "Alle vier Quadranten sind eingeklappt",
+        "openAllAria": "Alle Quadranten öffnen",
+        "openAll": "Alle öffnen",
+        "noTasks": "Noch keine Aufgaben hier",
+        "more": "+{count} weitere",
+        "hint": "Eingeklappte Quadranten behalten ihre Aufgaben. Öffnen Sie einen, um seine Karten zu sehen, oder <strong>öffnen Sie alle vier</strong>, um das ganze Board zurückzuholen."
+      },
+      "quadrants": {
+        "expand": "{label} ausklappen",
+        "addTask": "Aufgabe zu {label} hinzufügen",
+        "restore": "Layout wiederherstellen",
+        "maximize": "{label} maximieren",
+        "restoreTooltip": "Vorheriges Layout wiederherstellen",
+        "maximizeTooltip": "{label} das ganze Board geben",
+        "collapse": "{label} einklappen"
+      },
+      "card": {
+        "statusFor": "Status für {title}",
+        "due": "Fällig {deadline}",
+        "priority": "Priorität {priority}",
+        "focusAria": "Fokus auf {title} starten",
+        "focusTooltip": "Fokus auf diese Aufgabe starten",
+        "editAria": "{title} bearbeiten",
+        "editTooltip": "Aufgabe bearbeiten",
+        "emptyDrop": "Aufgaben hierher ziehen"
+      },
+      "splitters": {
+        "resizeQuadrantsAria": "Quadranten in der Größe ändern",
+        "resizeQuadrantsTooltip": "Zum Ändern ziehen · Doppelklick gleicht sie aus",
+        "resizeRowsAria": "Quadrantenzeilen in der Größe ändern",
+        "resizeListAria": "Aufgabenliste in der Größe ändern",
+        "resizeListTooltip": "Zum Ändern ziehen · Doppelklick setzt zurück"
+      },
+      "unassigned": {
+        "title": "Nicht zugeordnet",
+        "addAria": "Aufgabe ohne Quadrant hinzufügen",
+        "addTooltip": "Aufgabe ohne Quadrant hinzufügen",
+        "expandList": "Aufgabenliste ausklappen",
+        "collapseList": "Aufgabenliste einklappen",
+        "dropHere": "Hierher ziehen",
+        "allAssigned": "Alle Aufgaben zugeordnet!"
+      },
+      "menu": {
+        "actionsFor": "Aktionen für {title}",
+        "editTask": "Aufgabe bearbeiten",
+        "editTaskDesc": "Titel, Datum, Priorität, Wiederholung",
+        "startFocus": "Fokus starten",
+        "startFocusDesc": "Timer im Dashboard starten",
+        "moveToQuadrant": "In Quadrant verschieben",
+        "unassigned": "Nicht zugeordnet",
+        "backToTaskList": "Zurück zur Aufgabenliste",
+        "status": "Status"
+      },
+      "ts": {
+        "foldedSummaryEmpty": "Noch nichts in einen Quadranten sortiert. Öffnen Sie einen, um die heutige Arbeit zu sortieren.",
+        "foldedSummary": "{count, plural, one {# Aufgabe ist} other {# Aufgaben sind}} sortiert und warten darin. Öffnen Sie einen Quadranten, um seine Karten zu sehen.",
+        "foldedTileLabel": "{label} öffnen — {count, plural, one {# Aufgabe} other {# Aufgaben}}",
+        "markAs": "Als {status} markieren",
+        "cardLabel": "{title} — {context}. Nutzen Sie die Status-Schaltflächen, um den Status zu ändern, drücken Sie 1-4 oder 0 zum Verschieben oder machen Sie einen Rechtsklick für alle Optionen.",
+        "cardTooltip": "{title}\n\n{context} · Status-Schaltfläche klicken · ziehen oder 1–4 / 0 drücken · Rechtsklick für alle Optionen",
+        "deadline": {
+          "today": "heute",
+          "tomorrow": "morgen",
+          "yesterday": "gestern"
+        }
+      }
+    }
+  }
+}

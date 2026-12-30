@@ -7,7 +7,7 @@ import { TimerService } from '../../src/app/core/services/timer.service';
 
 // TimelineBarComponent uses signal inputs (input()) which are not resolvable in
 // Angular JIT mode (Vitest). Tests use the component directly with default input
-// values (sessions=[], activeRunning=false) — no setInput() calls needed.
+// values (sessions=[], activeRunning=false) ï¿½ no setInput() calls needed.
 
 describe('TimelineBarComponent', () => {
   let fixture: ComponentFixture<TimelineBarComponent>;

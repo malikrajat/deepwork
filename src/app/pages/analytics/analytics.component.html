@@ -1,0 +1,386 @@
+<app-page-header
+  [eyebrow]="'pages.analytics.eyebrow' | t"
+  [title]="'pages.analytics.title' | t"
+  [subtitle]="'pages.analytics.subtitle' | t"
+>
+  <div class="header-pills">
+    <span class="pill">{{
+      'pages.analytics.header.focusAllTime'
+        | t: { minutes: (totals().focusMinutes | number: '1.0-0') }
+    }}</span>
+    <span class="pill">{{
+      'pages.analytics.header.sessionsAllTime' | t: { count: totals().sessions }
+    }}</span>
+    <!-- The readings below are the app's own analysis of the user's data, and
+         they are produced on this machine. Saying so here, where the analysis
+         is read, is the honest place for the claim. -->
+    <span class="pill ai-pill" [appTooltip]="'pages.analytics.header.offlineAiTooltip' | t">
+      <svg
+        width="11"
+        height="11"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />
+        <path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" />
+      </svg>
+      {{ 'pages.analytics.header.offlineAi' | t }}
+    </span>
+  </div>
+</app-page-header>
+
+<nav class="chip-row animate-fade-in" [attr.aria-label]="'pages.analytics.nav.aria' | t">
+  <button class="chip-link" type="button" (click)="jumpTo('analytics-numbers')">
+    {{ 'pages.analytics.nav.numbers' | t }}
+  </button>
+  <button class="chip-link" type="button" (click)="jumpTo('analytics-readings')">
+    {{ 'pages.analytics.nav.readings' | t }}
+  </button>
+  <button class="chip-link" type="button" (click)="jumpTo('analytics-heatmap')">
+    {{ 'pages.analytics.nav.consistency' | t }}
+  </button>
+  <button class="chip-link" type="button" (click)="jumpTo('analytics-rhythm')">
+    {{ 'pages.analytics.nav.rhythm' | t }}
+  </button>
+  <button class="chip-link" type="button" (click)="jumpTo('analytics-flow')">
+    {{ 'pages.analytics.nav.flow' | t }}
+  </button>
+</nav>
+
+<!-- ── Numbers ──────────────────────────────────────────────────────── -->
+<section
+  id="analytics-numbers"
+  class="kpi-grid"
+  [attr.aria-label]="'pages.analytics.numbersAria' | t"
+>
+  @for (kpi of report().kpis; track kpi.key) {
+    <article class="kpi-card">
+      <span class="kpi-label">{{ kpi.label }}</span>
+      <div class="kpi-row">
+        <span class="kpi-value">{{ kpi.value }}</span>
+        @if (kpi.deltaPercent !== null) {
+          <span
+            class="kpi-delta"
+            [class.up]="kpi.deltaPercent > 0"
+            [class.down]="kpi.deltaPercent < 0"
+            [appTooltip]="
+              kpi.deltaPercent >= 0
+                ? ('pages.analytics.kpis.deltaMore' | t)
+                : ('pages.analytics.kpis.deltaLess' | t)
+            "
+            >{{ kpi.deltaPercent > 0 ? '+' : '' }}{{ kpi.deltaPercent }}%</span
+          >
+        }
+      </div>
+      <svg class="spark" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+        <polyline [attr.points]="sparkPoints(kpi.trend)" />
+      </svg>
+      <span class="kpi-hint">{{ kpi.hint }}</span>
+    </article>
+  }
+</section>
+
+<!-- ── Readings ─────────────────────────────────────────────────────── -->
+<section id="analytics-readings" class="chart-card insights-card">
+  <h3 class="chart-title">{{ 'pages.analytics.readings.title' | t }}</h3>
+  @if (report().insights.length) {
+    <ul class="insight-list">
+      @for (line of report().insights; track line) {
+        <li>{{ line }}</li>
+      }
+    </ul>
+  } @else {
+    <p class="empty-note">{{ 'pages.analytics.readings.empty' | t }}</p>
+  }
+</section>
+
+<!-- ── Consistency heatmap ──────────────────────────────────────────── -->
+<section id="analytics-heatmap" class="chart-card">
+  <h3 class="chart-title">
+    {{ 'pages.analytics.heatmap.title' | t }}
+    <span class="title-note">{{ 'pages.analytics.heatmap.note' | t }}</span>
+  </h3>
+  <div class="heatmap-wrap">
+    <div class="heat-weekdays">
+      @for (name of weekdayNames(); track $index) {
+        <span>{{ name }}</span>
+      }
+    </div>
+    <div class="heatmap">
+      @for (week of report().heatmapWeeks; track $index) {
+        <div class="heat-col">
+          @for (date of week; track date) {
+            <span
+              class="heat-cell"
+              [class]="'l' + levelFor(date)"
+              [appTooltip]="labelFor(date)"
+            ></span>
+          }
+        </div>
+      }
+    </div>
+  </div>
+  <div class="heat-legend">
+    <span class="legend-label">{{ 'pages.analytics.heatmap.less' | t }}</span>
+    @for (level of [0, 1, 2, 3, 4]; track level) {
+      <span class="heat-cell" [class]="'l' + level"></span>
+    }
+    <span class="legend-label">{{ 'pages.analytics.heatmap.more' | t }}</span>
+    <span class="legend-scale">{{ 'pages.analytics.heatmap.scale' | t }}</span>
+  </div>
+</section>
+
+<div id="analytics-rhythm" class="two-col">
+  <section class="chart-card">
+    <h3 class="chart-title">
+      {{ 'pages.analytics.rhythm.title' | t }}
+      @if (report().peakWindow; as peak) {
+        <span class="title-note">
+          {{
+            'pages.analytics.rhythm.peak'
+              | t
+                : {
+                    from: twoDigit(peak.fromHour),
+                    to: twoDigit(peak.toHour),
+                    share: peak.sharePercent,
+                  }
+          }}
+        </span>
+      }
+    </h3>
+    <div class="bar-chart">
+      @for (bar of report().focusByHour; track bar.label) {
+        <div
+          class="bar-col"
+          [appTooltip]="
+            'pages.analytics.rhythm.hourTooltip' | t: { hour: bar.label, value: bar.display }
+          "
+        >
+          <span class="bar-fill" [class.peak]="bar.highlight" [style.height.%]="bar.percent"></span>
+          @if ($index % 3 === 0) {
+            <span class="bar-label">{{ bar.label }}</span>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- ── Weekdays ───────────────────────────────────────────────────── -->
+  <section class="chart-card">
+    <h3 class="chart-title">
+      {{ 'pages.analytics.rhythm.weekdayTitle' | t }}
+      <span class="title-note">{{ 'pages.analytics.rhythm.weekdayNote' | t }}</span>
+    </h3>
+    <div class="bar-chart">
+      @for (bar of report().focusByWeekday; track bar.label) {
+        <div
+          class="bar-col"
+          [appTooltip]="
+            'pages.analytics.rhythm.weekdayTooltip' | t: { day: bar.label, value: bar.display }
+          "
+        >
+          <span class="bar-value">{{ bar.display }}</span>
+          <span
+            class="bar-fill"
+            [class.today]="bar.highlight"
+            [style.height.%]="bar.percent"
+          ></span>
+          <span class="bar-label">{{ bar.label }}</span>
+        </div>
+      }
+    </div>
+  </section>
+</div>
+
+<div id="analytics-flow" class="two-col">
+  <section class="chart-card">
+    <h3 class="chart-title">
+      {{ 'pages.analytics.flow.title' | t }}
+      <span class="title-note">{{ 'pages.analytics.flow.note' | t }}</span>
+    </h3>
+    <div class="bar-chart">
+      @for (week of report().taskFlow; track week.label) {
+        <div
+          class="bar-col wide"
+          [appTooltip]="
+            'pages.analytics.flow.weekTooltip'
+              | t: { week: week.label, created: week.created, completed: week.completed }
+          "
+        >
+          <span class="flow-pair">
+            <span class="bar-fill created" [style.height.%]="flowPercent(week.created)"></span>
+            <span class="bar-fill completed" [style.height.%]="flowPercent(week.completed)"></span>
+          </span>
+          <span class="bar-label">{{ week.label }}</span>
+        </div>
+      }
+    </div>
+    <div class="legend-row">
+      <span class="legend-dot created"></span> {{ 'pages.analytics.flow.created' | t }}
+      <span class="legend-dot completed"></span> {{ 'pages.analytics.flow.closed' | t }}
+    </div>
+  </section>
+
+  <!-- ── Quadrants ──────────────────────────────────────────────────── -->
+  <section class="chart-card">
+    <h3 class="chart-title">
+      {{ 'pages.analytics.quadrants.title' | t }}
+      <span class="title-note">{{ 'pages.analytics.quadrants.note' | t }}</span>
+    </h3>
+    @for (quadrant of report().quadrants; track quadrant.key) {
+      <div class="quad-row">
+        <span class="quad-name">{{ quadrant.label }}</span>
+        <span class="quad-track">
+          <span
+            class="quad-fill"
+            [style.width.%]="quadrant.completionPercent"
+            [style.background]="quadrant.color"
+          ></span>
+        </span>
+        <span class="quad-numbers"
+          >{{ quadrant.done }}/{{ quadrant.total }} · {{ quadrant.completionPercent }}%</span
+        >
+      </div>
+    }
+  </section>
+</div>
+
+<div class="two-col">
+  <!-- ── Habits ─────────────────────────────────────────────────────── -->
+  <section class="chart-card">
+    <h3 class="chart-title">
+      {{ 'pages.analytics.habits.title' | t }}
+      <span class="title-note">{{ 'pages.analytics.habits.note' | t }}</span>
+    </h3>
+    @if (report().habits.length) {
+      @for (habit of report().habits; track habit.id) {
+        <div class="habit-row">
+          <span class="habit-icon">{{ habit.icon }}</span>
+          <span class="habit-name">{{ habit.name }}</span>
+          <span class="habit-dots">
+            @for (done of habit.days; track $index) {
+              <span class="habit-dot" [class.done]="done"></span>
+            }
+          </span>
+          <span class="habit-stats">
+            <strong>{{ habit.completionPercent }}%</strong>
+            <small>{{
+              'pages.analytics.habits.rowStats'
+                | t: { current: habit.currentStreak, best: habit.bestStreak }
+            }}</small>
+          </span>
+        </div>
+      }
+    } @else {
+      <p class="empty-note">{{ 'pages.analytics.habits.empty' | t }}</p>
+    }
+  </section>
+
+  <!-- ── Journalling ─────────────────────────────────────────────────── -->
+  <section class="chart-card">
+    <h3 class="chart-title">
+      {{ 'pages.analytics.journal.title' | t }}
+      <span class="title-note">{{ 'pages.analytics.journal.note' | t }}</span>
+    </h3>
+    @if (report().journal.entries) {
+      <div class="journal-stats">
+        <div>
+          <span class="js-value">{{ report().journal.entries }}</span><span class="js-label">{{
+            'pages.analytics.journal.daysWritten' | t
+          }}</span>
+        </div>
+        <div>
+          <span class="js-value">{{ report().journal.currentStreak }}</span><span
+            class="js-label"
+            >{{ 'pages.analytics.journal.dayStreak' | t }}</span
+          >
+        </div>
+        <div>
+          <span class="js-value">{{ report().journal.words | number }}</span><span
+            class="js-label"
+            >{{ 'pages.analytics.journal.words' | t }}</span
+          >
+        </div>
+        <div>
+          <span class="js-value">{{ report().journal.averageWords }}</span><span class="js-label">{{
+            'pages.analytics.journal.avgPerEntry' | t
+          }}</span>
+        </div>
+      </div>
+      <div class="bar-chart journal">
+        @for (week of report().journal.weeks; track week.label) {
+          <div
+            class="bar-col"
+            [appTooltip]="
+              'pages.analytics.journal.weekTooltip'
+                | t: { week: week.label, entries: week.entries, words: week.words }
+            "
+          >
+            <span class="bar-fill journal" [style.height.%]="journalPercent(week.words)"></span>
+            @if ($index % 2 === 0) {
+              <span class="bar-label">{{ week.label }}</span>
+            }
+          </div>
+        }
+      </div>
+      @if (journalCorrelation(); as correlation) {
+        <p class="journal-note">
+          {{ 'pages.analytics.journal.correlation.lead' | t
+          }}<strong>{{ correlation.journalledAverage }}m</strong>
+          {{
+            'pages.analytics.journal.correlation.onWrote' | t: { days: correlation.journalledDays }
+          }}<strong>{{ correlation.otherAverage }}m</strong>
+          {{
+            'pages.analytics.journal.correlation.onDidNotWrite' | t: { days: correlation.otherDays }
+          }}
+        </p>
+      }
+    } @else {
+      <p class="empty-note">{{ 'pages.analytics.journal.empty' | t }}</p>
+    }
+  </section>
+</div>
+
+<!-- ── Recent sessions ──────────────────────────────────────────────── -->
+<section class="chart-card">
+  <h3 class="chart-title">
+    {{ 'pages.analytics.sessions.title' | t }}
+    <span class="title-note">{{
+      'pages.analytics.sessions.note'
+        | t
+          : {
+              average: totals().averageSessionMinutes,
+              percent: totals().abandonedPercent,
+            }
+    }}</span>
+  </h3>
+  <div class="session-list">
+    @for (session of recentSessions(); track session.id) {
+      <div class="session-row">
+        <span class="session-type">🎯</span>
+        <div class="session-info">
+          <span
+            class="session-task"
+            [appTooltip]="session.taskName || ('pages.analytics.sessions.noTask' | t)"
+            >{{ session.taskName || ('pages.analytics.sessions.noTask' | t) }}</span
+          >
+          <span class="session-time"
+            >{{ minutes(session.durationActual) }} · {{ formatTime(session.startedAt) }} ·
+            {{ dayLabel(session.startedAt) }}</span
+          >
+        </div>
+        @if (session.interrupted) {
+          <span class="interrupted-badge">{{ 'pages.analytics.sessions.interrupted' | t }}</span>
+        }
+      </div>
+    }
+    @if (recentSessions().length === 0) {
+      <p class="empty-note">{{ 'pages.analytics.sessions.empty' | t }}</p>
+    }
+  </div>
+</section>

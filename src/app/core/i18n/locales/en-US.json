@@ -1,0 +1,249 @@
+{
+  "app": {
+    "name": "DeepWork",
+    "skipToContent": "Skip to content",
+    "exitFocus": "Exit Focus",
+    "windowTitle": "DeepWork — focus timer & tasks",
+    "offlineNotice": "Pre-bundled language pack — works fully offline."
+  },
+  "nav": {
+    "ariaLabel": "Main navigation",
+    "expand": "Expand navigation",
+    "collapse": "Collapse navigation",
+    "close": "Close navigation",
+    "open": "Open navigation",
+    "jumpTitle": "Jump to anything",
+    "jumpAria": "Jump to anything — pages, actions and tasks",
+    "jumpShortcut": "Jump to anything (Ctrl+K)",
+    "aboutTitle": "{version} — about DeepWork and updates",
+    "aboutUpdate": "An update is available — open About (DeepWork {version})",
+    "groups": {
+      "overview": "Overview",
+      "plan": "Plan",
+      "review": "Review",
+      "rituals": "Rituals",
+      "app": "App"
+    },
+    "items": {
+      "dashboard": "Dashboard",
+      "today": "Today",
+      "matrix": "Matrix",
+      "calendar": "Calendar",
+      "tasks": "Tasks",
+      "goals": "Goals",
+      "breakdown": "Breakdown",
+      "progress": "Progress",
+      "analytics": "Analytics",
+      "time": "Time by Task",
+      "reminders": "Reminders",
+      "habits": "Habits",
+      "journal": "Journal",
+      "voice": "Voice & language",
+      "settings": "Settings",
+      "about": "About"
+    }
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "clear": "Clear",
+    "apply": "Apply",
+    "back": "Back",
+    "next": "Next",
+    "language": "Language",
+    "loading": "Loading…",
+    "minutes": "{count, plural, one {# minute} other {# minutes}}",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "sessions": "{count, plural, one {# session} other {# sessions}}",
+    "percentage": "{value, number, percent}",
+    "duration": {
+      "zeroMinutes": "0m",
+      "lessThanMinute": "<1m",
+      "minutes": "{minutes}m",
+      "hours": "{hours}h",
+      "hoursMinutes": "{hours}h {minutes}m",
+      "seconds": "{seconds}s"
+    },
+    "unassigned": "Unassigned",
+    "quadrants": {
+      "urgentImportant": {
+        "label": "Do First",
+        "fullLabel": "Q1 · Do First",
+        "description": "Urgent & Important"
+      },
+      "important": {
+        "label": "Schedule",
+        "fullLabel": "Q2 · Schedule",
+        "description": "Important, Not Urgent"
+      },
+      "urgent": {
+        "label": "Delegate",
+        "fullLabel": "Q3 · Delegate",
+        "description": "Urgent, Not Important"
+      },
+      "neither": {
+        "label": "Eliminate",
+        "fullLabel": "Q4 · Eliminate",
+        "description": "Neither"
+      }
+    },
+    "statuses": {
+      "todo": {
+        "label": "To Do",
+        "short": "To Do",
+        "hint": "Not started"
+      },
+      "inProgress": {
+        "label": "In Progress",
+        "short": "Doing",
+        "hint": "Working on it"
+      },
+      "done": {
+        "label": "Done",
+        "short": "Done",
+        "hint": "Completed"
+      }
+    },
+    "timerTypes": {
+      "work": "Focus Session",
+      "shortBreak": "Short Break",
+      "longBreak": "Long Break"
+    }
+  },
+  "language": {
+    "sectionTitle": "Language & region",
+    "subtitle": "Choose the language used for navigation, Settings, notifications and local AI outputs. Page-by-page translations are being added; every pack is bundled and works offline.",
+    "label": "Display language",
+    "systemOption": "System default ({locale})",
+    "detected": "Operating system language: {locale}",
+    "detectedMapped": "Closest bundled pack: {locale}",
+    "resolved": "Active language: {locale}",
+    "fallback": "{locale} is not bundled yet — English (en-US) is used.",
+    "systemHint": "System default follows your operating system language on every launch.",
+    "overrideHint": "Your manual choice is saved locally and restored on future launches. Choose System default to follow the operating system again.",
+    "offlineHint": "All translation packs, AI glossaries and formatting rules are bundled offline. DeepWork never calls an online translation API.",
+    "missingPrompt": "Don't see your language?",
+    "contactCta": "Contact Us to request it",
+    "guarantee": "We add requested languages within two days.",
+    "requestOption": "My language isn't listed — request it…",
+    "requestPrefill": "Language request: please add support for {language} ({locale}).",
+    "previewTitle": "Locale formatting preview",
+    "previewDate": "Date",
+    "previewTime": "Time",
+    "previewNumber": "Number",
+    "previewPercent": "Percentage",
+    "previewWeek": "Calendar week",
+    "expansionNote": "Layouts wrap and expand to fit longer German and French text.",
+    "offlineBadge": "Offline packs only",
+    "packs": {
+      "en-US": "English (United States)",
+      "de-DE": "Deutsch (Deutschland)",
+      "fr-FR": "Français (France)"
+    }
+  },
+  "contact": {
+    "languageRequestTitle": "Request a new language",
+    "languageRequestBody": "Tell us which language you would like DeepWork in. We guarantee requested languages are added within two days.",
+    "languageRequestActive": "You are requesting language support. Write the language you need in the message below — we add requested languages within two days.",
+    "supportedLanguages": "Currently bundled offline: English (en-US), Deutsch (de-DE), Français (fr-FR).",
+    "requestedLocale": "Requested locale: {locale}",
+    "useTemplate": "Use language request template"
+  },
+  "native": {
+    "windowTitle": "DeepWork — focus timer & tasks",
+    "trayTooltip": "DeepWork — focus timer & tasks",
+    "tray": {
+      "show": "Show",
+      "newTask": "New task…",
+      "startWithSystem": "Start with system",
+      "alwaysOnTop": "Always on top",
+      "resume": "Resume",
+      "pause": "Pause",
+      "pauseMenu": "Pause",
+      "pauseFor": "Pause for {minutes} min",
+      "pause5": "Pause for 5 min",
+      "pause10": "Pause for 10 min",
+      "pause15": "Pause for 15 min",
+      "pause30": "Pause for 30 min",
+      "muteMenu": "Mute sound",
+      "mute30": "Mute sound for 30 min",
+      "mute60": "Mute sound for 1 hour",
+      "mute240": "Mute sound for 4 hours",
+      "muteToday": "Mute sound until tomorrow",
+      "soundOn": "Sound on",
+      "settings": "Settings",
+      "exit": "Exit"
+    }
+  },
+  "notifications": {
+    "taskCompleted": "Task completed",
+    "alert": {
+      "workDone": "Task is over.",
+      "workDoneLongBreak": "Great work! Time for a long break.",
+      "workDoneShortBreak": "Great work! Time for a short break.",
+      "longBreakDone": "Long break is over!",
+      "longBreakDoneBody": "Feeling refreshed? Ready for a new cycle!",
+      "breakDone": "Break is over!",
+      "breakDoneBody": "Ready to focus again?",
+      "pause": "Pause",
+      "skip": "Skip current",
+      "start": "Start",
+      "silent": "Silent"
+    }
+  },
+  "pages": {},
+  "ai": {
+    "status": {
+      "todo": "[TODO]",
+      "inProgress": "[IN_PROGRESS]",
+      "completed": "[COMPLETED]",
+      "todoLabel": "To do",
+      "inProgressLabel": "In progress",
+      "completedLabel": "Completed"
+    },
+    "pomodoro": {
+      "focus": "Focus session",
+      "shortBreak": "Short break",
+      "longBreak": "Long break",
+      "focusBlock": "DeepWork focus block",
+      "session": "Pomodoro session",
+      "step": "step {step}/{total}"
+    },
+    "glossary": {
+      "deepwork": "DeepWork",
+      "focusBlock": "DeepWork focus block",
+      "pomodoroSession": "Pomodoro session",
+      "parentId": "Parent ID",
+      "sessionId": "Session ID",
+      "status": "Status",
+      "milestone": "Milestone",
+      "focusAlignment": "Focus alignment",
+      "deepWorkHours": "Deep-work hours"
+    }
+  },
+  "quiet": {
+    "pausedUntil": "Paused {until}",
+    "mutedUntil": "Sound muted until {until}",
+    "focusOn": "Focus mode on",
+    "remindersOn": "Reminders on",
+    "toasts": {
+      "paused": "Paused",
+      "pausedFor": "Paused for {minutes} min",
+      "pausedBody": "Timer and reminders are paused until you resume. Every surface has the same Resume.",
+      "pausedUntilBody": "Back at {until}. Reminders are held until then.",
+      "resumed": "Resumed",
+      "backToFocus": "Back to focus.",
+      "backToBreak": "Back to break.",
+      "backToFocusHeld": "Back to focus. {count, plural, =1 {1 held reminder} other {# held reminders}} will arrive with the next one.",
+      "backToBreakHeld": "Back to break. {count, plural, =1 {1 held reminder} other {# held reminders}} will arrive with the next one.",
+      "mutedTitle": "Reminder sound muted",
+      "mutedBody": "Sound muted until {until}. Reminders still appear.",
+      "unmutedTitle": "Sound is back on",
+      "unmutedBody": "Reminders will ring again when they arrive.",
+      "timerResumed": "Timer resumed",
+      "pauseOverFocus": "Pause over — back to focus.",
+      "pauseOverBreak": "Pause over — back to break."
+    }
+  }
+}

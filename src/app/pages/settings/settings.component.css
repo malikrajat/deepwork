@@ -1,0 +1,429 @@
+:host {
+  display: block;
+}
+.page-header {
+  margin-bottom: var(--space-xl);
+}
+.page-title {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.page-subtitle {
+  color: var(--color-text-muted);
+  margin-top: 4px;
+  font-size: 14px;
+}
+.settings-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  min-width: min(300px, 60vw);
+  padding: 0 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg);
+  color: var(--color-text-muted);
+  transition: border-color 0.18s ease;
+}
+.settings-search:focus-within {
+  border-color: var(--glass-border-accent);
+}
+.settings-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: var(--text-sm);
+}
+.settings-search input::placeholder {
+  color: var(--color-text-muted);
+}
+.search-clear {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: 18px;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+.search-clear:hover {
+  color: var(--color-text-primary);
+}
+.filtered-out {
+  display: none !important;
+}
+.settings-empty {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: var(--space-md);
+  padding: 14px 16px;
+  border: 1px dashed var(--glass-border-accent);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.settings-empty strong {
+  color: var(--color-text-primary);
+}
+/* ===== The page is a wall of cards, not a column =====
+
+   Settings used to be one 560px column pinned to the left of whatever
+   window it was in. That is a column designed for a 1400px laptop, and on
+   a 1920px monitor — the size most desktops actually are — it left two
+   thirds of the page empty while squeezing every label and control into a
+   strip in the middle of it. The user's own words for the result were
+   "synchronised and squeezed in the center", which is exactly what a
+   narrow centred band looks like.
+
+   So the page fills the column the shell gives it, and the cards decide
+   how many of them there are: as many 380px columns as fit, each one
+   growing to share the width evenly. A phone gets one column, a tablet
+   two, a laptop two, a desktop three or four. Nothing is centred and
+   nothing is capped, which is the whole point — the row inside a card is
+   a label and the control answering it, and it reads better with a little
+   air around it than with a screenful of glass.
+
+   The cards flow in columns rather than sitting in a grid, and that is
+   what removes the ragged hole this page used to have. A grid sizes every
+   cell in a row to its tallest card, so a one-row card parked beside a
+   tall one — Appearance beside the water card — left hundreds of pixels
+   of bare page underneath it, and the next row could not begin until the
+   tall card ended. Columns give each card the height its own content asks
+   for and start the next card directly beneath it, so no space is ever
+   reserved for a neighbour and none is wasted. Reading order does not
+   change: the cards run down the first column, then down the second,
+   which is the order they are written in.
+
+   Grid lanes — "grid-template-rows: masonry" — would say this in one
+   declaration, but it is a Safari-only experiment today and this app is
+   drawn by Chromium and WebView2 as well. A settings page is not the
+   place to ship a layout only one engine can draw; multi-column is
+   Baseline and does the same packing.
+
+   "columns: 380px" gives a width, not a count, so the page picks the
+   count: three at 1920px, two on a laptop, one on a phone. A container
+   narrower than 380px still gets exactly one column as wide as itself,
+   which is the phone case. */
+.settings-grid {
+  columns: 380px;
+  column-gap: var(--space-md);
+}
+.setting-group {
+  /* A card is a single object: a column break between its header and its
+     last row would cut the glass panel in half and put the halves in two
+     different columns. */
+  break-inside: avoid;
+  /* Multi-column has a gutter across the page but none down it, so the
+     card carries the vertical one. */
+  margin-bottom: var(--space-md);
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(139, 92, 246, 0.08);
+  border-radius: 16px;
+  padding: var(--space-lg);
+  transition: border-color 0.3s;
+}
+.setting-group:hover {
+  border-color: rgba(139, 92, 246, 0.15);
+}
+.group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--glass-border);
+}
+.group-header svg {
+  opacity: 0.5;
+}
+.setting-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--glass-border);
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.setting-item:last-child {
+  border-bottom: none;
+}
+.backup-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.range-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sound-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.toggle-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.setting-note {
+  display: block;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+.switch {
+  width: 42px;
+  height: 22px;
+  border-radius: 999px;
+  cursor: pointer;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--glass-border);
+  position: relative;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.switch .knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  transition:
+    transform 0.2s,
+    background 0.2s;
+}
+.switch.on {
+  background: rgba(139, 92, 246, 0.35);
+  border-color: rgba(139, 92, 246, 0.6);
+}
+.switch.on .knob {
+  transform: translateX(20px);
+  background: #ede9fe;
+}
+.switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.range-value {
+  font-weight: 600;
+  color: var(--color-text-primary);
+  min-width: 52px;
+  text-align: right;
+  padding: 4px 10px;
+  background: rgba(139, 92, 246, 0.08);
+  border-radius: 6px;
+  font-size: 14px;
+}
+input[type='range'] {
+  width: 120px;
+  accent-color: rgb(139, 92, 246);
+  cursor: pointer;
+}
+select {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  background: var(--control-bg);
+  color: var(--color-text-primary);
+  font-size: 14px;
+}
+select:focus {
+  outline: none;
+  border-color: rgba(139, 92, 246, 0.5);
+}
+.action-btn {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  background: rgba(139, 92, 246, 0.06);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.action-btn:hover {
+  background: rgba(139, 92, 246, 0.12);
+  border-color: rgba(139, 92, 246, 0.4);
+}
+kbd {
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--color-text-muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ===== Phone layout =====
+
+   The row is the whole of this page: a label, often with a note under it,
+   and the control that answers it, side by side. That shape is sized for
+   a desktop window — "Sessions Until Long Break" beside a 120px slider and
+   its value box needs about 340px — and a 320px phone leaves the card
+   256px once the shell's own padding is taken out. Wrapping is what keeps
+   a row from ever being wider than the card it is drawn in, and the value
+   controls take the whole width because a thumb is not a mouse pointer. */
+@media (max-width: 640px) {
+  .setting-group {
+    /* The card follows the shell down: 24px of padding on each side of a
+       320px screen is a sixth of the width spent on air. */
+    padding: var(--space-md);
+    /* A note can quote an address — the visitor counter's does — and a URL
+       has no break opportunity of its own, so it would hold its row open
+       to its own length. 'overflow-wrap' is inherited, which is also what
+       carries it into the notes inside the panels this page renders from
+       other components, where this stylesheet cannot reach. */
+    overflow-wrap: anywhere;
+  }
+
+  .setting-item {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  /* A slider is dragged rather than tapped, so it takes the row to itself;
+     the value box keeps its 52px because the slider can now shrink. */
+  .range-control {
+    flex: 1 1 100%;
+  }
+  .range-control input[type='range'] {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    /* The rail and the thumb keep the size they are drawn at. What grows
+       is the input around them, because that is the part a finger has to
+       find, and 18px of it is a miss. */
+    height: 44px;
+  }
+
+  /* A select or a time field answers a whole row, so it takes the whole
+     row, and 44px is the smallest height a thumb can be trusted to land
+     on: the global control styles stop at 36px because a mouse pointer
+     does not need the extra eight. */
+  select,
+  input[type='time'] {
+    min-height: 44px;
+  }
+  .setting-item > select,
+  .setting-item > input[type='time'] {
+    flex: 1 1 100%;
+  }
+
+  /* The same for a button, wherever it appears — and full width when it is
+     the only answer to its row. */
+  .action-btn {
+    min-height: 44px;
+  }
+  .setting-item > .action-btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  /* The two compound controls — a select with Preview beside it, a switch
+     with Test — are little rows of their own, and they wrap for the same
+     reason the outer row does. */
+  .sound-control,
+  .toggle-control {
+    flex-wrap: wrap;
+  }
+
+  /* A switch is drawn 42x22 and keeps that size, because a track blown up
+     to thumb size stops reading as a switch. What grows is the invisible
+     box around it, so a tap a few pixels wide of the knob still lands on
+     the switch instead of on the row behind it. */
+  .switch::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* ===== Large screens =====
+
+   There is deliberately nothing here that caps the page or centres it. A
+   max-width with margin-inline: auto is what made this page a narrow
+   strip in the middle of a wide monitor — the grid above already decides
+   how many cards fit, and it would rather use the room than stand in the
+   middle of it. Only the reading distance changes at 2560px, below. */
+
+@media (min-width: 2560px) {
+  /* The ladder the shell raises at this breakpoint reaches form controls
+     and nothing else on this page: every label, note and value here is a
+     literal, so the card grows a little to keep its rows legible from a
+     sofa rather than staying thumb-sized on a television. */
+  .page-title {
+    font-size: 34px;
+  }
+  .page-subtitle {
+    font-size: 16px;
+  }
+  .group-header {
+    font-size: 14px;
+  }
+  .setting-item {
+    font-size: 16px;
+  }
+  .setting-note {
+    font-size: 13px;
+  }
+  /* Only the control whose desktop size is under the ladder's new floor:
+     an action button already draws at 14px, so naming it here would be
+     this breakpoint working backwards. */
+  .range-value {
+    font-size: 14px;
+  }
+  kbd {
+    font-size: 14px;
+  }
+  input[type='range'] {
+    width: 160px;
+  }
+}
+
+@media (min-width: 3440px) {
+  .page-title {
+    font-size: 36px;
+  }
+  /* A row read from across a room is given the room a row needs: the
+     padding grows rather than the column, so the pairing of a label and
+     its control stays as close as it was designed to be. */
+  .setting-group {
+    padding: var(--space-xl);
+  }
+  .setting-item {
+    padding: 14px 0;
+  }
+}

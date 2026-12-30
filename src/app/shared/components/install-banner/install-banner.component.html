@@ -1,0 +1,56 @@
+@if (install.isVisible()) {
+  <div
+    class="install-banner"
+    [class.highlight]="install.highlighted()"
+    role="region"
+    aria-label="Install DeepWork as an app"
+  >
+    <div class="banner-content">
+      <svg
+        class="banner-icon"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+        <polyline points="7,10 12,15 17,10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </svg>
+      @if (install.isMobile()) {
+        <!-- Two lines is the whole budget beside two controls at 320px: the
+             dialog behind How carries the rest of the sentence. -->
+        <span class="banner-text"> Add <strong>DeepWork</strong> to your home screen </span>
+      } @else {
+        <span class="banner-text">
+          Install <strong>DeepWork</strong> as an app for its own window, offline use and one click
+          from the desktop
+        </span>
+      }
+    </div>
+    <div class="banner-actions">
+      @if (install.canInstall()) {
+        <button class="btn-install" (click)="install.install()">Install</button>
+      } @else {
+        <!-- No native prompt in this browser: the honest answer is the
+             dialog that explains how this browser installs a web app. -->
+        <button class="btn-install" (click)="install.openDialog('install')">How</button>
+      }
+      <button class="btn-dismiss" (click)="install.dismiss()" aria-label="Dismiss">
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+        >
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+  </div>
+}

@@ -1,0 +1,109 @@
+:host {
+  display: block;
+}
+.group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-md, 16px);
+  padding-bottom: var(--space-sm, 8px);
+  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+}
+.group-header svg {
+  opacity: 0.5;
+}
+.setting-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  border-bottom: 1px solid var(--glass-border, rgba(255, 255, 255, 0.08));
+}
+.setting-item:last-child {
+  border-bottom: none;
+}
+.setting-note {
+  display: block;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+  max-width: 320px;
+}
+.counter-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.counter-value {
+  min-width: 34px;
+  text-align: right;
+  font-weight: 700;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+.panel-error {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #fca5a5;
+}
+.action-btn {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  background: rgba(139, 92, 246, 0.06);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.action-btn.primary {
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.35);
+}
+.action-btn:hover {
+  background: rgba(139, 92, 246, 0.22);
+  border-color: rgba(139, 92, 246, 0.6);
+}
+
+/* ===== Phone layout =====
+
+   The row is a label with a note under it beside the count and its button.
+   A 320px phone leaves the card about 240px of content, and the note — a
+   sentence about which of two apps the number covers — is the part that
+   needs it, so the row stacks and the number and the button keep the row
+   under it. The note that quotes an address is the reason the break rule is
+   repeated here: that string has no space in it, and this component is what
+   draws it, so it cannot rely on the card around it having set one.
+
+   The Details button is a 30px pill and the only way into the report; a
+   thumb needs 44. */
+@media (max-width: 640px) {
+  .setting-item {
+    flex-direction: column;
+    align-items: flex-start;
+    row-gap: 8px;
+  }
+  .setting-note {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .counter-control {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .action-btn {
+    min-height: 44px;
+  }
+}
